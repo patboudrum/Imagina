@@ -19,6 +19,7 @@
   --color-active: rgb(43 39 35 / 11%);
   --color-overlay: rgb(30 25 20 / 35%);
   --color-success: #3d7a4a;
+  --color-danger: #b3362b;
   --shadow-sm: 0 1px 2px rgb(60 40 20 / 8%);
   --shadow-md: 0 4px 16px rgb(60 40 20 / 10%);
   --shadow-lg: 0 16px 48px rgb(60 40 20 / 18%);
@@ -43,6 +44,7 @@
   --color-active: rgb(230 225 217 / 12%);
   --color-overlay: rgb(0 0 0 / 50%);
   --color-success: #7cc08b;
+  --color-danger: #f08a7e;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-md: 0 4px 16px rgb(0 0 0 / 35%);
   --shadow-lg: 0 16px 48px rgb(0 0 0 / 55%);

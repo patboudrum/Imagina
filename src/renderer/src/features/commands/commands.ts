@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import { SECTION_IDS } from '@shared/sections'
+import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
 
 export interface Command {
@@ -31,6 +32,7 @@ export function filterCommands(commands: readonly Command[], query: string): Com
 /** Commandes disponibles dans l'espace de travail (enrichies dans les phases suivantes). */
 export function buildCommands(t: TFunction): Command[] {
   const ui = useUiStore.getState()
+  const project = useProjectStore.getState()
   return [
     ...SECTION_IDS.map((id): Command => ({
       id: `goto-${id}`,
@@ -39,6 +41,12 @@ export function buildCommands(t: TFunction): Command[] {
     })),
     { id: 'toggle-theme', label: t('palette.toggleTheme'), run: () => ui.cycleTheme() },
     { id: 'toggle-inspector', label: t('panels.toggleInspector'), run: () => ui.toggleInspector() },
-    { id: 'go-home', label: t('palette.goHome'), run: () => ui.closeProject() }
+    {
+      id: 'backup-now',
+      label: t('palette.backupNow'),
+      keywords: 'sauvegarde backup copie',
+      run: () => void project.createBackup()
+    },
+    { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]
 }

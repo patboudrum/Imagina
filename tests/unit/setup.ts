@@ -3,7 +3,9 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
 // jsdom n'implémente pas matchMedia.
+// Les tests de la couche de données tournent sans DOM (`@vitest-environment node`).
 beforeEach(() => {
+  if (typeof window === 'undefined') return
   vi.stubGlobal(
     'matchMedia',
     (query: string): MediaQueryList =>

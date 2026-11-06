@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { House } from 'lucide-react'
 import type { SectionId } from '@shared/sections'
 import { ThemeToggle } from '@renderer/components/ThemeToggle'
+import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
 import { PRIMARY_SECTIONS, SECONDARY_SECTIONS, SECTION_ICONS } from './sections'
 
@@ -29,7 +30,8 @@ function SidebarButton({ id }: { id: SectionId }): React.JSX.Element {
 
 export function Sidebar(): React.JSX.Element {
   const { t } = useTranslation()
-  const closeProject = useUiStore((s) => s.closeProject)
+  // Fermeture complète : enregistre ce qui est en attente, ferme le projet côté données, revient à l'accueil.
+  const closeProject = useProjectStore((s) => s.closeProject)
 
   return (
     <nav className="sidebar" aria-label={t('nav.label')}>
@@ -49,7 +51,7 @@ export function Sidebar(): React.JSX.Element {
           aria-label={t('nav.closeProject')}
           title={t('nav.closeProject')}
           data-testid="close-project"
-          onClick={closeProject}
+          onClick={() => void closeProject()}
         >
           <House size={20} aria-hidden="true" />
         </button>

@@ -1,12 +1,37 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
-import { IPC, isThemeSource, type AppInfo } from '@shared/ipc'
+import { IPC } from '@shared/ipc'
+import { registerIpc } from './ipc'
+import { ProjectManager } from './project-manager'
 
 // Wayland natif quand disponible (Fedora KDE), repli automatique sur X11.
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto')
 app.commandLine.appendSwitch('enable-features', 'WaylandWindowDecorations')
 
 const isDev = !app.isPackaged
+const FLUSH_TIMEOUT_MS = 4000
+
+let manager: ProjectManager
+
+/** Demande à l'interface d'enregistrer ce qui est en attente ; ne bloque jamais plus de 4 s. */
+function requestFlush(win: BrowserWindow): Promise<void> {
+  if (!manager.current || win.webContents.isDestroyed() || win.webContents.isCrashed()) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    const finish = (): void => {
+      clearTimeout(timer)
+      ipcMain.removeListener(IPC.flushDone, onDone)
+      resolve()
+    }
+    const onDone = (event: Electron.IpcMainEvent): void => {
+      if (event.sender === win.webContents) finish()
+    }
+    const timer = setTimeout(finish, FLUSH_TIMEOUT_MS)
+    ipcMain.on(IPC.flushDone, onDone)
+    win.webContents.send(IPC.flushRequest)
+  })
+}
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -28,6 +53,26 @@ function createWindow(): BrowserWindow {
   })
 
   win.once('ready-to-show', () => win.show())
+
+  // Fermeture sûre : l'interface enregistre d'abord son texte en attente, puis le projet
+  // est fermé proprement (sauvegarde, checkpoint de la base) avant de détruire la fenêtre.
+  let closeApproved = false
+  let closing = false
+  win.on('close', (event) => {
+    if (closeApproved) return
+    event.preventDefault()
+    if (closing) return
+    closing = true
+    void requestFlush(win).finally(() => {
+      try {
+        manager.close()
+      } catch (error) {
+        console.error('[imagina] erreur à la fermeture du projet', error)
+      }
+      closeApproved = true
+      win.close()
+    })
+  })
 
   // Aucun lien externe ne s'ouvre dans l'application : navigateur système uniquement.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -52,18 +97,6 @@ function createWindow(): BrowserWindow {
   return win
 }
 
-function registerIpc(): void {
-  ipcMain.handle(IPC.setThemeSource, (_event, source: unknown) => {
-    if (!isThemeSource(source)) throw new Error('Thème invalide')
-    nativeTheme.themeSource = source
-  })
-  ipcMain.handle(IPC.getAppInfo, (): AppInfo => ({
-    name: app.getName(),
-    version: app.getVersion(),
-    platform: process.platform
-  }))
-}
-
 // Une seule instance : évite deux fenêtres écrivant dans le même projet.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -78,7 +111,8 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    registerIpc()
+    manager = new ProjectManager(join(app.getPath('userData'), 'recent-projects.json'))
+    registerIpc(manager)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -87,5 +121,14 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
+  })
+
+  // Filet de sécurité : le projet est toujours fermé proprement à la sortie.
+  app.on('will-quit', () => {
+    try {
+      manager?.close()
+    } catch (error) {
+      console.error('[imagina] erreur à la fermeture du projet', error)
+    }
   })
 }

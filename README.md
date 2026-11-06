@@ -6,7 +6,7 @@ Documentation de projet : [`docs/PROGRESS.md`](docs/PROGRESS.md), [`docs/ARCHITE
 
 ## Prérequis
 
-- Node.js ≥ 22 (testé avec 24) et npm.
+- Node.js ≥ 24 et npm (la base de données utilise le module intégré `node:sqlite`, aussi présent dans Electron 45).
 - Linux : Fedora KDE (Wayland ou X11). Windows 11.
 
 ## Installation
@@ -37,6 +37,10 @@ npm test             # tests unitaires (Vitest)
 npm run test:e2e     # build + test e2e Electron (Playwright)
 npm run check        # typecheck + lint + tests unitaires
 ```
+
+## Projets
+
+Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vérité), `assets/` (fichiers importés), `backups/` (sauvegardes rotatives). Pour sauvegarder un projet, copiez simplement le dossier **application fermée** (ou utilisez les copies de `backups/`).
 
 ## Packaging
 

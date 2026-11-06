@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import '@renderer/i18n'
 import { App } from '@renderer/App'
+import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
+
+function enterWorkspace(): void {
+  act(() => useUiStore.getState().enterWorkspace())
+}
 
 describe('application', () => {
   beforeEach(() => {
@@ -13,6 +18,7 @@ describe('application', () => {
       inspectorOpen: true,
       paletteOpen: false
     })
+    useProjectStore.setState({ project: null, nodes: [], recent: [], errorCode: null })
   })
 
   it("affiche l'écran d'accueil en français avec un état vide", () => {
@@ -20,11 +26,13 @@ describe('application', () => {
     expect(screen.getByTestId('home-screen')).toBeInTheDocument()
     expect(screen.getByText(/Qu'allez-vous imaginer/)).toBeInTheDocument()
     expect(screen.getByText('Aucun projet récent pour le moment.')).toBeInTheDocument()
+    expect(screen.getByTestId('new-project')).toBeEnabled()
+    expect(screen.getByTestId('open-project')).toBeEnabled()
   })
 
   it("navigue entre les sections de l'espace de travail", () => {
     render(<App />)
-    fireEvent.click(screen.getByTestId('enter-workspace'))
+    enterWorkspace()
     expect(screen.getByTestId('section-title')).toHaveTextContent('Cartable')
     fireEvent.click(screen.getByTestId('nav-monde'))
     expect(screen.getByTestId('section-title')).toHaveTextContent('Monde')
@@ -34,7 +42,7 @@ describe('application', () => {
 
   it("masque et affiche l'inspecteur", () => {
     render(<App />)
-    fireEvent.click(screen.getByTestId('enter-workspace'))
+    enterWorkspace()
     expect(screen.getByTestId('inspector')).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('toggle-inspector'))
     expect(screen.queryByTestId('inspector')).not.toBeInTheDocument()
@@ -51,7 +59,7 @@ describe('application', () => {
 
   it('ouvre la palette avec Ctrl+K, filtre et exécute une commande', () => {
     render(<App />)
-    fireEvent.click(screen.getByTestId('enter-workspace'))
+    enterWorkspace()
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     const input = screen.getByRole('combobox')
     fireEvent.change(input, { target: { value: 'monde' } })
@@ -62,9 +70,17 @@ describe('application', () => {
 
   it('ferme la palette avec Échap', () => {
     render(<App />)
-    fireEvent.click(screen.getByTestId('enter-workspace'))
+    enterWorkspace()
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('propose la sauvegarde manuelle dans la palette', () => {
+    render(<App />)
+    enterWorkspace()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sauvegarde' } })
+    expect(screen.getByText('Créer une sauvegarde maintenant')).toBeInTheDocument()
   })
 })

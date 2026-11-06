@@ -1,0 +1,150 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { AppError } from '@shared/errors'
+
+/**
+ * Migrations versionnées (PRAGMA user_version). Règles :
+ * - ne jamais modifier une migration déjà publiée : en ajouter une nouvelle ;
+ * - chaque migration s'exécute dans une transaction (tout ou rien).
+ *
+ * Les tables des phases futures (Monde, Recherche, instantanés, étiquettes, statistiques de
+ * session…) seront ajoutées par de nouvelles migrations, au fil des phases concernées.
+ */
+export interface Migration {
+  version: number
+  name: string
+  sql: string
+}
+
+const DEFAULT_DOC = '{"type":"doc","content":[{"type":"paragraph"}]}'
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    name: 'schéma initial : projet, statuts, plan, journal d’écriture, index plein texte',
+    sql: `
+      CREATE TABLE project (
+        id          INTEGER PRIMARY KEY CHECK (id = 1),
+        title       TEXT NOT NULL,
+        author      TEXT NOT NULL DEFAULT '',
+        genre       TEXT NOT NULL DEFAULT '',
+        kind        TEXT NOT NULL DEFAULT 'novel' CHECK (kind IN ('novel', 'short_story')),
+        synopsis    TEXT NOT NULL DEFAULT '',
+        word_goal   INTEGER CHECK (word_goal IS NULL OR word_goal >= 0),
+        language    TEXT NOT NULL DEFAULT 'fr',
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+      );
+
+      CREATE TABLE status (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        name      TEXT NOT NULL,
+        color     TEXT NOT NULL,
+        position  INTEGER NOT NULL
+      );
+
+      INSERT INTO status (name, color, position) VALUES
+        ('Idée',         '#9a8f80', 0),
+        ('Plan',         '#6b8fb5', 1),
+        ('Premier jet',  '#d19a3f', 2),
+        ('En révision',  '#b5683d', 3),
+        ('Révisé',       '#7a9e6b', 4),
+        ('Terminé',      '#3d7a4a', 5);
+
+      CREATE TABLE node (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        parent_id     INTEGER REFERENCES node(id) ON DELETE CASCADE,
+        kind          TEXT NOT NULL CHECK (kind IN ('part', 'chapter', 'scene')),
+        position      INTEGER NOT NULL,
+        title         TEXT NOT NULL DEFAULT '',
+        synopsis      TEXT NOT NULL DEFAULT '',
+        notes         TEXT NOT NULL DEFAULT '',
+        status_id     INTEGER REFERENCES status(id) ON DELETE SET NULL,
+        content_json  TEXT NOT NULL DEFAULT '${DEFAULT_DOC}',
+        content_text  TEXT NOT NULL DEFAULT '',
+        word_count    INTEGER NOT NULL DEFAULT 0,
+        char_count    INTEGER NOT NULL DEFAULT 0,
+        trashed_at    TEXT,
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL
+      );
+      CREATE INDEX node_parent ON node (parent_id, position);
+
+      -- Journal d'écriture : un enregistrement par jour local (delta réellement écrit).
+      CREATE TABLE writing_log (
+        day            TEXT PRIMARY KEY,
+        words_added    INTEGER NOT NULL DEFAULT 0,
+        words_removed  INTEGER NOT NULL DEFAULT 0,
+        chars_added    INTEGER NOT NULL DEFAULT 0,
+        chars_removed  INTEGER NOT NULL DEFAULT 0,
+        updated_at     TEXT NOT NULL
+      );
+
+      CREATE TABLE setting (
+        key    TEXT PRIMARY KEY,
+        value  TEXT NOT NULL
+      );
+
+      -- Index plein texte (contenu externe = table node), insensible à la casse et aux accents.
+      CREATE VIRTUAL TABLE node_fts USING fts5(
+        title, synopsis, notes, content_text,
+        content = 'node', content_rowid = 'id',
+        tokenize = 'unicode61 remove_diacritics 2'
+      );
+
+      CREATE TRIGGER node_fts_ai AFTER INSERT ON node BEGIN
+        INSERT INTO node_fts (rowid, title, synopsis, notes, content_text)
+        VALUES (new.id, new.title, new.synopsis, new.notes, new.content_text);
+      END;
+
+      CREATE TRIGGER node_fts_ad AFTER DELETE ON node BEGIN
+        INSERT INTO node_fts (node_fts, rowid, title, synopsis, notes, content_text)
+        VALUES ('delete', old.id, old.title, old.synopsis, old.notes, old.content_text);
+      END;
+
+      CREATE TRIGGER node_fts_au AFTER UPDATE OF title, synopsis, notes, content_text ON node BEGIN
+        INSERT INTO node_fts (node_fts, rowid, title, synopsis, notes, content_text)
+        VALUES ('delete', old.id, old.title, old.synopsis, old.notes, old.content_text);
+        INSERT INTO node_fts (rowid, title, synopsis, notes, content_text)
+        VALUES (new.id, new.title, new.synopsis, new.notes, new.content_text);
+      END;
+    `
+  }
+]
+
+export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0
+
+export function getSchemaVersion(db: DatabaseSync): number {
+  const row = db.prepare('PRAGMA user_version').get() as { user_version: number } | undefined
+  return row?.user_version ?? 0
+}
+
+/**
+ * Applique les migrations en attente. Lève `project-too-new` si la base provient d'une
+ * version plus récente de l'application (on refuse d'y écrire plutôt que de risquer des dégâts).
+ * `migrations` est injectable pour les tests.
+ */
+export function migrate(db: DatabaseSync, migrations: readonly Migration[] = MIGRATIONS): void {
+  const latest = migrations[migrations.length - 1]?.version ?? 0
+  const current = getSchemaVersion(db)
+  if (current > latest) throw new AppError('project-too-new')
+
+  for (const migration of migrations) {
+    if (migration.version <= current) continue
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      db.exec(migration.sql)
+      // user_version est transactionnel : la version n'avance que si la migration réussit.
+      db.exec(`PRAGMA user_version = ${migration.version}`)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+}
+
+/** Vrai si des migrations sont en attente (pour sauvegarder avant de migrer). */
+export function needsMigration(db: DatabaseSync): boolean {
+  const version = getSchemaVersion(db)
+  return version > 0 && version < LATEST_VERSION
+}

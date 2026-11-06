@@ -22,8 +22,59 @@
     "recentTitle": "Projets récents",
     "recentEmpty": "Aucun projet récent pour le moment.",
     "recentEmptyHint": "Créez votre premier projet pour commencer à écrire.",
-    "previewWorkspace": "Entrer dans l'espace de travail (aperçu)",
-    "phaseNotice": "La création et l'ouverture de projets arrivent à la prochaine phase."
+    "openedOn": "ouvert le {{date}}",
+    "missing": "Dossier introuvable (déplacé ou supprimé)",
+    "forget": "Retirer « {{title}} » de la liste"
+  },
+  "newProject": {
+    "title": "Nouveau projet",
+    "fieldTitle": "Titre",
+    "fieldKind": "Type",
+    "kindNovel": "Roman",
+    "kindShortStory": "Nouvelle",
+    "fieldAuthor": "Auteur",
+    "fieldGenre": "Genre",
+    "fieldSynopsis": "Synopsis",
+    "fieldGoal": "Objectif de mots (facultatif)",
+    "goalPlaceholder": "Par exemple : 80 000",
+    "goalInvalid": "Saisissez un nombre entier positif.",
+    "folderHint": "Vous choisirez ensuite le dossier où créer le projet. Un dossier « .imagina » contenant tout votre travail y sera ajouté.",
+    "submit": "Choisir le dossier et créer"
+  },
+  "outline": {
+    "addChapter": "Chapitre",
+    "addScene": "Scène",
+    "empty": "Aucun chapitre pour l'instant. Ajoutez un chapitre ou une scène pour commencer.",
+    "untitled": "Sans titre",
+    "defaultChapter": "Chapitre {{n}}",
+    "defaultScene": "Scène {{n}}",
+    "stageHint": "Choisissez une scène dans le plan, ou ajoutez-en une, pour commencer à écrire."
+  },
+  "draft": {
+    "notice": "Zone de texte provisoire : l'éditeur riche arrive à la phase suivante. Votre texte est déjà enregistré automatiquement.",
+    "titleLabel": "Titre de la scène",
+    "textLabel": "Texte de la scène",
+    "placeholder": "Écrivez ici…",
+    "loading": "Chargement…"
+  },
+  "recovery": {
+    "unclean": "IMAGINA ne s'était pas fermé normalement la dernière fois. Vos données ont été vérifiées : aucune perte détectée.",
+    "restored": "Le fichier du projet était endommagé. La sauvegarde « {{backup}} » a été restaurée ; l'ancien fichier est conservé dans le dossier du projet."
+  },
+  "notices": {
+    "backupCreated": "Sauvegarde créée"
+  },
+  "errors": {
+    "invalid-input": "Les informations saisies ne sont pas valides.",
+    "no-project": "Aucun projet n'est ouvert.",
+    "not-a-project": "Ce dossier n'est pas un projet IMAGINA.",
+    "project-too-new": "Ce projet a été créé avec une version plus récente d'IMAGINA. Mettez l'application à jour pour l'ouvrir.",
+    "project-corrupt": "Le fichier du projet est endommagé et aucune sauvegarde saine n'a été trouvée.",
+    "already-exists": "Un élément portant ce nom existe déjà.",
+    "node-not-found": "Cet élément n'existe plus.",
+    "invalid-hierarchy": "Cet élément ne peut pas être placé à cet endroit.",
+    "io-error": "Impossible d'accéder au disque. Vérifiez l'espace disponible et les droits d'accès.",
+    "unknown": "Une erreur inattendue s'est produite."
   },
   "nav": {
     "label": "Navigation principale",
@@ -81,9 +132,17 @@
   },
   "status": {
     "saved": "Enregistré",
-    "words": "{{count}} mot",
-    "words_other": "{{count}} mots",
-    "noProject": "Aucun projet ouvert"
+    "words": "{{formatted}} mot",
+    "words_other": "{{formatted}} mots",
+    "wordsOfGoal": "{{words}} / {{goal}} mots",
+    "noProject": "Aucun projet ouvert",
+    "save": {
+      "idle": "",
+      "dirty": "Modifications en attente…",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "error": "Échec de l'enregistrement — nouvelle tentative en cours"
+    }
   },
   "palette": {
     "title": "Palette de commandes",
@@ -92,6 +151,7 @@
     "open": "Ouvrir la palette de commandes",
     "goTo": "Aller à : {{section}}",
     "toggleTheme": "Basculer le thème",
+    "backupNow": "Créer une sauvegarde maintenant",
     "goHome": "Retourner à l'accueil"
   }
 }

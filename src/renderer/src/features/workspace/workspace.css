@@ -134,11 +134,17 @@
   color: var(--color-text-muted);
 }
 
+.statusbar__center {
+  flex: 1;
+  text-align: center;
+}
+
 .statusbar {
   grid-area: status;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-3);
   padding: 0 var(--space-4);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);

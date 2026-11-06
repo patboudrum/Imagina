@@ -1,9 +1,41 @@
 import { useTranslation } from 'react-i18next'
-import { PanelRight } from 'lucide-react'
+import { PanelRight, ShieldCheck, X } from 'lucide-react'
+import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
+import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
+import { OutlinePanel } from './OutlinePanel'
+import { SceneDraftEditor } from './SceneDraftEditor'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
+import { StatusBar } from './StatusBar'
 import './workspace.css'
+import '../project/project.css'
+
+function RecoveryBanner(): React.JSX.Element | null {
+  const { t } = useTranslation()
+  const recovery = useProjectStore((s) => s.project?.recovery)
+  const dismissed = useProjectStore((s) => s.recoveryDismissed)
+  const dismiss = useProjectStore((s) => s.dismissRecovery)
+  if (!recovery || recovery.kind === 'none' || dismissed) return null
+  return (
+    <div className="banner banner--info" role="status" data-testid="recovery-banner">
+      <ShieldCheck size={16} aria-hidden="true" />
+      <span>
+        {recovery.kind === 'unclean-shutdown'
+          ? t('recovery.unclean')
+          : t('recovery.restored', { backup: recovery.backup })}
+      </span>
+      <button
+        type="button"
+        className="banner__close"
+        onClick={dismiss}
+        aria-label={t('common.close')}
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
 
 export function Workspace(): React.JSX.Element {
   const { t } = useTranslation()
@@ -11,7 +43,12 @@ export function Workspace(): React.JSX.Element {
   const inspectorOpen = useUiStore((s) => s.inspectorOpen)
   const toggleInspector = useUiStore((s) => s.toggleInspector)
   const openPalette = useUiStore((s) => s.openPalette)
+  const hasProject = useProjectStore((s) => s.project !== null)
+  const selected = useProjectStore((s) => s.nodes.find((n) => n.id === s.selectedNodeId))
   const Icon = SECTION_ICONS[section]
+
+  const isCartable = section === 'cartable' && hasProject
+  const showEditor = isCartable && selected?.kind === 'scene'
 
   return (
     <div className="workspace" data-testid="workspace">
@@ -19,7 +56,7 @@ export function Workspace(): React.JSX.Element {
 
       <aside className="nav-panel" aria-label={t(`sections.${section}.navTitle`)}>
         <h2 className="panel-title">{t(`sections.${section}.navTitle`)}</h2>
-        <p className="panel-empty">{t('panels.navEmpty')}</p>
+        {isCartable ? <OutlinePanel /> : <p className="panel-empty">{t('panels.navEmpty')}</p>}
       </aside>
 
       <main className="stage" aria-labelledby="section-title">
@@ -50,11 +87,19 @@ export function Workspace(): React.JSX.Element {
             </button>
           </div>
         </header>
-        <div className="empty-state">
-          <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
-          <h2 className="empty-state__title">{t(`sections.${section}.emptyTitle`)}</h2>
-          <p className="empty-state__text">{t(`sections.${section}.emptyText`)}</p>
-        </div>
+        <RecoveryBanner />
+        <ErrorBanner />
+        {showEditor && selected ? (
+          <SceneDraftEditor key={selected.id} nodeId={selected.id} />
+        ) : (
+          <div className="empty-state">
+            <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
+            <h2 className="empty-state__title">{t(`sections.${section}.emptyTitle`)}</h2>
+            <p className="empty-state__text">
+              {isCartable ? t('outline.stageHint') : t(`sections.${section}.emptyText`)}
+            </p>
+          </div>
+        )}
       </main>
 
       {inspectorOpen && (
@@ -64,10 +109,7 @@ export function Workspace(): React.JSX.Element {
         </aside>
       )}
 
-      <footer className="statusbar">
-        <span>{t('status.noProject')}</span>
-        <span>{t('status.words', { count: 0 })}</span>
-      </footer>
+      <StatusBar />
     </div>
   )
 }

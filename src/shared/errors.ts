@@ -1,0 +1,40 @@
+/** Erreurs applicatives transportées par IPC sous forme de codes (traduits côté interface). */
+
+export const ERROR_CODES = [
+  'invalid-input',
+  'no-project',
+  'not-a-project',
+  'project-too-new',
+  'project-corrupt',
+  'already-exists',
+  'node-not-found',
+  'invalid-hierarchy',
+  'io-error',
+  'unknown'
+] as const
+
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+export class AppError extends Error {
+  readonly code: ErrorCode
+
+  constructor(code: ErrorCode, message?: string) {
+    super(message ?? code)
+    this.name = 'AppError'
+    this.code = code
+  }
+}
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: { code: ErrorCode } }
+
+export function ok<T>(data: T): Result<T> {
+  return { ok: true, data }
+}
+
+export function fail(code: ErrorCode): Result<never> {
+  return { ok: false, error: { code } }
+}
+
+export function isErrorCode(value: unknown): value is ErrorCode {
+  return typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value)
+}
