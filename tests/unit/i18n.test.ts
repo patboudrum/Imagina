@@ -1,0 +1,48 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import fr from '@renderer/i18n/fr.json'
+import { SECTION_IDS } from '@shared/sections'
+
+function flatten(obj: Record<string, unknown>, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null
+      ? flatten(v as Record<string, unknown>, `${prefix}${k}.`)
+      : [`${prefix}${k}`]
+  )
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) return sourceFiles(full)
+    return /\.(ts|tsx)$/.test(name) ? [full] : []
+  })
+}
+
+describe('i18n (français)', () => {
+  const keys = new Set(flatten(fr))
+  // Clés pluriel : « status.words » et « status.words_other » comptent pour une.
+  const has = (key: string): boolean => keys.has(key) || keys.has(`${key}_other`)
+
+  it("toutes les clés t('…') littérales du code existent dans fr.json", () => {
+    const missing: string[] = []
+    for (const file of sourceFiles(join(process.cwd(), 'src/renderer/src'))) {
+      const content = readFileSync(file, 'utf8')
+      for (const m of content.matchAll(/\bt\(\s*'([a-zA-Z0-9_.]+)'/g)) {
+        const key = m[1] as string
+        if (!has(key)) missing.push(`${file}: ${key}`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('chaque section possède ses libellés', () => {
+    for (const id of SECTION_IDS) {
+      expect(has(`nav.${id}`)).toBe(true)
+      for (const field of ['title', 'emptyTitle', 'emptyText', 'navTitle']) {
+        expect(has(`sections.${id}.${field}`)).toBe(true)
+      }
+    }
+  })
+})

@@ -1,0 +1,70 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import '@renderer/i18n'
+import { App } from '@renderer/App'
+import { useUiStore } from '@renderer/store/ui-store'
+
+describe('application', () => {
+  beforeEach(() => {
+    useUiStore.setState({
+      view: 'home',
+      section: 'cartable',
+      themeSource: 'system',
+      inspectorOpen: true,
+      paletteOpen: false
+    })
+  })
+
+  it("affiche l'écran d'accueil en français avec un état vide", () => {
+    render(<App />)
+    expect(screen.getByTestId('home-screen')).toBeInTheDocument()
+    expect(screen.getByText(/Qu'allez-vous imaginer/)).toBeInTheDocument()
+    expect(screen.getByText('Aucun projet récent pour le moment.')).toBeInTheDocument()
+  })
+
+  it("navigue entre les sections de l'espace de travail", () => {
+    render(<App />)
+    fireEvent.click(screen.getByTestId('enter-workspace'))
+    expect(screen.getByTestId('section-title')).toHaveTextContent('Cartable')
+    fireEvent.click(screen.getByTestId('nav-monde'))
+    expect(screen.getByTestId('section-title')).toHaveTextContent('Monde')
+    fireEvent.click(screen.getByTestId('nav-statistiques'))
+    expect(screen.getByTestId('section-title')).toHaveTextContent('Statistiques')
+  })
+
+  it("masque et affiche l'inspecteur", () => {
+    render(<App />)
+    fireEvent.click(screen.getByTestId('enter-workspace'))
+    expect(screen.getByTestId('inspector')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('toggle-inspector'))
+    expect(screen.queryByTestId('inspector')).not.toBeInTheDocument()
+  })
+
+  it('bascule le thème et applique data-theme', () => {
+    render(<App />)
+    useUiStore.getState().setThemeSource('dark')
+    // laisse React appliquer l'effet
+    return Promise.resolve().then(() => {
+      expect(document.documentElement.dataset['theme']).toBe('dark')
+    })
+  })
+
+  it('ouvre la palette avec Ctrl+K, filtre et exécute une commande', () => {
+    render(<App />)
+    fireEvent.click(screen.getByTestId('enter-workspace'))
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: 'monde' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(screen.getByTestId('section-title')).toHaveTextContent('Monde')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('ferme la palette avec Échap', () => {
+    render(<App />)
+    fireEvent.click(screen.getByTestId('enter-workspace'))
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

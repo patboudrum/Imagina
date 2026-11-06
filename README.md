@@ -1,0 +1,43 @@
+# IMAGINA
+
+Studio d'écriture de romans et de nouvelles, en français. Application de bureau (Windows 11 et Linux), 100 % locale et hors ligne.
+
+Documentation de projet : [`docs/PROGRESS.md`](docs/PROGRESS.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DECISIONS.md`](docs/DECISIONS.md), [`docs/WIREFRAMES.md`](docs/WIREFRAMES.md).
+
+## Prérequis
+
+- Node.js ≥ 22 (testé avec 24) et npm.
+- Linux : Fedora KDE (Wayland ou X11). Windows 11.
+
+## Installation
+
+```bash
+npm install
+# Si le binaire Electron n'a pas été téléchargé (scripts npm bloqués) :
+node node_modules/electron/install.js
+```
+
+## Lancement
+
+```bash
+npm run dev      # développement avec rechargement à chaud
+npm run build    # compile vers out/
+npm run start    # lance l'application compilée
+```
+
+> Dans un terminal de VS Code, la variable `ELECTRON_RUN_AS_NODE` est définie et empêche Electron de démarrer. Les scripts `dev` et `start` la retirent automatiquement ; si vous lancez `electron` à la main : `unset ELECTRON_RUN_AS_NODE`.
+
+## Qualité et tests
+
+```bash
+npm run typecheck    # TypeScript strict (main + renderer)
+npm run lint         # ESLint
+npm run format       # Prettier
+npm test             # tests unitaires (Vitest)
+npm run test:e2e     # build + test e2e Electron (Playwright)
+npm run check        # typecheck + lint + tests unitaires
+```
+
+## Packaging
+
+Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

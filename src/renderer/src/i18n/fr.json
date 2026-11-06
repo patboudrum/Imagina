@@ -1,0 +1,97 @@
+{
+  "app": {
+    "name": "IMAGINA",
+    "tagline": "Le studio d'écriture des romanciers et nouvellistes"
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "soon": "Bientôt disponible"
+  },
+  "theme": {
+    "label": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "switchTo": "Changer de thème (actuel : {{current}})"
+  },
+  "home": {
+    "greeting": "Bonjour. Qu'allez-vous imaginer aujourd'hui ?",
+    "newProject": "Nouveau projet",
+    "openProject": "Ouvrir un projet…",
+    "recentTitle": "Projets récents",
+    "recentEmpty": "Aucun projet récent pour le moment.",
+    "recentEmptyHint": "Créez votre premier projet pour commencer à écrire.",
+    "previewWorkspace": "Entrer dans l'espace de travail (aperçu)",
+    "phaseNotice": "La création et l'ouverture de projets arrivent à la prochaine phase."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "cartable": "Cartable",
+    "monde": "Monde",
+    "recherche": "Recherche",
+    "statistiques": "Statistiques",
+    "export": "Export",
+    "parametres": "Paramètres",
+    "closeProject": "Fermer le projet"
+  },
+  "sections": {
+    "cartable": {
+      "title": "Cartable",
+      "emptyTitle": "Votre manuscrit commence ici",
+      "emptyText": "Parties, chapitres et scènes s'organiseront dans cet espace.",
+      "navTitle": "Plan du manuscrit"
+    },
+    "monde": {
+      "title": "Monde",
+      "emptyTitle": "Un univers à construire",
+      "emptyText": "Personnages, lieux et objets de votre histoire vivront ici.",
+      "navTitle": "Fiches du monde"
+    },
+    "recherche": {
+      "title": "Recherche",
+      "emptyTitle": "Votre documentation, à portée de main",
+      "emptyText": "Liens, images, PDF et notes de recherche seront rassemblés ici.",
+      "navTitle": "Documents de recherche"
+    },
+    "statistiques": {
+      "title": "Statistiques",
+      "emptyTitle": "Suivez votre progression",
+      "emptyText": "Mots écrits par jour, séries et objectifs apparaîtront ici.",
+      "navTitle": "Indicateurs"
+    },
+    "export": {
+      "title": "Export",
+      "emptyTitle": "Prêt à partager votre texte",
+      "emptyText": "Exportez en brouillon ou en version finale (PDF, EPUB, DOCX…).",
+      "navTitle": "Modèles d'export"
+    },
+    "parametres": {
+      "title": "Paramètres",
+      "emptyTitle": "Réglages",
+      "emptyText": "Apparence, éditeur, sauvegardes et raccourcis.",
+      "navTitle": "Catégories"
+    }
+  },
+  "panels": {
+    "navEmpty": "Rien à afficher pour l'instant.",
+    "inspector": "Inspecteur",
+    "inspectorEmpty": "Les notes et métadonnées de l'élément sélectionné s'afficheront ici.",
+    "toggleInspector": "Afficher/masquer l'inspecteur"
+  },
+  "status": {
+    "saved": "Enregistré",
+    "words": "{{count}} mot",
+    "words_other": "{{count}} mots",
+    "noProject": "Aucun projet ouvert"
+  },
+  "palette": {
+    "title": "Palette de commandes",
+    "placeholder": "Tapez une commande…",
+    "empty": "Aucune commande ne correspond.",
+    "open": "Ouvrir la palette de commandes",
+    "goTo": "Aller à : {{section}}",
+    "toggleTheme": "Basculer le thème",
+    "goHome": "Retourner à l'accueil"
+  }
+}
