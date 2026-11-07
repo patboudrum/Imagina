@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 2 terminée, **en attente du feu vert** pour la phase 3 (Éditeur).
+- **Phase en cours : aucune.** Phase 4 terminée, **en attente du feu vert** pour la phase 5 (Correction française).
 
 ## Phases
 
@@ -13,8 +13,8 @@
 | 0 – Analyse et proposition | ✅ Terminée (choix validés, voir `DECISIONS.md`) |
 | 1 – Fondations             | ✅ Terminée                                      |
 | 2 – Données et projets     | ✅ Terminée                                      |
-| 3 – Éditeur                | ⏳ À faire                                       |
-| 4 – Cartable               | ⏳                                               |
+| 3 – Éditeur                | ✅ Terminée                                      |
+| 4 – Cartable               | ✅ Terminée                                      |
 | 5 – Correction française   | ⏳                                               |
 | 6 – Monde                  | ⏳                                               |
 | 7 – Recherche (doc)        | ⏳                                               |
@@ -56,18 +56,89 @@ Comment tester manuellement (`npm run dev`) :
 7. Ctrl+K → « sauvegarde » → Entrée : message « Sauvegarde créée » ; le fichier apparaît dans `Titre.imagina/backups/`.
 8. Déplacer/renommer le dossier d'un projet récent : l'entrée est grisée avec « Dossier introuvable » ; le bouton ✕ la retire.
 
+## Phase 3 – Éditeur (terminée)
+
+Livré :
+
+- **Éditeur riche TipTap / ProseMirror** (ADR-010) remplaçant la zone de texte provisoire : gras, italique, souligné, titres 1 à 3, citations, listes à puces/numérotées, saut de ligne, **séparateur de scène** (`* * *`, bouton, `Ctrl+Alt+Entrée`, ou « \*\*\* » + espace). Contenu stocké en JSON ProseMirror (même colonne `content_json`) ; les documents de la phase 2 s'ouvrent tels quels.
+- **Sécurité des données** : une scène illisible n'ouvre **jamais** une page blanche modifiable (échec de lecture → message + « Réessayer » ; structure inconnue → texte brut affiché avec avertissement). Rien n'est enregistré tant que l'auteur n'a pas écrit. L'enregistrement automatique, le vidage forcé (changement de scène, fermeture du projet ou de la fenêtre) et l'`Autosaver` de la phase 2 sont réutilisés.
+- **Annuler / rétablir** (`Ctrl+Z`, `Ctrl+Maj+Z`) : profondeur illimitée en pratique, par scène (l'historique repart à zéro au changement de scène).
+- **Typographie française à la frappe** (activable/désactivable, réglage global) : apostrophe courbe ’, guillemets « » (`"` ou `<<`/`>>`) avec espace fine insécable, espace fine insécable avant `; ! ?` et insécable avant `:`, `...` → `…`, tiret de dialogue `—` (« - » + espace en début de paragraphe), sans toucher aux heures (12:30), adresses ni paramètres d'URL. Chaque correction est un pas d'historique séparé : `Ctrl+Z` l'annule seule.
+- **Compteurs en direct** sous le texte : mots, caractères (avec / sans espaces), temps de lecture (230 mots/min). Le total du projet de la barre d'état suit la frappe.
+- **Objectifs de mots** : scène (colonne `node.word_goal`, migration v2), séance (réglage local, mesuré depuis l'ouverture du projet), jour (`setting` `goal.daily`, mots nets du `writing_log` du jour local), projet (modifiable). Édition dans l'inspecteur ; progression discrète (barres fines) dans l'inspecteur et la barre d'état.
+- **Affichage de l'éditeur** (bouton « curseurs » de la barre d'outils) : police (Literata, Inter, Georgia, système), taille, interligne, largeur de colonne, retrait de paragraphe ; réglages globaux validés à la lecture (stockage local), bouton de réinitialisation.
+- **Copier-coller propre** : le schéma ne contient ni couleur, ni police, ni taille ; tout formatage externe hors gras/italique/souligné/titres/listes/citations est écarté au collage (`<hr>` collé → séparateur de scène).
+- Palette (`Ctrl+K`) : « Insérer un séparateur de scène », « Activer/désactiver la typographie française ».
+- Tests : 133 tests unitaires (dont typographie, chargement sûr, éditeur TipTap sous jsdom, objectifs, migration v2) + 4 tests e2e (dont un parcours complet de l'éditeur riche).
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir/créer un projet, Cartable → « Chapitre », « Scène ». Le curseur est déjà dans l'éditeur.
+2. Taper `Vraiment? Il dit "oui"... l'heure : midi` : espaces fines avant `?`, guillemets « oui », `…`, apostrophe courbe, espace insécable avant `:`. `Ctrl+Z` annule la dernière correction seulement.
+3. Nouveau paragraphe : `- Entrez.` → `— Entrez.` (tiret de dialogue, pas une liste).
+4. `Ctrl+B` / `Ctrl+I` / `Ctrl+U`, sélecteur « Paragraphe / Titre », citation, listes, séparateur de scène (bouton ou `Ctrl+Alt+Entrée`).
+5. Compteurs sous le texte et dans la barre d'état à chaque frappe ; l'indicateur passe à « Enregistré ».
+6. Inspecteur : saisir un objectif pour la scène, la séance, le jour ; barres de progression dans l'inspecteur et la barre d'état.
+7. Bouton « curseurs » : changer police, taille, interligne, largeur, retrait ; décocher la typographie française et retaper `Quoi?` : plus de correction.
+8. Fermer le projet et le rouvrir : mise en forme, séparateur, objectifs conservés. Collage depuis une page web : texte sans couleurs ni polices.
+
+Hors périmètre (prévu plus tard) : notes de bas de page et commentaires en marge (phase dédiée), mentions `@` (phase 6), correction orthographique (phase 5), thèmes d'éditeur Papier/Sépia (bonus, phase 12), instantanés (phase 4).
+
+## Phase 4 – Cartable (terminée)
+
+Livré :
+
+- **Arborescence complète** (parties, chapitres, scènes) : repliable, **glisser-déposer** (avant / après / dedans, indicateur visuel), **clavier** (↑↓ naviguer, ←→ replier/remonter, `Alt+↑↓` monter/descendre, `Alt+→` mettre dans le précédent, `Alt+←` sortir de son parent, `Entrée` ouvrir, `F2` renommer, `Suppr` corbeille, touche Menu), **menu contextuel** (clic droit ou bouton « … »), renommage sur place, pastille de statut, total de mots des chapitres/parties (somme des descendants). Les dépôts qui violent la hiérarchie sont refusés (une scène ne va pas dans une partie, un élément ne va pas dans ses propres descendants).
+- **Création ciblée** : une scène va dans le chapitre sélectionné ou juste après la scène sélectionnée ; un chapitre dans la partie sélectionnée ou après le chapitre courant ; une partie après la partie courante.
+- **Dupliquer** (avec descendants, texte, étiquettes, statut ; copie placée juste après ; ne compte pas comme du texte « écrit » dans le journal).
+- **Fusionner** avec l'élément suivant du même type : deux scènes → un seul texte avec séparateur de scène (instantané de chacune d'abord, la seconde va à la corbeille) ; deux chapitres/parties → les enfants du second passent à la suite. **Scinder** une scène au curseur (instantané préalable, la nouvelle scène hérite statut, point de vue, lieu, date, étiquettes). Ni l'une ni l'autre ne change le total de mots ni le journal d'écriture.
+- **Corbeille** : mise à la corbeille d'un élément avec tout ce qu'il contient, restauration à l'emplacement d'origine (à la racine si le parent a disparu), suppression définitive **avec confirmation et sauvegarde automatique juste avant**, « Vider la corbeille ». Les éléments supprimés sont exclus des totaux et de la recherche.
+- **Statuts personnalisables** (créer, renommer, recolorer, réordonner, supprimer — supprimer un statut ne supprime jamais les éléments), **étiquettes** (plusieurs par élément, couleur), **fiche** de chaque élément dans l'inspecteur : statut, étiquettes, point de vue, lieu, date dans l'histoire, synopsis, notes — tous enregistrés automatiquement (mêmes garanties que le texte : délai, réessai, vidage à la fermeture).
+- **Quatre modes d'affichage** (sélecteur dans l'en-tête, palette de commandes) : **Écrire** (éditeur), **Cartes** (corkboard : cartes réordonnables, synopsis modifiable directement sur la carte, fil d'Ariane), **Plan** (tableau : titre, statut modifiable, mots, objectif, étiquettes, point de vue, lieu, date, synopsis ; **filtres** texte/type/statut/étiquette/point de vue/lieu et **regroupement** par statut, étiquette, point de vue ou lieu), **Manuscrit** (tout le texte à la suite, en lecture ; « Modifier » ouvre la scène).
+- **Instantanés** d'une scène : prendre (nom facultatif), **comparer** au texte actuel (paragraphes ajoutés/retirés, mots modifiés mis en évidence), **restaurer** (le texte actuel est conservé dans un nouvel instantané « Avant restauration »), supprimer. Instantanés automatiques avant fusion et scission.
+- **Objectifs de mots** applicables aux chapitres et aux parties (progression = somme de leurs scènes).
+- Palette (`Ctrl+K`) : ajouter partie/chapitre/scène, dupliquer, corbeille, fusionner, scinder, instantané, gérer statuts/étiquettes, changer de mode, ouvrir la corbeille.
+- Migration **v3** (étiquettes, instantanés, point de vue/lieu/date) : une base v2 est migrée sans toucher à ses données (sauvegarde `pre-migration` d'abord).
+- Tests : 239 tests unitaires (dont structure, corbeille, fusion/scission, statuts, étiquettes, instantanés, diff, filtres, composants) + 7 tests e2e (dont 3 parcours Cartable : glisser-déposer réel, clavier, menu contextuel, corbeille, fiche, cartes, tableau, manuscrit, fusion, scission, instantané, réouverture).
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir/créer un projet. « Partie », « Chapitre », « Scène » : l'élément apparaît à l'endroit logique selon la sélection.
+2. Glisser une scène dans un autre chapitre, ou entre deux scènes (trait d'insertion). Essayer de glisser un chapitre dans une scène : refusé. Au clavier : sélectionner puis `Alt+↓`.
+3. Clic droit sur une scène : Renommer, Dupliquer, Fusionner avec le suivant, Scinder (placer d'abord le curseur dans le texte), statut, corbeille.
+4. Inspecteur : choisir un statut (pastille dans le plan), « Gérer… » pour créer un statut ou une étiquette, saisir point de vue / lieu / date / synopsis / notes.
+5. Mode **Cartes** : cartes du chapitre sélectionné, synopsis éditable, glisser l'en-tête d'une carte pour réordonner. Mode **Plan** : filtrer par statut, regrouper par point de vue. Mode **Manuscrit** : lire tout le texte, « Modifier ».
+6. Inspecteur → Instantanés : « Prendre un instantané », modifier la scène, ouvrir la comparaison, « Restaurer cette version ».
+7. `Suppr` sur une scène → « Corbeille (1) » sous le plan : Restaurer, ou Supprimer définitivement (confirmation). Fermer et rouvrir le projet : tout est conservé.
+
+Hors périmètre (prévu plus tard) : mentions `@` vers les fiches du Monde (phase 6), recherche plein texte dans l'interface (phase 8), statistiques (phase 10), instantanés automatiques périodiques (non prévus), thèmes Papier/Sépia (phase 12).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
 - Le script `postinstall` d'Electron peut ne pas télécharger le binaire (politique `allowScripts` de npm 11) : exécuter `node node_modules/electron/install.js`.
-- Bundle JavaScript du renderer ≈ 757 Ko : à examiner en phase 12 (découpage, icônes).
+- Bundle JavaScript du renderer ≈ 1,68 Mo (TipTap/ProseMirror inclus, était 757 Ko) : à examiner en phase 12 (chargement différé de l'éditeur, icônes).
 - `node:sqlite` est encore marqué « expérimental » dans la documentation de Node (l'API utilisée est stable en pratique, SQLite 3.53 avec FTS5 vérifié dans Electron 45). Voir ADR-007 pour le plan de repli (`better-sqlite3`).
 - Les sauvegardes sont des copies complètes de la base (pas de compression) : à surveiller si des images volumineuses sont un jour stockées dans la base (elles iront dans `assets/`, hors base).
 - Aucun verrou inter-processus sur un projet : l'instance unique de l'application empêche l'ouverture simultanée ; un projet synchronisé via un cloud pendant qu'il est ouvert reste déconseillé (ADR-002).
 - Non testé sous Windows 11 (aucune machine disponible) ; vérifié sous Fedora (Wayland).
 - Le thème « Papier / Sépia » de l'éditeur (bonus) n'est pas encore présent.
-- Fonctions de plan **volontairement absentes** (phase 4) : déplacer/réordonner, supprimer/corbeille (colonne `trashed_at` prête), statuts assignables, étiquettes, instantanés, parties dans l'interface.
+- Le correcteur orthographique de Chromium est désactivé dans l'éditeur (`spellcheck=false`) en attendant Grammalecte (phase 5).
+- L'historique d'annulation est propre à chaque scène ouverte : il est perdu au changement de scène (le texte, lui, est toujours enregistré).
+- Les réglages d'affichage et l'objectif de séance sont stockés dans le navigateur intégré (`localStorage`), communs à tous les projets ; ils seront déplacés dans la section Paramètres en phase 12.
+- La typographie ne s'applique qu'à la frappe ; le texte collé ou importé n'est pas corrigé (une commande « corriger la typographie de la scène » pourra venir plus tard).
+- Sous Windows, non testé : vérifier le rendu des espaces fines insécables (U+202F) avec Literata.
+- `npm audit` signale des vulnérabilités modérées dans des dépendances de développement (outillage de packaging) ; aucune ne concerne TipTap.
+- **Pas d'annulation (`Ctrl+Z`) des opérations de structure** (déplacement, fusion, scission…) : le filet de sécurité est la corbeille (suppression), les instantanés automatiques (fusion, scission, restauration) et les sauvegardes. Une pile d'annulation du plan pourra être ajoutée plus tard.
+- Le **manuscrit continu est en lecture seule** (ADR-011) : l'écriture reste scène par scène, ce qui garantit qu'un enregistrement ne peut pas écraser une autre scène.
+- **Pas de sélection multiple** dans le plan (déplacer/supprimer un élément à la fois) ; le glisser-déposer ne déplie pas automatiquement un chapitre replié survolé.
+- Les **instantanés** ne concernent que les scènes, ne sont jamais purgés automatiquement et sont stockés dans la base : à surveiller pour de très gros projets (les sauvegardes sont des copies complètes de la base).
+- **Scinder** une scène au milieu d'un mot est possible (le curseur décide) ; le total de mots peut alors varier d'un mot.
+- Fusionner deux chapitres ignore leur propre texte (les chapitres n'ont pas de texte propre dans l'interface) ; leurs synopsis, notes et étiquettes sont regroupés.
+- Les statuts et étiquettes sont propres à chaque projet (pas de modèle global).
+- Le glisser-déposer est testé en e2e avec les événements souris réels de Playwright ; non testé au doigt/stylet.
+- Bundle JavaScript du renderer ≈ 1,82 Mo (était 1,68 Mo) : toujours à examiner en phase 12.
 
-## Prochaine étape : Phase 3 (Éditeur)
+## Prochaine étape : Phase 5 (Correction française)
 
-Proposition : TipTap/ProseMirror (JSON déjà stocké), compteurs en direct, typographie française (espaces insécables, guillemets, tirets, apostrophes), annuler/rétablir, paramètres d'affichage (police, taille, interligne, largeur), objectifs de mots basiques, remplacement de `SceneDraftEditor` en réutilisant l'`Autosaver` et `nodes.saveContent`. Les types de nœuds ProseMirror prévus dans `shared/prosemirror-text.ts` (`sceneBreak`, listes, citations, `hardBreak`) devront rester alignés avec le schéma de l'éditeur.
+Intégrer **Grammalecte** dans un `worker_thread` derrière l'interface abstraite `GrammarProvider` (ADR-003), soulignements dans l'éditeur (décorations ProseMirror), panneau de suggestions, **dictionnaire personnel** (migration `dictionary_word`), règles ignorées, activation par projet, remplacement du correcteur désactivé de Chromium. Le schéma de l'éditeur ne doit être qu'**étendu** (jamais restreint) ; les noms propres de la phase 6 (Monde) alimenteront le dictionnaire.

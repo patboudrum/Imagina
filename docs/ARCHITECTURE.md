@@ -4,7 +4,7 @@
 
 - **Electron** (processus principal Node, interface Chromium) + **TypeScript strict**.
 - Interface : **React 19**, **Vite** (via `electron-vite`), **Zustand** (état), **i18next** (i18n), **lucide-react** (icônes).
-- Éditeur (phase 3) : **TipTap / ProseMirror**, contenu stocké en JSON ProseMirror.
+- Éditeur (phase 3) : **TipTap 3 / ProseMirror**, contenu stocké en JSON ProseMirror.
 - Stockage (phase 2) : **dossier-projet SQLite** (`project.db` en WAL, `assets/`, `backups/`), module intégré **`node:sqlite`** (ADR-007), FTS5.
 - Correction (phase 5) : **Grammalecte** (JS, `worker_thread`), interface abstraite `GrammarProvider`.
 - Tests : Vitest + Testing Library (unitaires), Playwright (e2e Electron).
@@ -20,22 +20,26 @@ src/
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
       migrations.ts      Schéma versionné (PRAGMA user_version), migrate(), refus « projet trop récent »
-      project-session.ts Session d'un projet : création/ouverture/récupération, nœuds, contenu, journal, fermeture
+      project-session.ts Session d'un projet : création/ouverture/récupération, transactions, fermeture (délègue aux modules ci-dessous)
+      node-store.ts      Lecture des nœuds (liste légère + étiquettes), rangs (renumber), écriture du contenu et du journal
+      plan-ops.ts        Structure du plan : créer, déplacer, dupliquer, corbeille, fusion, scission, manuscrit
+      labels.ts          Statuts et étiquettes (CRUD, ordre, assignation)
+      snapshots.ts       Instantanés de scène
       backups.ts         VACUUM INTO, noms, rétention, restauration
       project-folder.ts  Nom de dossier valide Windows/Linux, chemin libre
       recents.ts         Projets récents (JSON validé à la lecture)
       atomic-file.ts     Écriture atomique (tmp + fsync + rename)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts, sections.ts
+  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts
   renderer/
     index.html
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, état d'enregistrement)
-      lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts
-      components/     composants génériques (ThemeToggle)
-      features/       home/, workspace/, commands/, project/ (une feature = un dossier)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance), editor-store.ts (compteurs en direct)
+      lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts
+      components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
+      features/       home/, workspace/, editor/, cartable/, commands/, project/ (une feature = un dossier)
 tests/
   unit/   Vitest (jsdom)
   e2e/    Playwright (lance l'app construite)
@@ -56,36 +60,61 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 
 ## Modules actuels
 
-| Module                         | Responsabilité                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                      |
-| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes      |
-| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                       |
-| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                                 |
-| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)              |
-| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                   |
-| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                        |
-| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                         |
-| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                      |
-| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                              |
-| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                                |
-| `features/workspace`           | Barre latérale, plan provisoire, éditeur provisoire, barre d'état, bannière de récupération |
-| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                        |
+| Module                         | Responsabilité                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                 |
+| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes |
+| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                  |
+| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                            |
+| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)         |
+| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)              |
+| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                   |
+| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                    |
+| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                 |
+| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                         |
+| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                           |
+| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération       |
+| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs  |
+| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés        |
+| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                   |
 
-## Modèle de données (schéma v1, figé en phase 2)
+## Modèle de données (schéma v3)
 
-| Table             | Contenu                                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project`         | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                             |
-| `status`          | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables en phase 4                                                                                                                                       |
-| `node`            | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `trashed_at` |
-| `writing_log`     | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                        |
-| `setting`         | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                     |
-| `node_fts` (FTS5) | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                             |
+| Table                   | Contenu                                                                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project`               | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                                                                                     |
+| `status`                | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables (créer, renommer, recolorer, ordonner, supprimer)                                                                                                                                                        |
+| `node`                  | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `word_goal` (v2), `pov`, `location`, `story_date` (v3), `trashed_at` |
+| `writing_log`           | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                                                                                |
+| `setting`               | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                             |
+| `tag` / `node_tag` (v3) | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                  |
+| `snapshot` (v3)         | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                        |
+| `node_fts` (FTS5)       | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                     |
 
 Hiérarchie : Projet → Partie (racine) → Chapitre (racine ou partie) → Scène (racine ou chapitre) ; contrôlée par `canBeChildOf`. Mots : séparation par espaces (insécables inclus), un « mot » contient une lettre ou un chiffre (tiret de dialogue seul exclu).
 
-Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `tag`/`node_tag`, `snapshot` (phase 4) ; `dictionary_word` (5) ; `entity_category`/`entity`/`entity_relation`/`mention` (6) ; `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
+Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `dictionary_word` (5) ; `entity_category`/`entity`/`entity_relation`/`mention` (6) ; `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
+
+## Éditeur (phase 3)
+
+- **Schéma ProseMirror** (`features/editor/extensions.ts`) : paragraphe, titres 1-3, citation, listes, `hardBreak`, `sceneBreak` ; marques gras/italique/souligné. Les types doivent rester alignés avec `shared/prosemirror-text.ts` (extraction de texte pour `content_text`) — un test le vérifie. Les nouveaux types (notes de bas de page, commentaires, mentions) s'ajouteront avec leurs phases **en étendant** le schéma, jamais en le restreignant.
+- **Chargement sûr** (`scene-doc.ts`) : le document est validé contre le schéma avant montage ; s'il est inconnu, repli sur le texte brut + avertissement ; si la lecture échoue, aucun éditeur n'est monté.
+- **Flux d'enregistrement** : `onUpdate` → sérialisation différée (≤ 1 fois / 150 ms, vidée immédiatement par `flush`) → `Autosaver` (0,8 s / 5 s max) → `nodes.saveContent`. Les compteurs en direct sont calculés avec les mêmes fonctions que le processus principal (`countWords`…), donc identiques à ceux enregistrés.
+- **Typographie** : règle pure (`shared/french-typography.ts`) appelée par un plugin ProseMirror (`handleTextInput`, priorité haute pour devancer les règles Markdown). Le réglage est lu à chaque frappe (aucune recréation de l'éditeur). Chaque correction ferme le groupe d'historique avant elle.
+- **Objectifs** : `lib/goals.ts` corrige les valeurs enregistrées (scène, jour, projet) de l'écart avec le texte affiché pour une progression en direct ; la séance = total de mots du projet − total à l'ouverture.
+- **Pont éditeur** (`editor-bridge.ts`) : donne à la palette l'éditeur actif pour les commandes d'édition.
+
+## Cartable (phase 4)
+
+- **Règles de structure partagées** (`shared/outline-ops.ts`) : `canMove`, `resolveDrop`, `resolveStep` sont des fonctions pures utilisées à la fois par l'interface (indicateur de dépôt, refus immédiat) et par le processus principal (qui revalide toujours : l'interface n'est jamais une garantie).
+- **Rangs** : `position` n'a pas à être dense ni unique. Les opérations renumérotent les frères **actifs** (0..n-1) et laissent les rangs des éléments à la corbeille intacts : c'est ce qui permet de les remettre à leur place. Un déplacement indique le **rang final** parmi les enfants actifs du nouveau parent.
+- **Corbeille** : `trashed_at` identique pour l'élément et tous ses descendants actifs (un élément supprimé avant son chapitre garde son propre horodatage et n'est pas ressuscité avec lui). Restaurer rend l'élément à son parent d'origine s'il existe et peut l'accueillir, sinon à la racine. Suppression définitive = `DELETE` (cascade : descendants, étiquettes, instantanés) précédée d'une sauvegarde `auto` faite **hors transaction** (`VACUUM INTO` l'interdit dans une transaction).
+- **Opérations atomiques** : chaque opération de structure est une transaction et renvoie le **plan complet** (`PlanChange`) ; l'interface remplace son plan d'un bloc (pas de mise à jour partielle qui pourrait diverger). `contentChanged` incrémente `editorRevision`, ce qui remonte l'éditeur ouvert (clé du composant) pour qu'il relise la base.
+- **Écriture de texte sans « écrire »** : `writeContent(..., log)` ; fusion, scission et restauration d'un instantané passent `log = false` (déplacer du texte n'est pas en produire : le journal d'écriture et l'objectif du jour ne bougent pas).
+- **Enregistrement des champs de fiche** (`MetaField`) : même `Autosaver` que le texte, enregistré au changement d'élément et à la fermeture (registre de vidage). Les valeurs sont conservées **telles que saisies** (pas de `trim` côté processus principal, sinon une espace tapée serait supprimée à l'enregistrement).
+- **Modes d'affichage** (`cartable-store`) : Écrire / Cartes / Plan / Manuscrit. Seul le mode est mémorisé ; repli, filtres, regroupement repartent à zéro à l'ouverture d'un projet.
+- **Manuscrit continu** : `DocView` rend le JSON ProseMirror en lecture sans monter d'éditeur (des centaines de scènes). Chargé à l'ouverture de la vue après vidage des enregistrements en attente.
+- **Instantanés** : copie du JSON de la scène ; comparaison côté interface (`shared/text-diff.ts`, alignement par plus longue sous-suite sur les paragraphes puis sur les mots, avec garde-fou de taille).
 
 ## Données et fiabilité
 

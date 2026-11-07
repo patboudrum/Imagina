@@ -1,0 +1,91 @@
+/* Menu contextuel */
+.context-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 13rem;
+  max-width: 20rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+  animation: menu-in var(--duration-fast) var(--ease-standard);
+}
+
+.context-menu__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+.context-menu__item:hover:not(:disabled),
+.context-menu__item:focus-visible {
+  background: var(--color-hover);
+}
+
+.context-menu__item:disabled {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.context-menu__item--danger {
+  color: var(--color-danger);
+}
+
+.context-menu__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  flex: none;
+}
+
+.context-menu__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.context-menu__sep {
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--color-border);
+}
+
+.color-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: var(--radius-full);
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+
+.modal--small {
+  width: min(26rem, 100%);
+}
+
+.btn--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-accent);
+}
+
+.btn--danger:hover {
+  background: var(--color-danger);
+  filter: brightness(0.92);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}

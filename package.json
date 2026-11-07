@@ -52,5 +52,12 @@
     "vite": "^8.3.6",
     "vitest": "^5.1.0",
     "zustand": "^5.0.16"
+  },
+  "dependencies": {
+    "@tiptap/core": "^3.33.0",
+    "@tiptap/extension-placeholder": "^3.33.0",
+    "@tiptap/pm": "^3.33.0",
+    "@tiptap/react": "^3.33.0",
+    "@tiptap/starter-kit": "^3.33.0"
   }
 }

@@ -1,28 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { NodeKind, NodeSummary } from '@shared/project'
-import { buildOutline, totalWords } from '@renderer/lib/outline'
+import {
+  ancestorsOf,
+  buildOutline,
+  countDescendants,
+  neighborAfterRemoval,
+  nextSibling,
+  resolveCreateTarget,
+  subtreeWords,
+  totalWords,
+  trashRoots
+} from '@renderer/lib/outline'
+import { makeNode } from './fixtures'
 
-function node(
-  id: number,
-  kind: NodeKind,
-  parentId: number | null,
-  position: number,
-  extra: Partial<NodeSummary> = {}
-): NodeSummary {
-  return {
-    id,
-    parentId,
-    kind,
-    position,
-    title: `n${id}`,
-    statusId: null,
-    wordCount: 0,
-    charCount: 0,
-    trashed: false,
-    updatedAt: 'x',
-    ...extra
-  }
-}
+const node = makeNode
 
 describe('plan du manuscrit', () => {
   it('aplatit en ordre de lecture avec la profondeur', () => {
@@ -59,5 +49,110 @@ describe('plan du manuscrit', () => {
         node(2, 'scene', null, 1, { wordCount: 5, trashed: true })
       ])
     ).toBe(10)
+  })
+})
+
+describe('plan : repli, totaux, corbeille', () => {
+  const nodes = [
+    node(1, 'part', null, 0),
+    node(2, 'chapter', 1, 0),
+    node(3, 'scene', 2, 0, { wordCount: 100 }),
+    node(4, 'scene', 2, 1, { wordCount: 50 }),
+    node(5, 'chapter', 1, 1),
+    node(6, 'scene', null, 1, { wordCount: 7 })
+  ]
+
+  it('omet les descendants d’un élément replié et signale ceux qui ont des enfants', () => {
+    const items = buildOutline(nodes, new Set([2]))
+    expect(items.map((i) => i.node.id)).toEqual([1, 2, 5, 6])
+    expect(items.find((i) => i.node.id === 2)?.hasChildren).toBe(true)
+    expect(items.find((i) => i.node.id === 5)?.hasChildren).toBe(false)
+  })
+
+  it('totalise les mots descendants compris', () => {
+    const words = subtreeWords(nodes)
+    expect(words.get(3)).toBe(100)
+    expect(words.get(2)).toBe(150)
+    expect(words.get(1)).toBe(150)
+    expect(words.get(6)).toBe(7)
+  })
+
+  it('ne totalise pas la corbeille', () => {
+    const withTrash = nodes.map((n) => (n.id === 4 ? { ...n, trashed: true } : n))
+    expect(subtreeWords(withTrash).get(2)).toBe(100)
+  })
+
+  it('ne liste en corbeille que les racines des éléments supprimés', () => {
+    const trashed = nodes.map((n) =>
+      n.id === 2 || n.id === 3 || n.id === 4 ? { ...n, trashed: true } : n
+    )
+    expect(trashRoots(trashed).map((n) => n.id)).toEqual([2])
+    // Une scène supprimée seule dans un chapitre actif est sa propre racine.
+    const lone = nodes.map((n) => (n.id === 4 ? { ...n, trashed: true } : n))
+    expect(trashRoots(lone).map((n) => n.id)).toEqual([4])
+  })
+
+  it('compte le contenu d’un élément', () => {
+    expect(countDescendants(nodes, 1)).toBe(4)
+    expect(countDescendants(nodes, 2)).toBe(2)
+    expect(countDescendants(nodes, 6)).toBe(0)
+  })
+
+  it('donne la chaîne des ancêtres et le suivant', () => {
+    expect(ancestorsOf(nodes, 3).map((n) => n.id)).toEqual([1, 2])
+    expect(ancestorsOf(nodes, 1)).toEqual([])
+    expect(nextSibling(nodes, 3)?.id).toBe(4)
+    expect(nextSibling(nodes, 4)).toBeUndefined()
+  })
+
+  it('choisit l’élément à sélectionner après une suppression', () => {
+    expect(neighborAfterRemoval(nodes, 3)).toBe(4) // le suivant
+    expect(neighborAfterRemoval(nodes, 4)).toBe(3) // sinon le précédent
+    expect(neighborAfterRemoval(nodes, 5)).toBe(2)
+    const alone = [node(1, 'chapter', null, 0), node(2, 'scene', 1, 0)]
+    expect(neighborAfterRemoval(alone, 2)).toBe(1) // sinon le parent
+    expect(neighborAfterRemoval(alone, 99)).toBeNull()
+  })
+})
+
+describe('où créer un nouvel élément', () => {
+  const nodes = [
+    node(1, 'part', null, 0),
+    node(2, 'chapter', 1, 0),
+    node(3, 'scene', 2, 0),
+    node(4, 'chapter', 1, 1),
+    node(5, 'scene', null, 1)
+  ]
+
+  it('sans sélection : à la fin de la racine', () => {
+    expect(resolveCreateTarget(nodes, null, 'scene')).toEqual({ parentId: null })
+    expect(resolveCreateTarget(nodes, null, 'part')).toEqual({ parentId: null })
+  })
+
+  it('une scène va dans le chapitre sélectionné, ou juste après la scène sélectionnée', () => {
+    expect(resolveCreateTarget(nodes, 2, 'scene')).toEqual({ parentId: 2 })
+    expect(resolveCreateTarget(nodes, 3, 'scene')).toEqual({ parentId: 2, index: 1 })
+    expect(resolveCreateTarget(nodes, 5, 'scene')).toEqual({ parentId: null, index: 2 })
+  })
+
+  it('une scène sur une partie va dans son dernier chapitre', () => {
+    expect(resolveCreateTarget(nodes, 1, 'scene')).toEqual({ parentId: 4 })
+  })
+
+  it('un chapitre va dans la partie sélectionnée ou après le chapitre courant', () => {
+    expect(resolveCreateTarget(nodes, 1, 'chapter')).toEqual({ parentId: 1 })
+    expect(resolveCreateTarget(nodes, 2, 'chapter')).toEqual({ parentId: 1, index: 1 })
+    expect(resolveCreateTarget(nodes, 3, 'chapter')).toEqual({ parentId: 1, index: 1 })
+    expect(resolveCreateTarget(nodes, 5, 'chapter')).toEqual({ parentId: null, index: 2 })
+  })
+
+  it('une partie va après la partie qui contient la sélection', () => {
+    expect(resolveCreateTarget(nodes, 3, 'part')).toEqual({ parentId: null, index: 1 })
+    expect(resolveCreateTarget(nodes, 1, 'part')).toEqual({ parentId: null, index: 1 })
+  })
+
+  it('ignore une sélection supprimée', () => {
+    const trashed = nodes.map((n) => (n.id === 3 ? { ...n, trashed: true } : n))
+    expect(resolveCreateTarget(trashed, 3, 'scene')).toEqual({ parentId: null })
   })
 })

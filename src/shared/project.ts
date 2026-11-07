@@ -59,6 +59,13 @@ export interface ProjectStatus {
   position: number
 }
 
+/** Étiquette libre assignable aux chapitres et scènes (plusieurs par élément). */
+export interface ProjectTag {
+  id: number
+  name: string
+  color: string
+}
+
 /** Nœud du plan sans son contenu (liste légère, même pour des centaines de scènes). */
 export interface NodeSummary {
   id: number
@@ -69,15 +76,79 @@ export interface NodeSummary {
   statusId: number | null
   wordCount: number
   charCount: number
+  /** Objectif de mots de la scène ou du chapitre (null = aucun). */
+  wordGoal: number | null
+  /** Résumé court affiché sur les cartes et dans le tableau du plan. */
+  synopsis: string
+  /** Point de vue (personnage), lieu et date de l'histoire : texte libre. */
+  pov: string
+  location: string
+  storyDate: string
+  tagIds: number[]
   trashed: boolean
   updatedAt: string
 }
 
 /** Nœud complet, chargé à l'ouverture d'une scène. */
 export interface NodeDetail extends NodeSummary {
-  synopsis: string
   notes: string
   /** Document ProseMirror sérialisé en JSON. */
+  contentJson: string
+}
+
+/** Champs modifiables de la fiche d'un élément (tous facultatifs : seuls ceux fournis changent). */
+export interface NodeMetaPatch {
+  synopsis?: string
+  notes?: string
+  pov?: string
+  location?: string
+  storyDate?: string
+  statusId?: number | null
+}
+
+/** Résultat d'une opération qui modifie la structure du plan : le plan est renvoyé en entier. */
+export interface PlanChange {
+  nodes: NodeSummary[]
+  projectWordCount: number
+  /** Élément à sélectionner ensuite (copie créée, scène fusionnée…), s'il y en a un. */
+  focusId: number | null
+  /** Vrai si le texte d'au moins une scène a changé : les éditeurs ouverts doivent se recharger. */
+  contentChanged: boolean
+}
+
+/** Changement de la liste des statuts : les éléments sont renvoyés (le statut supprimé disparaît). */
+export interface StatusChange {
+  statuses: ProjectStatus[]
+  nodes: NodeSummary[]
+}
+
+export interface TagChange {
+  tags: ProjectTag[]
+  nodes: NodeSummary[]
+}
+
+export type SnapshotReason = 'manual' | 'before-restore' | 'before-merge' | 'before-split'
+
+export interface SnapshotInfo {
+  id: number
+  nodeId: number
+  label: string
+  reason: SnapshotReason
+  wordCount: number
+  createdAt: string
+}
+
+export interface SnapshotDetail extends SnapshotInfo {
+  contentJson: string
+}
+
+/** Un élément du manuscrit continu (lecture seule), dans l'ordre de lecture. */
+export interface ManuscriptItem {
+  id: number
+  kind: NodeKind
+  depth: number
+  title: string
+  /** Document ProseMirror (scènes) ; vide pour les parties et chapitres. */
   contentJson: string
 }
 
@@ -87,6 +158,8 @@ export interface SaveContentResult {
   charCount: number
   /** Total de mots du projet après l'enregistrement. */
   projectWordCount: number
+  /** Mots nets écrits aujourd'hui (jour local), tous nœuds confondus. */
+  todayWords: number
   savedAt: string
 }
 
@@ -112,8 +185,13 @@ export interface OpenedProject {
   path: string
   meta: ProjectMeta
   statuses: ProjectStatus[]
+  tags: ProjectTag[]
   nodes: NodeSummary[]
   projectWordCount: number
+  /** Objectif de mots par jour (null = aucun). */
+  dailyGoal: number | null
+  /** Mots nets écrits aujourd'hui (jour local). */
+  todayWords: number
   recovery: RecoveryStatus
 }
 

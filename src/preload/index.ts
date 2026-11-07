@@ -12,14 +12,50 @@ const api: ImaginaApi = {
     close: () => ipcRenderer.invoke(IPC.projectClose),
     current: () => ipcRenderer.invoke(IPC.projectCurrent),
     listRecent: () => ipcRenderer.invoke(IPC.projectListRecent),
-    forgetRecent: (path) => ipcRenderer.invoke(IPC.projectForgetRecent, path)
+    forgetRecent: (path) => ipcRenderer.invoke(IPC.projectForgetRecent, path),
+    setWordGoal: (goal) => ipcRenderer.invoke(IPC.projectSetWordGoal, goal),
+    setDailyGoal: (goal) => ipcRenderer.invoke(IPC.projectSetDailyGoal, goal)
   },
 
   nodes: {
     create: (input) => ipcRenderer.invoke(IPC.nodeCreate, input),
     get: (id) => ipcRenderer.invoke(IPC.nodeGet, id),
     saveContent: (input) => ipcRenderer.invoke(IPC.nodeSaveContent, input),
-    rename: (id, title) => ipcRenderer.invoke(IPC.nodeRename, id, title)
+    rename: (id, title) => ipcRenderer.invoke(IPC.nodeRename, id, title),
+    setWordGoal: (id, goal) => ipcRenderer.invoke(IPC.nodeSetWordGoal, id, goal),
+    getNotes: (id) => ipcRenderer.invoke(IPC.nodeGetNotes, id),
+    updateMeta: (id, patch) => ipcRenderer.invoke(IPC.nodeUpdateMeta, id, patch),
+    setTags: (id, tagIds) => ipcRenderer.invoke(IPC.nodeSetTags, id, tagIds),
+    move: (input) => ipcRenderer.invoke(IPC.nodeMove, input),
+    duplicate: (id, title) => ipcRenderer.invoke(IPC.nodeDuplicate, id, title),
+    trash: (id) => ipcRenderer.invoke(IPC.nodeTrash, id),
+    restore: (id) => ipcRenderer.invoke(IPC.nodeRestore, id),
+    purge: (id) => ipcRenderer.invoke(IPC.nodePurge, id),
+    emptyTrash: () => ipcRenderer.invoke(IPC.nodeEmptyTrash),
+    merge: (id) => ipcRenderer.invoke(IPC.nodeMerge, id),
+    split: (input) => ipcRenderer.invoke(IPC.nodeSplit, input),
+    manuscript: () => ipcRenderer.invoke(IPC.nodeManuscript)
+  },
+
+  statuses: {
+    create: (input) => ipcRenderer.invoke(IPC.statusCreate, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC.statusUpdate, id, patch),
+    remove: (id) => ipcRenderer.invoke(IPC.statusDelete, id),
+    reorder: (ids) => ipcRenderer.invoke(IPC.statusReorder, ids)
+  },
+
+  tags: {
+    create: (input) => ipcRenderer.invoke(IPC.tagCreate, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC.tagUpdate, id, patch),
+    remove: (id) => ipcRenderer.invoke(IPC.tagDelete, id)
+  },
+
+  snapshots: {
+    create: (nodeId, label) => ipcRenderer.invoke(IPC.snapshotCreate, nodeId, label),
+    list: (nodeId) => ipcRenderer.invoke(IPC.snapshotList, nodeId),
+    get: (id) => ipcRenderer.invoke(IPC.snapshotGet, id),
+    restore: (id) => ipcRenderer.invoke(IPC.snapshotRestore, id),
+    remove: (id) => ipcRenderer.invoke(IPC.snapshotDelete, id)
   },
 
   backups: {

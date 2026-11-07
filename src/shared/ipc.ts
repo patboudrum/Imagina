@@ -2,13 +2,20 @@
 import type { Result } from './errors'
 import type {
   BackupInfo,
+  ManuscriptItem,
   NewProjectInput,
   NodeDetail,
   NodeKind,
+  NodeMetaPatch,
   NodeSummary,
   OpenedProject,
+  PlanChange,
   RecentProject,
-  SaveContentResult
+  SaveContentResult,
+  SnapshotDetail,
+  SnapshotInfo,
+  StatusChange,
+  TagChange
 } from './project'
 
 export type ThemeSource = 'light' | 'dark' | 'system'
@@ -33,6 +40,33 @@ export const IPC = {
   nodeGet: 'node:get',
   nodeSaveContent: 'node:save-content',
   nodeRename: 'node:rename',
+  nodeSetWordGoal: 'node:set-word-goal',
+  nodeGetNotes: 'node:get-notes',
+  nodeUpdateMeta: 'node:update-meta',
+  nodeSetTags: 'node:set-tags',
+  nodeMove: 'node:move',
+  nodeDuplicate: 'node:duplicate',
+  nodeTrash: 'node:trash',
+  nodeRestore: 'node:restore',
+  nodePurge: 'node:purge',
+  nodeEmptyTrash: 'node:empty-trash',
+  nodeMerge: 'node:merge',
+  nodeSplit: 'node:split',
+  nodeManuscript: 'node:manuscript',
+  statusCreate: 'status:create',
+  statusUpdate: 'status:update',
+  statusDelete: 'status:delete',
+  statusReorder: 'status:reorder',
+  tagCreate: 'tag:create',
+  tagUpdate: 'tag:update',
+  tagDelete: 'tag:delete',
+  snapshotCreate: 'snapshot:create',
+  snapshotList: 'snapshot:list',
+  snapshotGet: 'snapshot:get',
+  snapshotRestore: 'snapshot:restore',
+  snapshotDelete: 'snapshot:delete',
+  projectSetWordGoal: 'project:set-word-goal',
+  projectSetDailyGoal: 'project:set-daily-goal',
   backupCreate: 'backup:create',
   backupList: 'backup:list',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
@@ -51,6 +85,31 @@ export interface CreateNodeInput {
   kind: NodeKind
   parentId: number | null
   title: string
+  /** Rang parmi les enfants du parent (par défaut : à la fin). */
+  index?: number
+}
+
+export interface MoveNodeInput {
+  id: number
+  /** Nouveau parent (null = racine). */
+  parentId: number | null
+  /** Rang final parmi les enfants du nouveau parent. */
+  index: number
+}
+
+export interface SplitSceneInput {
+  id: number
+  /** Texte qui reste dans la scène. */
+  beforeJson: string
+  /** Texte de la nouvelle scène. */
+  afterJson: string
+  /** Titre de la nouvelle scène. */
+  title: string
+}
+
+export interface LabelInput {
+  name: string
+  color: string
 }
 
 export interface SaveContentInput {
@@ -75,13 +134,60 @@ export interface ImaginaApi {
     current(): Promise<Result<OpenedProject | null>>
     listRecent(): Promise<RecentProject[]>
     forgetRecent(path: string): Promise<void>
+    /** Objectif de mots du projet ; `null` le retire. */
+    setWordGoal(goal: number | null): Promise<Result<number | null>>
+    /** Objectif de mots par jour ; `null` le retire. */
+    setDailyGoal(goal: number | null): Promise<Result<number | null>>
   }
 
   nodes: {
-    create(input: CreateNodeInput): Promise<Result<NodeSummary>>
+    /** Retourne le plan complet ; `focusId` est l'élément créé. */
+    create(input: CreateNodeInput): Promise<Result<PlanChange>>
     get(id: number): Promise<Result<NodeDetail>>
+    getNotes(id: number): Promise<Result<string>>
+    /** Synopsis, notes, point de vue, lieu, date, statut : seuls les champs fournis changent. */
+    updateMeta(id: number, patch: NodeMetaPatch): Promise<Result<NodeSummary>>
+    setTags(id: number, tagIds: number[]): Promise<Result<NodeSummary>>
+    move(input: MoveNodeInput): Promise<Result<PlanChange>>
+    /** Copie avec descendants, juste après l'original ; `title` est le titre de la copie. */
+    duplicate(id: number, title: string): Promise<Result<PlanChange>>
+    trash(id: number): Promise<Result<PlanChange>>
+    restore(id: number): Promise<Result<PlanChange>>
+    /** Suppression définitive (élément de la corbeille uniquement). */
+    purge(id: number): Promise<Result<PlanChange>>
+    emptyTrash(): Promise<Result<PlanChange>>
+    /** Fusionne avec l'élément suivant du même type. */
+    merge(id: number): Promise<Result<PlanChange>>
+    split(input: SplitSceneInput): Promise<Result<PlanChange>>
+    /** Manuscrit continu (lecture seule). */
+    manuscript(): Promise<Result<ManuscriptItem[]>>
     saveContent(input: SaveContentInput): Promise<Result<SaveContentResult>>
     rename(id: number, title: string): Promise<Result<NodeSummary>>
+    /** Objectif de mots d'une scène ou d'un chapitre ; `null` le retire. */
+    setWordGoal(id: number, goal: number | null): Promise<Result<NodeSummary>>
+  }
+
+  statuses: {
+    create(input: LabelInput): Promise<Result<StatusChange>>
+    update(id: number, patch: Partial<LabelInput>): Promise<Result<StatusChange>>
+    remove(id: number): Promise<Result<StatusChange>>
+    /** Nouvel ordre : tous les identifiants existants. */
+    reorder(ids: number[]): Promise<Result<StatusChange>>
+  }
+
+  tags: {
+    create(input: LabelInput): Promise<Result<TagChange>>
+    update(id: number, patch: Partial<LabelInput>): Promise<Result<TagChange>>
+    remove(id: number): Promise<Result<TagChange>>
+  }
+
+  snapshots: {
+    create(nodeId: number, label: string): Promise<Result<SnapshotInfo>>
+    list(nodeId: number): Promise<Result<SnapshotInfo[]>>
+    get(id: number): Promise<Result<SnapshotDetail>>
+    /** Remplace le texte de la scène (l'ancien est conservé dans un nouvel instantané). */
+    restore(id: number): Promise<Result<SaveContentResult>>
+    remove(id: number): Promise<Result<null>>
   }
 
   backups: {

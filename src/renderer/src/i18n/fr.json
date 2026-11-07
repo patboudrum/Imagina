@@ -6,7 +6,19 @@
   "common": {
     "close": "Fermer",
     "cancel": "Annuler",
-    "soon": "Bientôt disponible"
+    "soon": "Bientôt disponible",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "save": "Enregistrer",
+    "add": "Ajouter",
+    "manage": "Gérer…",
+    "reset": "Réinitialiser",
+    "all": "Tous",
+    "none": "Aucun",
+    "yes": "Oui",
+    "no": "Non",
+    "done": "Terminé",
+    "dragHandle": "Déplacer"
   },
   "theme": {
     "label": "Thème",
@@ -46,23 +58,59 @@
     "addScene": "Scène",
     "empty": "Aucun chapitre pour l'instant. Ajoutez un chapitre ou une scène pour commencer.",
     "untitled": "Sans titre",
-    "defaultChapter": "Chapitre {{n}}",
-    "defaultScene": "Scène {{n}}",
-    "stageHint": "Choisissez une scène dans le plan, ou ajoutez-en une, pour commencer à écrire."
-  },
-  "draft": {
-    "notice": "Zone de texte provisoire : l'éditeur riche arrive à la phase suivante. Votre texte est déjà enregistré automatiquement.",
-    "titleLabel": "Titre de la scène",
-    "textLabel": "Texte de la scène",
-    "placeholder": "Écrivez ici…",
-    "loading": "Chargement…"
+    "stageHint": "Choisissez une scène dans le plan, ou ajoutez-en une, pour commencer à écrire.",
+    "default": {
+      "part": "Partie {{n}}",
+      "chapter": "Chapitre {{n}}",
+      "scene": "Scène {{n}}"
+    },
+    "addPart": "Partie",
+    "copyTitle": "{{title}} (copie)",
+    "splitTitle": "{{title}} (suite)",
+    "treeLabel": "Plan du manuscrit",
+    "rename": "Renommer",
+    "renameLabel": "Titre de « {{title}} »",
+    "open": "Ouvrir pour écrire",
+    "duplicate": "Dupliquer",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "indent": "Mettre dans l’élément précédent",
+    "outdent": "Sortir de son parent",
+    "addSceneInside": "Ajouter une scène dedans",
+    "addChapterInside": "Ajouter un chapitre dedans",
+    "mergeNext": "Fusionner avec le suivant",
+    "splitHere": "Scinder à la position du curseur",
+    "status": "Statut",
+    "noStatus": "Aucun statut",
+    "trash": "Mettre à la corbeille",
+    "more": "Actions pour « {{title}} »",
+    "expand": "Déplier",
+    "collapse": "Replier",
+    "kind": {
+      "part": "Partie",
+      "chapter": "Chapitre",
+      "scene": "Scène"
+    },
+    "wordsShort": "{{formatted}} mots"
   },
   "recovery": {
     "unclean": "IMAGINA ne s'était pas fermé normalement la dernière fois. Vos données ont été vérifiées : aucune perte détectée.",
     "restored": "Le fichier du projet était endommagé. La sauvegarde « {{backup}} » a été restaurée ; l'ancien fichier est conservé dans le dossier du projet."
   },
   "notices": {
-    "backupCreated": "Sauvegarde créée"
+    "backupCreated": "Sauvegarde créée",
+    "typographyOn": "Typographie française activée",
+    "typographyOff": "Typographie française désactivée",
+    "trashed": "Placé dans la corbeille",
+    "restored": "Élément restauré",
+    "purged": "Élément supprimé définitivement",
+    "trashEmptied": "Corbeille vidée",
+    "merged": "Éléments fusionnés (le suivant est dans la corbeille)",
+    "split": "Scène scindée en deux",
+    "snapshotCreated": "Instantané pris",
+    "snapshotRestored": "Instantané restauré (l’ancien texte est conservé dans un nouvel instantané)",
+    "snapshotDeleted": "Instantané supprimé",
+    "splitNeedsEditor": "Ouvrez la scène et placez le curseur à l’endroit où la scinder."
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -73,6 +121,12 @@
     "already-exists": "Un élément portant ce nom existe déjà.",
     "node-not-found": "Cet élément n'existe plus.",
     "invalid-hierarchy": "Cet élément ne peut pas être placé à cet endroit.",
+    "status-not-found": "Ce statut n'existe plus.",
+    "tag-not-found": "Cette étiquette n'existe plus.",
+    "snapshot-not-found": "Cet instantané n'existe plus.",
+    "label-exists": "Un élément portant ce nom existe déjà.",
+    "nothing-to-merge": "Il n'y a pas d'élément suivant du même type à fusionner.",
+    "limit-reached": "Le nombre maximal d'éléments est atteint.",
     "io-error": "Impossible d'accéder au disque. Vérifiez l'espace disponible et les droits d'accès.",
     "unknown": "Une erreur inattendue s'est produite."
   },
@@ -152,6 +206,236 @@
     "goTo": "Aller à : {{section}}",
     "toggleTheme": "Basculer le thème",
     "backupNow": "Créer une sauvegarde maintenant",
-    "goHome": "Retourner à l'accueil"
+    "goHome": "Retourner à l'accueil",
+    "sceneBreak": "Insérer un séparateur de scène",
+    "toggleTypography": "Activer/désactiver la typographie française",
+    "addPart": "Ajouter une partie",
+    "addChapter": "Ajouter un chapitre",
+    "addScene": "Ajouter une scène",
+    "duplicate": "Dupliquer l’élément sélectionné",
+    "trash": "Mettre l’élément sélectionné à la corbeille",
+    "mergeNext": "Fusionner l’élément sélectionné avec le suivant",
+    "split": "Scinder la scène au curseur",
+    "snapshot": "Prendre un instantané de la scène",
+    "manageStatuses": "Gérer les statuts",
+    "manageTags": "Gérer les étiquettes",
+    "viewWrite": "Afficher : écrire",
+    "viewCards": "Afficher : cartes",
+    "viewOutline": "Afficher : plan (tableau)",
+    "viewManuscript": "Afficher : manuscrit continu",
+    "openTrash": "Ouvrir la corbeille"
+  },
+  "editor": {
+    "titleLabel": "Titre de la scène",
+    "textLabel": "Texte de la scène",
+    "placeholder": "Écrivez ici…",
+    "loading": "Chargement de la scène…",
+    "loadFailed": "Impossible de lire cette scène. Votre texte n'a pas été modifié ; réessayez.",
+    "retry": "Réessayer",
+    "degraded": "Une partie de la mise en forme de cette scène n'a pas pu être lue : son texte est affiché sans mise en forme. Rien n'est modifié tant que vous n'écrivez pas ; une sauvegarde du projet est conseillée.",
+    "toolbar": {
+      "label": "Mise en forme",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "blockStyle": "Style du paragraphe",
+      "paragraph": "Paragraphe",
+      "heading": "Titre {{level}}",
+      "bold": "Gras",
+      "italic": "Italique",
+      "underline": "Souligné",
+      "quote": "Citation",
+      "bulletList": "Liste à puces",
+      "orderedList": "Liste numérotée",
+      "sceneBreak": "Séparateur de scène",
+      "display": "Affichage de l'éditeur"
+    },
+    "stats": {
+      "words": "{{formatted}} mot",
+      "words_other": "{{formatted}} mots",
+      "chars": "{{formatted}} caractères",
+      "charsNoSpaces": "{{formatted}} sans espaces",
+      "reading": "lecture ≈ {{count}} min"
+    }
+  },
+  "displaySettings": {
+    "title": "Affichage de l'éditeur",
+    "font": "Police",
+    "fonts": {
+      "literata": "Literata (lecture)",
+      "inter": "Inter (sans empattement)",
+      "georgia": "Georgia (système)",
+      "system": "Police du système"
+    },
+    "size": "Taille du texte",
+    "lineHeight": "Interligne",
+    "columnWidth": "Largeur de colonne",
+    "chars": "{{count}} car.",
+    "indent": "Retrait de paragraphe",
+    "frenchTypography": "Typographie française",
+    "frenchTypographyHint": "Espaces insécables, guillemets « », apostrophes ’, points de suspension …, tiret de dialogue —",
+    "reset": "Rétablir l'affichage par défaut"
+  },
+  "goals": {
+    "title": "Objectifs de mots",
+    "none": "Aucun",
+    "scene": "Cette scène",
+    "session": "Cette séance",
+    "day": "Aujourd'hui",
+    "project": "Le projet",
+    "progress": "{{value}} / {{goal}}",
+    "short": {
+      "scene": "Scène",
+      "session": "Séance",
+      "day": "Jour",
+      "project": "Projet"
+    },
+    "chapter": "Ce chapitre",
+    "part": "Cette partie"
+  },
+  "trash": {
+    "title": "Corbeille",
+    "count": "Corbeille ({{count}})",
+    "empty": "La corbeille est vide.",
+    "restore": "Restaurer",
+    "purge": "Supprimer définitivement",
+    "emptyAll": "Vider la corbeille",
+    "items": "{{count}} élément",
+    "items_other": "{{count}} éléments",
+    "purgeTitle": "Supprimer définitivement ?",
+    "purgeText": "« {{title}} » et tout ce qu’il contient seront effacés, avec leurs instantanés. Une sauvegarde du projet est faite juste avant. Cette action est irréversible.",
+    "emptyTitle": "Vider la corbeille ?",
+    "emptyText": "Tout ce que contient la corbeille sera effacé définitivement. Une sauvegarde du projet est faite juste avant. Cette action est irréversible."
+  },
+  "views": {
+    "label": "Mode d’affichage",
+    "write": "Écrire",
+    "cards": "Cartes",
+    "outline": "Plan",
+    "manuscript": "Manuscrit",
+    "writeHint": "Écrire la scène sélectionnée",
+    "cardsHint": "Cartes de synopsis (corkboard)",
+    "outlineHint": "Tableau du plan avec filtres",
+    "manuscriptHint": "Manuscrit continu en lecture"
+  },
+  "inspector": {
+    "sheet": "Fiche",
+    "noSelection": "Sélectionnez un élément du plan pour voir sa fiche.",
+    "loadingNotes": "Chargement des notes…",
+    "status": "Statut",
+    "tags": "Étiquettes",
+    "noTags": "Aucune étiquette. Créez-en avec « Gérer… ».",
+    "pov": "Point de vue",
+    "location": "Lieu",
+    "storyDate": "Date dans l’histoire",
+    "synopsis": "Synopsis",
+    "notes": "Notes"
+  },
+  "snapshots": {
+    "title": "Instantanés",
+    "labelPlaceholder": "Nom (facultatif)",
+    "take": "Prendre un instantané",
+    "empty": "Aucun instantané. Prenez-en un avant une réécriture importante.",
+    "failed": "Impossible de lire les instantanés.",
+    "compare": "Comparer et restaurer",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cet instantané ?",
+    "deleteText": "« {{title}} » sera supprimé définitivement. Le texte actuel de la scène n’est pas modifié.",
+    "restore": "Restaurer cette version",
+    "identical": "Identique au texte actuel.",
+    "summary": "Par rapport à cette version : {{added}} paragraphe(s) ajouté(s) ou modifié(s), {{removed}} retiré(s) ou modifié(s).",
+    "legend": "vert : ajouté depuis · rouge barré : retiré depuis",
+    "added": "Ajouté",
+    "removed": "Retiré",
+    "reason": {
+      "manual": "Instantané",
+      "before-restore": "Avant restauration",
+      "before-merge": "Avant fusion",
+      "before-split": "Avant scission"
+    }
+  },
+  "cards": {
+    "path": "Emplacement",
+    "root": "Manuscrit",
+    "empty": "Rien à afficher ici pour l’instant.",
+    "noMatch": "Aucun élément ne correspond aux filtres.",
+    "add": {
+      "part": "Ajouter une partie",
+      "chapter": "Ajouter un chapitre",
+      "scene": "Ajouter une scène"
+    }
+  },
+  "filters": {
+    "label": "Filtres",
+    "text": "Filtrer par titre, synopsis, point de vue, lieu…",
+    "kind": "Type",
+    "anyKind": "Tous les types",
+    "status": "Statut",
+    "anyStatus": "Tous les statuts",
+    "tag": "Étiquette",
+    "anyTag": "Toutes les étiquettes",
+    "pov": "Point de vue",
+    "anyPov": "Tous les points de vue",
+    "location": "Lieu",
+    "anyLocation": "Tous les lieux",
+    "groupBy": "Regrouper par",
+    "reset": "Effacer les filtres",
+    "group": {
+      "none": "Aucun regroupement",
+      "status": "Statut",
+      "tag": "Étiquette",
+      "pov": "Point de vue",
+      "location": "Lieu"
+    },
+    "none": {
+      "status": "Sans statut",
+      "tag": "Sans étiquette",
+      "pov": "Sans point de vue",
+      "location": "Sans lieu"
+    }
+  },
+  "table": {
+    "title": "Titre",
+    "status": "Statut",
+    "words": "Mots",
+    "goal": "Objectif",
+    "tags": "Étiquettes",
+    "pov": "Point de vue",
+    "location": "Lieu",
+    "date": "Date",
+    "synopsis": "Synopsis",
+    "noMatch": "Aucun élément ne correspond aux filtres.",
+    "shownOf": "{{shown}} sur {{total}} éléments",
+    "total": "{{count}} éléments"
+  },
+  "manuscript": {
+    "edit": "Modifier",
+    "emptyScene": "Scène vide.",
+    "failed": "Impossible de charger le manuscrit."
+  },
+  "statusManager": {
+    "title": "Statuts d’avancement",
+    "hint": "Les statuts décrivent l’état de chaque chapitre ou scène. Supprimer un statut ne supprime jamais les éléments qui l’utilisent.",
+    "newPlaceholder": "Nouveau statut",
+    "usage": "{{count}} élément",
+    "usage_other": "{{count}} éléments",
+    "deleteTitle": "Supprimer le statut « {{name}} » ?",
+    "deleteText": "{{count}} élément(s) utilisent ce statut : ils n’auront plus de statut. Aucun élément n’est supprimé."
+  },
+  "tagManager": {
+    "title": "Étiquettes",
+    "hint": "Les étiquettes sont des mots-clés libres (intrigue, flash-back…) que l’on peut combiner sur un même élément.",
+    "newPlaceholder": "Nouvelle étiquette",
+    "usage": "{{count}} élément",
+    "usage_other": "{{count}} éléments",
+    "deleteTitle": "Supprimer l’étiquette « {{name}} » ?",
+    "deleteText": "Elle sera retirée de {{count}} élément(s). Aucun élément n’est supprimé."
+  },
+  "labels": {
+    "color": "Couleur de « {{name}} »",
+    "name": "Nom de « {{name}} »",
+    "moveUp": "Monter « {{name}} »",
+    "moveDown": "Descendre « {{name}} »",
+    "delete": "Supprimer « {{name}} »",
+    "newColor": "Couleur du nouvel élément"
   }
 }

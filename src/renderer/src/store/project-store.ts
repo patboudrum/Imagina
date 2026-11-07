@@ -1,24 +1,47 @@
 import { create } from 'zustand'
 import { AppError, isErrorCode, type ErrorCode, type Result } from '@shared/errors'
+import { resolveStep, resolveDrop, type DropZone, type MoveDirection } from '@shared/outline-ops'
 import type {
   NewProjectInput,
   NodeKind,
+  NodeMetaPatch,
   NodeSummary,
   OpenedProject,
+  PlanChange,
+  ProjectStatus,
+  ProjectTag,
   RecentProject,
-  SaveContentResult
+  SaveContentResult,
+  StatusChange,
+  TagChange
 } from '@shared/project'
+import type { LabelInput, SplitSceneInput } from '@shared/ipc'
 import i18n from '@renderer/i18n'
 import { api, unwrap } from '@renderer/lib/api'
 import type { SaveStatus } from '@renderer/lib/autosave'
 import { flushAll } from '@renderer/lib/flush-registry'
+import { neighborAfterRemoval, resolveCreateTarget } from '@renderer/lib/outline'
+import { useCartableStore } from './cartable-store'
 import { useUiStore } from './ui-store'
 
 export interface ProjectState {
   /** Projet ouvert (métadonnées, statuts, récupération) ; null à l'accueil. */
   project: OpenedProject | null
   nodes: NodeSummary[]
+  statuses: ProjectStatus[]
+  tags: ProjectTag[]
+  /**
+   * Incrémenté quand le texte d'une scène change sans passer par l'éditeur (restauration d'un
+   * instantané, fusion, scission) : l'éditeur ouvert se recharge depuis la base.
+   */
+  editorRevision: number
   projectWordCount: number
+  /** Total de mots du projet à l'ouverture : sert à mesurer la session d'écriture en cours. */
+  sessionStartWords: number
+  /** Objectif de mots par jour (null = aucun). */
+  dailyGoal: number | null
+  /** Mots nets écrits aujourd'hui, selon le dernier enregistrement. */
+  todayWords: number
   selectedNodeId: number | null
   saveStatus: SaveStatus
   recent: RecentProject[]
@@ -36,21 +59,65 @@ export interface ProjectState {
   forgetRecent: (path: string) => Promise<void>
   createNode: (kind: NodeKind) => Promise<void>
   renameNode: (id: number, title: string) => Promise<void>
+  updateNodeMeta: (id: number, patch: NodeMetaPatch) => Promise<void>
+  setNodeTags: (id: number, tagIds: number[]) => Promise<void>
+  moveNode: (id: number, parentId: number | null, index: number) => Promise<void>
+  dropNode: (dragId: number, targetId: number, zone: DropZone) => Promise<void>
+  stepNode: (id: number, direction: MoveDirection) => Promise<void>
+  duplicateNode: (id: number) => Promise<void>
+  trashNode: (id: number) => Promise<void>
+  restoreNode: (id: number) => Promise<void>
+  purgeNode: (id: number) => Promise<void>
+  emptyTrash: () => Promise<void>
+  mergeWithNext: (id: number) => Promise<void>
+  splitScene: (input: SplitSceneInput) => Promise<void>
+  createStatus: (input: LabelInput) => Promise<void>
+  updateStatus: (id: number, patch: Partial<LabelInput>) => Promise<void>
+  removeStatus: (id: number) => Promise<void>
+  reorderStatuses: (ids: number[]) => Promise<void>
+  createTag: (input: LabelInput) => Promise<void>
+  updateTag: (id: number, patch: Partial<LabelInput>) => Promise<void>
+  removeTag: (id: number) => Promise<void>
+  /** Remet le texte d'un instantané dans sa scène (l'éditeur se recharge). */
+  restoreSnapshot: (snapshotId: number) => Promise<boolean>
+  setNodeWordGoal: (id: number, goal: number | null) => Promise<void>
+  setProjectWordGoal: (goal: number | null) => Promise<void>
+  setDailyGoal: (goal: number | null) => Promise<void>
   selectNode: (id: number | null) => void
   applySaved: (result: SaveContentResult) => void
   setSaveStatus: (status: SaveStatus) => void
   createBackup: () => Promise<void>
   dismissRecovery: () => void
+  showNotice: (key: string) => void
   clearError: () => void
 }
 
 const EMPTY = {
   project: null,
   nodes: [] as NodeSummary[],
+  statuses: [] as ProjectStatus[],
+  tags: [] as ProjectTag[],
+  editorRevision: 0,
   projectWordCount: 0,
+  sessionStartWords: 0,
+  dailyGoal: null as number | null,
+  todayWords: 0,
   selectedNodeId: null,
   saveStatus: 'idle' as SaveStatus,
   recoveryDismissed: false
+}
+
+/** Vrai si `id` est `ancestorId` ou se trouve dessous. */
+function isInside(nodes: readonly NodeSummary[], id: number | null, ancestorId: number): boolean {
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  let current = id
+  const seen = new Set<number>()
+  while (current !== null && !seen.has(current)) {
+    if (current === ancestorId) return true
+    seen.add(current)
+    current = byId.get(current)?.parentId ?? null
+  }
+  return false
 }
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
@@ -69,16 +136,73 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
   }
 
   const applyOpened = (opened: OpenedProject): void => {
+    useCartableStore.getState().resetForProject()
     set({
       project: opened,
       nodes: opened.nodes,
+      statuses: opened.statuses,
+      tags: opened.tags,
+      editorRevision: 0,
       projectWordCount: opened.projectWordCount,
+      sessionStartWords: opened.projectWordCount,
+      dailyGoal: opened.dailyGoal,
+      todayWords: opened.todayWords,
       selectedNodeId: null,
       saveStatus: 'idle',
       recoveryDismissed: false,
       errorCode: null
     })
     useUiStore.getState().enterWorkspace()
+  }
+
+  /**
+   * Exécute une opération qui renvoie le plan complet et l'applique. `flush` écrit d'abord le
+   * texte en attente (l'opération lit le texte enregistré) ; `select` force la sélection.
+   */
+  const runPlan = async (
+    call: () => Promise<Result<PlanChange>>,
+    options: { flush?: boolean; select?: number | null; notice?: string } = {}
+  ): Promise<void> => {
+    try {
+      if (options.flush) await flushAll()
+      const change = unwrap(await call())
+      set((s) => {
+        const focus = options.select !== undefined ? options.select : change.focusId
+        const stillThere = (id: number | null): boolean =>
+          id !== null && change.nodes.some((n) => n.id === id && !n.trashed)
+        return {
+          nodes: change.nodes,
+          projectWordCount: change.projectWordCount,
+          selectedNodeId: stillThere(focus)
+            ? focus
+            : stillThere(s.selectedNodeId)
+              ? s.selectedNodeId
+              : null,
+          editorRevision: change.contentChanged ? s.editorRevision + 1 : s.editorRevision
+        }
+      })
+      if (options.notice) showNotice(options.notice)
+    } catch (error) {
+      set({ errorCode: codeOf(error) })
+    }
+  }
+
+  const runStatus = async (call: () => Promise<Result<StatusChange>>): Promise<void> => {
+    try {
+      const change = unwrap(await call())
+      set({ statuses: change.statuses, nodes: change.nodes })
+    } catch (error) {
+      set({ errorCode: codeOf(error) })
+    }
+  }
+
+  const runTag = async (call: () => Promise<Result<TagChange>>): Promise<void> => {
+    try {
+      const change = unwrap(await call())
+      set({ tags: change.tags, nodes: change.nodes })
+    } catch (error) {
+      set({ errorCode: codeOf(error) })
+    }
   }
 
   /** Exécute une ouverture/création ; retourne vrai si un projet est maintenant ouvert. */
@@ -129,6 +253,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         set({ errorCode: codeOf(error) })
       }
       set({ ...EMPTY })
+      useCartableStore.getState().resetForProject()
       useUiStore.getState().closeProject()
       await get().loadRecent()
     },
@@ -153,30 +278,141 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     createNode: async (kind) => {
       const { nodes, selectedNodeId } = get()
-      const selected = nodes.find((n) => n.id === selectedNodeId)
-      let parentId: number | null = null
-      if (kind === 'scene' && selected) {
-        // Une scène est ajoutée dans le chapitre sélectionné (ou celui de la scène sélectionnée).
-        parentId = selected.kind === 'chapter' ? selected.id : selected.parentId
-        const parent = nodes.find((n) => n.id === parentId)
-        if (parent && parent.kind !== 'chapter') parentId = null
-      }
+      const target = resolveCreateTarget(nodes, selectedNodeId, kind)
       const count = nodes.filter((n) => n.kind === kind && !n.trashed).length + 1
-      const title = i18n.t(kind === 'chapter' ? 'outline.defaultChapter' : 'outline.defaultScene', {
-        n: count
-      })
-      try {
-        const node = unwrap(await api().nodes.create({ kind, parentId, title }))
-        set((s) => ({ nodes: [...s.nodes, node], selectedNodeId: node.id }))
-      } catch (error) {
-        set({ errorCode: codeOf(error) })
-      }
+      const title = i18n.t(`outline.default.${kind}`, { n: count })
+      if (target.parentId !== null) useCartableStore.getState().expand(target.parentId)
+      await runPlan(() => api().nodes.create({ kind, title, ...target }))
     },
 
     renameNode: async (id, title) => {
       try {
         const node = unwrap(await api().nodes.rename(id, title))
         set((s) => ({ nodes: s.nodes.map((n) => (n.id === id ? node : n)) }))
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+      }
+    },
+
+    updateNodeMeta: async (id, patch) => {
+      try {
+        const node = unwrap(await api().nodes.updateMeta(id, patch))
+        set((s) => ({ nodes: s.nodes.map((n) => (n.id === id ? node : n)) }))
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+        throw error
+      }
+    },
+
+    setNodeTags: async (id, tagIds) => {
+      try {
+        const node = unwrap(await api().nodes.setTags(id, tagIds))
+        set((s) => ({ nodes: s.nodes.map((n) => (n.id === id ? node : n)) }))
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+      }
+    },
+
+    moveNode: async (id, parentId, index) => {
+      await runPlan(() => api().nodes.move({ id, parentId, index }))
+    },
+
+    dropNode: async (dragId, targetId, zone) => {
+      const destination = resolveDrop(get().nodes, dragId, targetId, zone)
+      if (!destination) return
+      if (destination.parentId !== null) useCartableStore.getState().expand(destination.parentId)
+      await get().moveNode(dragId, destination.parentId, destination.index)
+    },
+
+    stepNode: async (id, direction) => {
+      const destination = resolveStep(get().nodes, id, direction)
+      if (!destination) return
+      if (destination.parentId !== null) useCartableStore.getState().expand(destination.parentId)
+      await get().moveNode(id, destination.parentId, destination.index)
+    },
+
+    duplicateNode: async (id) => {
+      const node = get().nodes.find((n) => n.id === id)
+      if (!node) return
+      const title = i18n.t('outline.copyTitle', { title: node.title || i18n.t('outline.untitled') })
+      await runPlan(() => api().nodes.duplicate(id, title), { flush: true })
+    },
+
+    trashNode: async (id) => {
+      const next = neighborAfterRemoval(get().nodes, id)
+      const selectedWasInside = isInside(get().nodes, get().selectedNodeId, id)
+      await runPlan(() => api().nodes.trash(id), {
+        flush: true,
+        select: selectedWasInside ? next : undefined,
+        notice: 'notices.trashed'
+      })
+    },
+
+    restoreNode: async (id) => {
+      await runPlan(() => api().nodes.restore(id), { notice: 'notices.restored' })
+    },
+
+    purgeNode: async (id) => {
+      await runPlan(() => api().nodes.purge(id), { notice: 'notices.purged' })
+    },
+
+    emptyTrash: async () => {
+      await runPlan(() => api().nodes.emptyTrash(), { notice: 'notices.trashEmptied' })
+    },
+
+    mergeWithNext: async (id) => {
+      await runPlan(() => api().nodes.merge(id), { flush: true, notice: 'notices.merged' })
+    },
+
+    splitScene: async (input) => {
+      await runPlan(() => api().nodes.split(input), { flush: false, notice: 'notices.split' })
+    },
+
+    createStatus: (input) => runStatus(() => api().statuses.create(input)),
+    updateStatus: (id, patch) => runStatus(() => api().statuses.update(id, patch)),
+    removeStatus: (id) => runStatus(() => api().statuses.remove(id)),
+    reorderStatuses: (ids) => runStatus(() => api().statuses.reorder(ids)),
+    createTag: (input) => runTag(() => api().tags.create(input)),
+    updateTag: (id, patch) => runTag(() => api().tags.update(id, patch)),
+    removeTag: (id) => runTag(() => api().tags.remove(id)),
+
+    restoreSnapshot: async (snapshotId) => {
+      try {
+        await flushAll()
+        const result = unwrap(await api().snapshots.restore(snapshotId))
+        get().applySaved(result)
+        set((s) => ({ editorRevision: s.editorRevision + 1 }))
+        showNotice('notices.snapshotRestored')
+        return true
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+        return false
+      }
+    },
+
+    setNodeWordGoal: async (id, goal) => {
+      try {
+        const node = unwrap(await api().nodes.setWordGoal(id, goal))
+        set((s) => ({ nodes: s.nodes.map((n) => (n.id === id ? node : n)) }))
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+      }
+    },
+
+    setProjectWordGoal: async (goal) => {
+      try {
+        const wordGoal = unwrap(await api().projects.setWordGoal(goal))
+        set((s) =>
+          s.project ? { project: { ...s.project, meta: { ...s.project.meta, wordGoal } } } : s
+        )
+      } catch (error) {
+        set({ errorCode: codeOf(error) })
+      }
+    },
+
+    setDailyGoal: async (goal) => {
+      try {
+        set({ dailyGoal: unwrap(await api().projects.setDailyGoal(goal)) })
       } catch (error) {
         set({ errorCode: codeOf(error) })
       }
@@ -191,7 +427,11 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
             ? { ...n, wordCount: result.wordCount, charCount: result.charCount }
             : n
         )
-        return { nodes, projectWordCount: result.projectWordCount }
+        return {
+          nodes,
+          projectWordCount: result.projectWordCount,
+          todayWords: result.todayWords
+        }
       }),
 
     setSaveStatus: (saveStatus) => set({ saveStatus }),
@@ -207,6 +447,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
 
     dismissRecovery: () => set({ recoveryDismissed: true }),
+    showNotice,
     clearError: () => set({ errorCode: null })
   }
 })

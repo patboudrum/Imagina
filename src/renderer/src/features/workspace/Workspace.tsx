@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { PanelRight, ShieldCheck, X } from 'lucide-react'
+import { CartableStage } from '@renderer/features/cartable/CartableStage'
+import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
+import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
+import { ViewSwitcher } from '@renderer/features/cartable/ViewSwitcher'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
-import { OutlinePanel } from './OutlinePanel'
-import { SceneDraftEditor } from './SceneDraftEditor'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
 import { StatusBar } from './StatusBar'
@@ -44,11 +46,9 @@ export function Workspace(): React.JSX.Element {
   const toggleInspector = useUiStore((s) => s.toggleInspector)
   const openPalette = useUiStore((s) => s.openPalette)
   const hasProject = useProjectStore((s) => s.project !== null)
-  const selected = useProjectStore((s) => s.nodes.find((n) => n.id === s.selectedNodeId))
   const Icon = SECTION_ICONS[section]
 
   const isCartable = section === 'cartable' && hasProject
-  const showEditor = isCartable && selected?.kind === 'scene'
 
   return (
     <div className="workspace" data-testid="workspace">
@@ -64,6 +64,7 @@ export function Workspace(): React.JSX.Element {
           <h1 id="section-title" className="stage__title" data-testid="section-title">
             {t(`sections.${section}.title`)}
           </h1>
+          {isCartable && <ViewSwitcher />}
           <div className="stage__tools">
             <button
               type="button"
@@ -89,15 +90,13 @@ export function Workspace(): React.JSX.Element {
         </header>
         <RecoveryBanner />
         <ErrorBanner />
-        {showEditor && selected ? (
-          <SceneDraftEditor key={selected.id} nodeId={selected.id} />
+        {isCartable ? (
+          <CartableStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
             <h2 className="empty-state__title">{t(`sections.${section}.emptyTitle`)}</h2>
-            <p className="empty-state__text">
-              {isCartable ? t('outline.stageHint') : t(`sections.${section}.emptyText`)}
-            </p>
+            <p className="empty-state__text">{t(`sections.${section}.emptyText`)}</p>
           </div>
         )}
       </main>
@@ -105,7 +104,11 @@ export function Workspace(): React.JSX.Element {
       {inspectorOpen && (
         <aside className="inspector" aria-label={t('panels.inspector')} data-testid="inspector">
           <h2 className="panel-title">{t('panels.inspector')}</h2>
-          <p className="panel-empty">{t('panels.inspectorEmpty')}</p>
+          {isCartable ? (
+            <NodeInspector />
+          ) : (
+            <p className="panel-empty">{t('panels.inspectorEmpty')}</p>
+          )}
         </aside>
       )}
 

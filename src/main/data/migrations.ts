@@ -108,6 +108,49 @@ export const MIGRATIONS: readonly Migration[] = [
         VALUES (new.id, new.title, new.synopsis, new.notes, new.content_text);
       END;
     `
+  },
+  {
+    version: 2,
+    name: 'objectif de mots par scène ou chapitre',
+    sql: `
+      ALTER TABLE node ADD COLUMN word_goal INTEGER CHECK (word_goal IS NULL OR word_goal >= 0);
+    `
+  },
+  {
+    version: 3,
+    name: 'Cartable : métadonnées, étiquettes, instantanés',
+    sql: `
+      -- Fiche d'un chapitre ou d'une scène : point de vue, lieu, date dans l'histoire (texte libre).
+      ALTER TABLE node ADD COLUMN pov TEXT NOT NULL DEFAULT '';
+      ALTER TABLE node ADD COLUMN location TEXT NOT NULL DEFAULT '';
+      ALTER TABLE node ADD COLUMN story_date TEXT NOT NULL DEFAULT '';
+
+      CREATE TABLE tag (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        name      TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        color     TEXT NOT NULL,
+        position  INTEGER NOT NULL
+      );
+
+      CREATE TABLE node_tag (
+        node_id  INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
+        tag_id   INTEGER NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+        PRIMARY KEY (node_id, tag_id)
+      );
+      CREATE INDEX node_tag_tag ON node_tag (tag_id);
+
+      -- Instantanés : copies datées du texte d'une scène (restaurables, jamais modifiées).
+      CREATE TABLE snapshot (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        node_id       INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
+        label         TEXT NOT NULL DEFAULT '',
+        reason        TEXT NOT NULL CHECK (reason IN ('manual', 'before-restore', 'before-merge', 'before-split')),
+        content_json  TEXT NOT NULL,
+        word_count    INTEGER NOT NULL DEFAULT 0,
+        created_at    TEXT NOT NULL
+      );
+      CREATE INDEX snapshot_node ON snapshot (node_id, created_at);
+    `
   }
 ]
 

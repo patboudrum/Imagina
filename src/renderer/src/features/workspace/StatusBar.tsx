@@ -1,15 +1,25 @@
 import { useTranslation } from 'react-i18next'
+import { ProgressBar } from '@renderer/components/ProgressBar'
+import { useGoalProgress } from '@renderer/features/editor/use-goal-progress'
 import { formatNumber } from '@renderer/lib/format'
+import { useEditorStore } from '@renderer/store/editor-store'
 import { useProjectStore } from '@renderer/store/project-store'
 
-/** Barre d'état : projet, état de l'enregistrement, total de mots (et objectif). */
+/** Barre d'état : projet, enregistrement, objectifs en cours, total de mots du projet. */
 export function StatusBar(): React.JSX.Element {
   const { t } = useTranslation()
   const project = useProjectStore((s) => s.project)
-  const words = useProjectStore((s) => s.projectWordCount)
+  const savedWords = useProjectStore((s) => s.projectWordCount)
   const saveStatus = useProjectStore((s) => s.saveStatus)
   const noticeKey = useProjectStore((s) => s.noticeKey)
+  const selectedNode = useProjectStore((s) => s.nodes.find((n) => n.id === s.selectedNodeId))
+  const stats = useEditorStore((s) => s.stats)
+  const goals = useGoalProgress()
   const goal = project?.meta.wordGoal ?? null
+
+  // Total du projet en direct : on remplace les mots enregistrés de la scène par ceux affichés.
+  const live = stats && selectedNode && stats.nodeId === selectedNode.id
+  const words = live ? savedWords + stats.words - selectedNode.wordCount : savedWords
 
   return (
     <footer className="statusbar">
@@ -24,6 +34,17 @@ export function StatusBar(): React.JSX.Element {
             {t(`status.save.${saveStatus}`)}
           </span>
         ) : null}
+      </span>
+      <span className="statusbar__goals" data-testid="status-goals">
+        {goals
+          .filter((g) => g.id !== 'project')
+          .map((g) => (
+            <span key={g.id} className="statusbar__goal" data-testid={`status-goal-${g.id}`}>
+              {t(`goals.short.${g.id}`)}{' '}
+              {t('goals.progress', { value: formatNumber(g.value), goal: formatNumber(g.goal) })}
+              <ProgressBar ratio={g.ratio} reached={g.reached} label={t(`goals.${g.id}`)} />
+            </span>
+          ))}
       </span>
       <span data-testid="status-words">
         {goal

@@ -5,9 +5,17 @@ import { AppError, fail, ok, type Result } from '@shared/errors'
 import { IPC, isThemeSource, type AppInfo } from '@shared/ipc'
 import {
   parseCreateNode,
+  parseGoal,
+  parseIdList,
+  parseLabelInput,
+  parseLabelPatch,
+  parseMetaPatch,
+  parseMove,
   parseNewProjectInput,
   parseNodeId,
-  parseNodeTitle
+  parseNodeTitle,
+  parseSnapshotLabel,
+  parseSplit
 } from '@shared/validation'
 import { isDocJson } from '@shared/prosemirror-text'
 import type { OpenedProject } from '@shared/project'
@@ -122,7 +130,7 @@ export function registerIpc(manager: ProjectManager): void {
   // ── Nœuds ────────────────────────────────────────────────────────────────
 
   ipcMain.handle(IPC.nodeCreate, (_event, raw: unknown) =>
-    toResult(() => manager.requireSession().createNode(parseCreateNode(raw)))
+    toResult(() => manager.requireSession().createNodeInPlan(parseCreateNode(raw)))
   )
 
   ipcMain.handle(IPC.nodeGet, (_event, id: unknown) =>
@@ -140,6 +148,132 @@ export function registerIpc(manager: ProjectManager): void {
 
   ipcMain.handle(IPC.nodeRename, (_event, id: unknown, title: unknown) =>
     toResult(() => manager.requireSession().renameNode(parseNodeId(id), parseNodeTitle(title)))
+  )
+
+  ipcMain.handle(IPC.nodeSetWordGoal, (_event, id: unknown, goal: unknown) =>
+    toResult(() => manager.requireSession().setNodeWordGoal(parseNodeId(id), parseGoal(goal)))
+  )
+
+  ipcMain.handle(IPC.nodeGetNotes, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().getNodeNotes(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.nodeUpdateMeta, (_event, id: unknown, patch: unknown) =>
+    toResult(() => manager.requireSession().updateNodeMeta(parseNodeId(id), parseMetaPatch(patch)))
+  )
+
+  ipcMain.handle(IPC.nodeSetTags, (_event, id: unknown, tagIds: unknown) =>
+    toResult(() => manager.requireSession().setNodeTags(parseNodeId(id), parseIdList(tagIds)))
+  )
+
+  ipcMain.handle(IPC.nodeMove, (_event, raw: unknown) =>
+    toResult(() => {
+      const m = parseMove(raw)
+      return manager.requireSession().moveNode(m.id, m.parentId, m.index)
+    })
+  )
+
+  ipcMain.handle(IPC.nodeDuplicate, (_event, id: unknown, title: unknown) =>
+    toResult(() =>
+      manager.requireSession().duplicateNode(parseNodeId(id), parseNodeTitle(title ?? ''))
+    )
+  )
+
+  ipcMain.handle(IPC.nodeTrash, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().trashNode(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.nodeRestore, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().restoreNode(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.nodePurge, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().purgeNode(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.nodeEmptyTrash, () => toResult(() => manager.requireSession().emptyTrash()))
+
+  ipcMain.handle(IPC.nodeMerge, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().mergeWithNext(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.nodeSplit, (_event, raw: unknown) =>
+    toResult(() => manager.requireSession().splitScene(parseSplit(raw)))
+  )
+
+  ipcMain.handle(IPC.nodeManuscript, () => toResult(() => manager.requireSession().getManuscript()))
+
+  // ── Statuts et étiquettes ────────────────────────────────────────────────
+
+  ipcMain.handle(IPC.statusCreate, (_event, raw: unknown) =>
+    toResult(() => {
+      const input = parseLabelInput(raw)
+      return manager.requireSession().createStatus(input.name, input.color)
+    })
+  )
+
+  ipcMain.handle(IPC.statusUpdate, (_event, id: unknown, patch: unknown) =>
+    toResult(() => manager.requireSession().updateStatus(parseNodeId(id), parseLabelPatch(patch)))
+  )
+
+  ipcMain.handle(IPC.statusDelete, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().deleteStatus(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.statusReorder, (_event, ids: unknown) =>
+    toResult(() => manager.requireSession().reorderStatuses(parseIdList(ids)))
+  )
+
+  ipcMain.handle(IPC.tagCreate, (_event, raw: unknown) =>
+    toResult(() => {
+      const input = parseLabelInput(raw)
+      return manager.requireSession().createTag(input.name, input.color)
+    })
+  )
+
+  ipcMain.handle(IPC.tagUpdate, (_event, id: unknown, patch: unknown) =>
+    toResult(() => manager.requireSession().updateTag(parseNodeId(id), parseLabelPatch(patch)))
+  )
+
+  ipcMain.handle(IPC.tagDelete, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().deleteTag(parseNodeId(id)))
+  )
+
+  // ── Instantanés ──────────────────────────────────────────────────────────
+
+  ipcMain.handle(IPC.snapshotCreate, (_event, nodeId: unknown, label: unknown) =>
+    toResult(() =>
+      manager.requireSession().createSnapshot(parseNodeId(nodeId), parseSnapshotLabel(label))
+    )
+  )
+
+  ipcMain.handle(IPC.snapshotList, (_event, nodeId: unknown) =>
+    toResult(() => manager.requireSession().listSnapshots(parseNodeId(nodeId)))
+  )
+
+  ipcMain.handle(IPC.snapshotGet, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().getSnapshot(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.snapshotRestore, (_event, id: unknown) =>
+    toResult(() => manager.requireSession().restoreSnapshot(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.snapshotDelete, (_event, id: unknown) =>
+    toResult(() => {
+      manager.requireSession().deleteSnapshot(parseNodeId(id))
+      return null
+    })
+  )
+
+  // ── Objectifs ────────────────────────────────────────────────────────────
+
+  ipcMain.handle(IPC.projectSetWordGoal, (_event, goal: unknown) =>
+    toResult(() => manager.requireSession().setProjectWordGoal(parseGoal(goal)))
+  )
+
+  ipcMain.handle(IPC.projectSetDailyGoal, (_event, goal: unknown) =>
+    toResult(() => manager.requireSession().setDailyGoal(parseGoal(goal)))
   )
 
   // ── Sauvegardes ──────────────────────────────────────────────────────────

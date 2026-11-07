@@ -9,6 +9,12 @@ export const ERROR_CODES = [
   'already-exists',
   'node-not-found',
   'invalid-hierarchy',
+  'status-not-found',
+  'tag-not-found',
+  'snapshot-not-found',
+  'label-exists',
+  'nothing-to-merge',
+  'limit-reached',
   'io-error',
   'unknown'
 ] as const

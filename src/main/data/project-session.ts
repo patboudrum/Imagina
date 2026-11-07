@@ -3,27 +3,39 @@ import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { AppError } from '@shared/errors'
 import {
-  canBeChildOf,
   type BackupInfo,
   type BackupReason,
+  type ManuscriptItem,
   type NewProjectInput,
   type NodeDetail,
   type NodeKind,
+  type NodeMetaPatch,
   type NodeSummary,
   type OpenedProject,
+  type PlanChange,
   type ProjectMeta,
   type ProjectStatus,
+  type ProjectTag,
   type RecoveryStatus,
-  type SaveContentResult
+  type SaveContentResult,
+  type SnapshotDetail,
+  type SnapshotInfo,
+  type StatusChange,
+  type TagChange
 } from '@shared/project'
-import { countChars, countWords, docToPlainText, isDocJson } from '@shared/prosemirror-text'
+import { isDocJson } from '@shared/prosemirror-text'
 import { parseNodeTitle } from '@shared/validation'
 import { createBackup, healthyBackupsNewestFirst, listBackups } from './backups'
 import { isIntegrityOk, openDatabase } from './database'
+import * as labels from './labels'
 import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './migrations'
+import { getRow, getSummary, listNodes, localDay, writeContent } from './node-store'
+import * as plan from './plan-ops'
+import * as snapshots from './snapshots'
 import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-folder'
 
 const SETTING_CLEAN = 'session.clean'
+const SETTING_DAILY_GOAL = 'goal.daily'
 /** Taille maximale d'un document enregistré (protège contre une entrée aberrante). */
 const MAX_CONTENT_BYTES = 20 * 1024 * 1024
 /** À l'ouverture, une sauvegarde est faite si la dernière date de plus d'une heure. */
@@ -36,42 +48,7 @@ export interface SessionOptions {
 
 type Row = Record<string, string | number | bigint | Uint8Array | null>
 
-interface NodeRow extends Row {
-  id: number
-  parent_id: number | null
-  kind: NodeKind
-  position: number
-  title: string
-  status_id: number | null
-  word_count: number
-  char_count: number
-  trashed_at: string | null
-  updated_at: string
-}
-
-const NODE_SUMMARY_COLUMNS =
-  'id, parent_id, kind, position, title, status_id, word_count, char_count, trashed_at, updated_at'
-
-function toSummary(row: NodeRow): NodeSummary {
-  return {
-    id: row.id,
-    parentId: row.parent_id,
-    kind: row.kind,
-    position: row.position,
-    title: row.title,
-    statusId: row.status_id,
-    wordCount: row.word_count,
-    charCount: row.char_count,
-    trashed: row.trashed_at !== null,
-    updatedAt: row.updated_at
-  }
-}
-
-/** Jour local au format AAAA-MM-JJ (le journal d'écriture suit le jour de l'auteur). */
-export function localDay(date: Date): string {
-  const p = (n: number): string => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
-}
+export { localDay }
 
 function getSetting(db: DatabaseSync, key: string): string | null {
   const row = db.prepare('SELECT value FROM setting WHERE key = ?').get(key) as
@@ -264,10 +241,12 @@ export class ProjectSession {
 
   getStatuses(): ProjectStatus[] {
     this.assertOpen()
-    const rows = this.db
-      .prepare('SELECT id, name, color, position FROM status ORDER BY position, id')
-      .all() as unknown as ProjectStatus[]
-    return rows.map((r) => ({ id: r.id, name: r.name, color: r.color, position: r.position }))
+    return labels.listStatuses(this.db)
+  }
+
+  getTags(): ProjectTag[] {
+    this.assertOpen()
+    return labels.listTags(this.db)
   }
 
   getProjectWordCount(): number {
@@ -284,80 +263,318 @@ export class ProjectSession {
       path: this.dir,
       meta: this.getMeta(),
       statuses: this.getStatuses(),
+      tags: this.getTags(),
       nodes: this.listNodes(),
       projectWordCount: this.getProjectWordCount(),
+      dailyGoal: this.getDailyGoal(),
+      todayWords: this.getTodayWords(),
       recovery: this.recovery
     }
+  }
+
+  // ───────────────────────── Objectifs ─────────────────────────
+
+  setProjectWordGoal(goal: number | null): number | null {
+    return this.transaction(() => {
+      this.db
+        .prepare('UPDATE project SET word_goal = ?, updated_at = ? WHERE id = 1')
+        .run(goal, this.now().toISOString())
+      this.dirtySinceBackup = true
+      return goal
+    })
+  }
+
+  setNodeWordGoal(id: number, goal: number | null): NodeSummary {
+    return this.transaction(() => {
+      getRow(this.db, id)
+      this.db.prepare('UPDATE node SET word_goal = ? WHERE id = ?').run(goal, id)
+      this.dirtySinceBackup = true
+      return getSummary(this.db, id)
+    })
+  }
+
+  getDailyGoal(): number | null {
+    this.assertOpen()
+    const raw = getSetting(this.db, SETTING_DAILY_GOAL)
+    const value = raw === null ? NaN : Number(raw)
+    return Number.isInteger(value) && value > 0 ? value : null
+  }
+
+  setDailyGoal(goal: number | null): number | null {
+    return this.transaction(() => {
+      if (goal === null)
+        this.db.prepare('DELETE FROM setting WHERE key = ?').run(SETTING_DAILY_GOAL)
+      else setSetting(this.db, SETTING_DAILY_GOAL, String(goal))
+      return goal
+    })
+  }
+
+  /** Mots nets écrits aujourd'hui (jour local) : ajoutés moins supprimés, jamais négatif. */
+  getTodayWords(): number {
+    const log = this.getWritingLog(localDay(this.now()))
+    return log ? Math.max(0, log.wordsAdded - log.wordsRemoved) : 0
   }
 
   // ───────────────────────── Plan (nœuds) ─────────────────────────
 
   listNodes(): NodeSummary[] {
     this.assertOpen()
-    const rows = this.db
-      .prepare(
-        `SELECT ${NODE_SUMMARY_COLUMNS} FROM node ORDER BY COALESCE(parent_id, 0), position, id`
-      )
-      .all() as unknown as NodeRow[]
-    return rows.map(toSummary)
-  }
-
-  private getNodeRow(id: number): NodeRow {
-    const row = this.db.prepare(`SELECT ${NODE_SUMMARY_COLUMNS} FROM node WHERE id = ?`).get(id) as
-      NodeRow | undefined
-    if (!row) throw new AppError('node-not-found')
-    return row
+    return listNodes(this.db)
   }
 
   getNode(id: number): NodeDetail {
     this.assertOpen()
-    const summary = toSummary(this.getNodeRow(id))
-    const extra = this.db
-      .prepare('SELECT synopsis, notes, content_json FROM node WHERE id = ?')
-      .get(id) as { synopsis: string; notes: string; content_json: string }
+    const summary = getSummary(this.db, id)
+    const extra = this.db.prepare('SELECT notes, content_json FROM node WHERE id = ?').get(id) as {
+      notes: string
+      content_json: string
+    }
+    return { ...summary, notes: extra.notes, contentJson: extra.content_json }
+  }
+
+  /** Plan complet après une opération de structure. */
+  private change(focusId: number | null, contentChanged = false): PlanChange {
+    this.dirtySinceBackup = true
     return {
-      ...summary,
-      synopsis: extra.synopsis,
-      notes: extra.notes,
-      contentJson: extra.content_json
+      nodes: listNodes(this.db),
+      projectWordCount: this.getProjectWordCount(),
+      focusId,
+      contentChanged
     }
   }
 
-  createNode(input: { kind: NodeKind; parentId: number | null; title: string }): NodeSummary {
-    return this.transaction(() => {
-      let parentKind: NodeKind | null = null
-      if (input.parentId !== null) {
-        const parent = this.getNodeRow(input.parentId)
-        if (parent.trashed_at !== null) throw new AppError('invalid-hierarchy')
-        parentKind = parent.kind
-      }
-      if (!canBeChildOf(input.kind, parentKind)) throw new AppError('invalid-hierarchy')
+  createNodeInPlan(input: {
+    kind: NodeKind
+    parentId: number | null
+    title: string
+    index?: number
+  }): PlanChange {
+    return this.transaction(() => this.change(plan.createNode(this.db, this.now(), input)))
+  }
 
-      const title = parseNodeTitle(input.title)
-      const last = this.db
-        .prepare('SELECT COALESCE(MAX(position), -1) AS p FROM node WHERE parent_id IS ?')
-        .get(input.parentId) as { p: number }
-      const stamp = this.now().toISOString()
-      const res = this.db
-        .prepare(
-          `INSERT INTO node (parent_id, kind, position, title, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)`
-        )
-        .run(input.parentId, input.kind, last.p + 1, title, stamp, stamp)
+  /** Comme `createNodeInPlan`, mais ne retourne que l'élément créé. */
+  createNode(input: {
+    kind: NodeKind
+    parentId: number | null
+    title: string
+    index?: number
+  }): NodeSummary {
+    return this.transaction(() => {
+      const id = plan.createNode(this.db, this.now(), input)
       this.dirtySinceBackup = true
-      return toSummary(this.getNodeRow(Number(res.lastInsertRowid)))
+      return getSummary(this.db, id)
     })
   }
 
   renameNode(id: number, title: string): NodeSummary {
     return this.transaction(() => {
-      this.getNodeRow(id)
+      getRow(this.db, id)
       const clean = parseNodeTitle(title)
       this.db
         .prepare('UPDATE node SET title = ?, updated_at = ? WHERE id = ?')
         .run(clean, this.now().toISOString(), id)
       this.dirtySinceBackup = true
-      return toSummary(this.getNodeRow(id))
+      return getSummary(this.db, id)
+    })
+  }
+
+  /** Synopsis, notes, point de vue, lieu, date, statut. */
+  updateNodeMeta(id: number, patch: NodeMetaPatch): NodeSummary {
+    return this.transaction(() => {
+      plan.updateMeta(this.db, this.now(), id, patch)
+      this.dirtySinceBackup = true
+      return getSummary(this.db, id)
+    })
+  }
+
+  /** Notes d'un nœud (non incluses dans la liste légère). */
+  getNodeNotes(id: number): string {
+    this.assertOpen()
+    getRow(this.db, id)
+    const row = this.db.prepare('SELECT notes FROM node WHERE id = ?').get(id) as { notes: string }
+    return row.notes
+  }
+
+  setNodeTags(id: number, tagIds: number[]): NodeSummary {
+    return this.transaction(() => {
+      getRow(this.db, id)
+      labels.setNodeTags(this.db, id, tagIds)
+      this.dirtySinceBackup = true
+      return getSummary(this.db, id)
+    })
+  }
+
+  moveNode(id: number, parentId: number | null, index: number): PlanChange {
+    return this.transaction(() => {
+      plan.moveNode(this.db, id, parentId, index)
+      return this.change(id)
+    })
+  }
+
+  duplicateNode(id: number, title: string): PlanChange {
+    return this.transaction(() => this.change(plan.duplicateNode(this.db, this.now(), id, title)))
+  }
+
+  trashNode(id: number): PlanChange {
+    return this.transaction(() => {
+      plan.trashNode(this.db, this.now(), id)
+      return this.change(null)
+    })
+  }
+
+  restoreNode(id: number): PlanChange {
+    return this.transaction(() => {
+      plan.restoreNode(this.db, id)
+      return this.change(id)
+    })
+  }
+
+  /** Suppression définitive d'un élément de la corbeille : sauvegarde d'abord, puis suppression. */
+  purgeNode(id: number): PlanChange {
+    this.assertOpen()
+    getRow(this.db, id)
+    this.createBackup('auto')
+    return this.transaction(() => {
+      plan.purgeNode(this.db, id)
+      return this.change(null)
+    })
+  }
+
+  emptyTrash(): PlanChange {
+    this.assertOpen()
+    this.createBackup('auto')
+    return this.transaction(() => {
+      plan.emptyTrash(this.db)
+      return this.change(null)
+    })
+  }
+
+  mergeWithNext(id: number): PlanChange {
+    return this.transaction(() => this.change(plan.mergeWithNext(this.db, this.now(), id), true))
+  }
+
+  splitScene(input: {
+    id: number
+    beforeJson: string
+    afterJson: string
+    title: string
+  }): PlanChange {
+    return this.transaction(() => this.change(plan.splitScene(this.db, this.now(), input), true))
+  }
+
+  getManuscript(): ManuscriptItem[] {
+    this.assertOpen()
+    return plan.manuscript(this.db)
+  }
+
+  // ───────────────────────── Statuts et étiquettes ─────────────────────────
+
+  private statusChange(): StatusChange {
+    this.dirtySinceBackup = true
+    return { statuses: labels.listStatuses(this.db), nodes: listNodes(this.db) }
+  }
+
+  private tagChange(): TagChange {
+    this.dirtySinceBackup = true
+    return { tags: labels.listTags(this.db), nodes: listNodes(this.db) }
+  }
+
+  createStatus(name: string, color: string): StatusChange {
+    return this.transaction(() => {
+      labels.createStatus(this.db, name, color)
+      return this.statusChange()
+    })
+  }
+
+  updateStatus(id: number, patch: { name?: string; color?: string }): StatusChange {
+    return this.transaction(() => {
+      labels.updateStatus(this.db, id, patch)
+      return this.statusChange()
+    })
+  }
+
+  deleteStatus(id: number): StatusChange {
+    return this.transaction(() => {
+      labels.deleteStatus(this.db, id)
+      return this.statusChange()
+    })
+  }
+
+  reorderStatuses(ids: number[]): StatusChange {
+    return this.transaction(() => {
+      labels.reorderStatuses(this.db, ids)
+      return this.statusChange()
+    })
+  }
+
+  createTag(name: string, color: string): TagChange {
+    return this.transaction(() => {
+      labels.createTag(this.db, name, color)
+      return this.tagChange()
+    })
+  }
+
+  updateTag(id: number, patch: { name?: string; color?: string }): TagChange {
+    return this.transaction(() => {
+      labels.updateTag(this.db, id, patch)
+      return this.tagChange()
+    })
+  }
+
+  deleteTag(id: number): TagChange {
+    return this.transaction(() => {
+      labels.deleteTag(this.db, id)
+      return this.tagChange()
+    })
+  }
+
+  // ───────────────────────── Instantanés ─────────────────────────
+
+  createSnapshot(nodeId: number, label: string): SnapshotInfo {
+    return this.transaction(() => {
+      const row = getRow(this.db, nodeId)
+      if (row.kind !== 'scene') throw new AppError('invalid-hierarchy')
+      this.dirtySinceBackup = true
+      return snapshots.createSnapshot(this.db, nodeId, label, 'manual', this.now())
+    })
+  }
+
+  listSnapshots(nodeId: number): SnapshotInfo[] {
+    this.assertOpen()
+    return snapshots.listSnapshots(this.db, nodeId)
+  }
+
+  getSnapshot(id: number): SnapshotDetail {
+    this.assertOpen()
+    return snapshots.getSnapshot(this.db, id)
+  }
+
+  deleteSnapshot(id: number): void {
+    this.transaction(() => {
+      snapshots.deleteSnapshot(this.db, id)
+      this.dirtySinceBackup = true
+    })
+  }
+
+  /**
+   * Remet le texte d'un instantané dans sa scène. Le texte actuel est d'abord conservé dans un
+   * nouvel instantané : une restauration ne détruit jamais rien.
+   */
+  restoreSnapshot(id: number): SaveContentResult {
+    return this.transaction(() => {
+      const snapshot = snapshots.getSnapshot(this.db, id)
+      const now = this.now()
+      snapshots.createSnapshot(this.db, snapshot.nodeId, '', 'before-restore', now)
+      const written = writeContent(this.db, snapshot.nodeId, snapshot.contentJson, now, false)
+      this.dirtySinceBackup = true
+      return {
+        nodeId: snapshot.nodeId,
+        wordCount: written.wordCount,
+        charCount: written.charCount,
+        projectWordCount: this.getProjectWordCount(),
+        todayWords: this.getTodayWords(),
+        savedAt: now.toISOString()
+      }
     })
   }
 
@@ -369,54 +586,16 @@ export class ProjectSession {
     if (!isDocJson(contentJson) || Buffer.byteLength(contentJson, 'utf8') > MAX_CONTENT_BYTES) {
       throw new AppError('invalid-input')
     }
-    const text = docToPlainText(contentJson)
-    const words = countWords(text)
-    const chars = countChars(text)
-
     return this.transaction(() => {
-      const old = this.db
-        .prepare('SELECT content_json, word_count, char_count FROM node WHERE id = ?')
-        .get(id) as { content_json: string; word_count: number; char_count: number } | undefined
-      if (!old) throw new AppError('node-not-found')
-
       const stamp = this.now()
-      if (old.content_json !== contentJson) {
-        this.db
-          .prepare(
-            `UPDATE node SET content_json = ?, content_text = ?, word_count = ?, char_count = ?,
-               updated_at = ? WHERE id = ?`
-          )
-          .run(contentJson, text, words, chars, stamp.toISOString(), id)
-
-        const dw = words - old.word_count
-        const dc = chars - old.char_count
-        this.db
-          .prepare(
-            `INSERT INTO writing_log (day, words_added, words_removed, chars_added, chars_removed, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(day) DO UPDATE SET
-               words_added = words_added + excluded.words_added,
-               words_removed = words_removed + excluded.words_removed,
-               chars_added = chars_added + excluded.chars_added,
-               chars_removed = chars_removed + excluded.chars_removed,
-               updated_at = excluded.updated_at`
-          )
-          .run(
-            localDay(stamp),
-            Math.max(dw, 0),
-            Math.max(-dw, 0),
-            Math.max(dc, 0),
-            Math.max(-dc, 0),
-            stamp.toISOString()
-          )
-        this.dirtySinceBackup = true
-      }
-
+      const written = writeContent(this.db, id, contentJson, stamp, true)
+      if (written.changed) this.dirtySinceBackup = true
       return {
         nodeId: id,
-        wordCount: words,
-        charCount: chars,
+        wordCount: written.wordCount,
+        charCount: written.charCount,
         projectWordCount: this.getProjectWordCount(),
+        todayWords: this.getTodayWords(),
         savedAt: stamp.toISOString()
       }
     })

@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { EditorContent, useEditor } from '@tiptap/react'
+import type { Editor } from '@tiptap/core'
+import { AlertTriangle } from 'lucide-react'
+import {
+  countChars,
+  countCharsNoSpaces,
+  countWords,
+  docToPlainText,
+  readingMinutes
+} from '@shared/prosemirror-text'
+import { api, unwrap } from '@renderer/lib/api'
+import { Autosaver } from '@renderer/lib/autosave'
+import { editorCssVars } from '@renderer/lib/editor-settings'
+import { registerFlush } from '@renderer/lib/flush-registry'
+import { useEditorSettings } from '@renderer/store/editor-settings-store'
+import { useEditorStore } from '@renderer/store/editor-store'
+import { useProjectStore } from '@renderer/store/project-store'
+import { setCurrentEditor } from './editor-bridge'
+import { EditorToolbar } from './EditorToolbar'
+import { createEditorExtensions } from './extensions'
+import { loadSceneDoc, type LoadedSceneDoc } from './scene-doc'
+import { SceneStats } from './SceneStats'
+import './editor.css'
+
+/** Intervalle minimal entre deux sérialisations du document pendant la frappe. */
+const EMIT_INTERVAL_MS = 150
+
+interface Props {
+  nodeId: number
+}
+
+/**
+ * Charge la scène puis monte l'éditeur. En cas d'échec de lecture on n'ouvre JAMAIS une page
+ * vide modifiable : la prochaine frappe écraserait le texte réel.
+ */
+export function SceneEditor({ nodeId }: Props): React.JSX.Element {
+  const { t } = useTranslation()
+  const [loaded, setLoaded] = useState<LoadedSceneDoc | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    void api()
+      .nodes.get(nodeId)
+      .then((result) => {
+        if (!cancelled) setLoaded(loadSceneDoc(unwrap(result).contentJson))
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [nodeId, attempt])
+
+  if (failed) {
+    return (
+      <div className="scene-editor scene-editor--message" role="alert">
+        <p>{t('editor.loadFailed')}</p>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setFailed(false)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          {t('editor.retry')}
+        </button>
+      </div>
+    )
+  }
+  if (!loaded) {
+    return (
+      <div className="scene-editor scene-editor--message">
+        <p className="panel-empty">{t('editor.loading')}</p>
+      </div>
+    )
+  }
+  return <EditorSurface key={nodeId} nodeId={nodeId} loaded={loaded} />
+}
+
+interface SurfaceProps {
+  nodeId: number
+  loaded: LoadedSceneDoc
+}
+
+function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
+  const { t } = useTranslation()
+  const node = useProjectStore((s) => s.nodes.find((n) => n.id === nodeId))
+  const renameNode = useProjectStore((s) => s.renameNode)
+  const setStats = useEditorStore((s) => s.setStats)
+  const settings = useEditorSettings()
+  const [title, setTitle] = useState(node?.title ?? '')
+  const [degraded, setDegraded] = useState(loaded.degraded)
+
+  const saver = useRef<Autosaver | null>(null)
+  const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const editorRef = useRef<Editor | null>(null)
+
+  /** Calcule et publie les compteurs en direct à partir du document sérialisé. */
+  const publishStats = useCallback(
+    (json: string): void => {
+      const text = docToPlainText(json)
+      const words = countWords(text)
+      setStats({
+        nodeId,
+        words,
+        chars: countChars(text),
+        charsNoSpaces: countCharsNoSpaces(text),
+        readingMinutes: readingMinutes(words)
+      })
+    },
+    [nodeId, setStats]
+  )
+
+  /** Sérialise le document, programme son enregistrement et met les compteurs à jour. */
+  const emit = useCallback(
+    (editor: Editor): void => {
+      if (editor.isDestroyed) return
+      const json = JSON.stringify(editor.getJSON())
+      saver.current?.schedule(json)
+      publishStats(json)
+    },
+    [publishStats]
+  )
+
+  /** Exécute tout de suite l'émission différée, s'il y en a une. */
+  const emitNow = useCallback((): void => {
+    if (emitTimer.current === null) return
+    clearTimeout(emitTimer.current)
+    emitTimer.current = null
+    if (editorRef.current) emit(editorRef.current)
+  }, [emit])
+
+  const editor = useEditor({
+    extensions: createEditorExtensions({
+      placeholder: t('editor.placeholder'),
+      isFrenchTypographyEnabled: () => useEditorSettings.getState().frenchTypography
+    }),
+    content: loaded.doc,
+    autofocus: 'end',
+    editorProps: {
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': t('editor.textLabel'),
+        lang: 'fr',
+        spellcheck: 'false',
+        'data-testid': 'editor-content'
+      }
+    },
+    onCreate: ({ editor: created }) => {
+      editorRef.current = created
+      setCurrentEditor(created)
+      publishStats(JSON.stringify(created.getJSON()))
+    },
+    onUpdate: ({ editor: updated }) => {
+      editorRef.current = updated
+      emitTimer.current ??= setTimeout(() => {
+        emitTimer.current = null
+        emit(updated)
+      }, EMIT_INTERVAL_MS)
+    }
+  })
+
+  // Enregistrement automatique de CETTE scène (même mécanique qu'en phase 2).
+  useEffect(() => {
+    const autosaver = new Autosaver({
+      save: async (contentJson) => {
+        const result = unwrap(await api().nodes.saveContent({ id: nodeId, contentJson }))
+        useProjectStore.getState().applySaved(result)
+      },
+      onStatus: (status) => useProjectStore.getState().setSaveStatus(status)
+    })
+    saver.current = autosaver
+    // (Ré)affiche les compteurs : le nettoyage ci-dessous les efface au démontage.
+    if (editorRef.current && !editorRef.current.isDestroyed) {
+      publishStats(JSON.stringify(editorRef.current.getJSON()))
+    }
+    const unregister = registerFlush(async () => {
+      emitNow()
+      await autosaver.flush()
+    })
+
+    return () => {
+      unregister()
+      // Rien ne doit se perdre en changeant de scène : on écrit ce qui est en attente.
+      emitNow()
+      void autosaver.flush().finally(() => autosaver.dispose())
+      saver.current = null
+      setCurrentEditor(null)
+      setStats(null)
+    }
+  }, [nodeId, emitNow, publishStats, setStats])
+
+  const commitTitle = (): void => {
+    const clean = title.trim()
+    if (node && clean !== node.title) void renameNode(nodeId, clean)
+  }
+
+  return (
+    <div
+      className="scene-editor"
+      style={editorCssVars(settings)}
+      data-indent={settings.paragraphIndent > 0}
+      data-testid="scene-editor"
+    >
+      <EditorToolbar editor={editor} />
+      <div
+        className="scene-editor__scroll"
+        onMouseDown={(e) => {
+          // Un clic dans la marge ou sous le texte place le curseur à la fin.
+          if (e.target === e.currentTarget || (e.target as HTMLElement).dataset['pad'] === '1') {
+            e.preventDefault()
+            editor?.commands.focus('end')
+          }
+        }}
+      >
+        <div className="scene-editor__column" data-pad="1">
+          <input
+            className="scene-editor__title"
+            value={title}
+            aria-label={t('editor.titleLabel')}
+            data-testid="scene-title"
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={commitTitle}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                editor?.commands.focus('start')
+              }
+            }}
+          />
+          {degraded && (
+            <div className="banner banner--warning" role="alert" data-testid="degraded-banner">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{t('editor.degraded')}</span>
+              <button type="button" className="banner__close" onClick={() => setDegraded(false)}>
+                {t('common.close')}
+              </button>
+            </div>
+          )}
+          <EditorContent editor={editor} className="scene-editor__content" />
+        </div>
+      </div>
+      <SceneStats />
+    </div>
+  )
+}

@@ -100,3 +100,17 @@ export function textToDocJson(text: string): string {
   )
   return JSON.stringify({ type: 'doc', content })
 }
+
+/** Nombre de caractères sans aucune espace (espaces insécables compris) ni saut de ligne. */
+export function countCharsNoSpaces(text: string): number {
+  return Array.from(text.replace(/\s/gu, '')).length
+}
+
+/** Vitesse de lecture silencieuse moyenne en français (mots par minute). */
+export const READING_WORDS_PER_MINUTE = 230
+
+/** Temps de lecture estimé, en minutes entières (0 pour un texte vide, au moins 1 sinon). */
+export function readingMinutes(words: number): number {
+  if (words <= 0) return 0
+  return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE))
+}

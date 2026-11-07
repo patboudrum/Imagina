@@ -1,5 +1,12 @@
 import type { TFunction } from 'i18next'
 import { SECTION_IDS } from '@shared/sections'
+import { splitSceneAtCursor } from '@renderer/features/cartable/node-actions'
+import { getCurrentEditor } from '@renderer/features/editor/editor-bridge'
+import { api } from '@renderer/lib/api'
+import { flushAll } from '@renderer/lib/flush-registry'
+import { useCartableStore, type CartableView } from '@renderer/store/cartable-store'
+import { normalize } from '@renderer/lib/normalize'
+import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
 
@@ -11,13 +18,7 @@ export interface Command {
   run: () => void
 }
 
-/** Normalise pour une recherche insensible à la casse et aux accents. */
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
+export { normalize }
 
 /** Filtre : tous les mots de la requête doivent apparaître (ordre libre). */
 export function filterCommands(commands: readonly Command[], query: string): Command[] {
@@ -41,6 +42,108 @@ export function buildCommands(t: TFunction): Command[] {
     })),
     { id: 'toggle-theme', label: t('palette.toggleTheme'), run: () => ui.cycleTheme() },
     { id: 'toggle-inspector', label: t('panels.toggleInspector'), run: () => ui.toggleInspector() },
+    {
+      id: 'toggle-french-typography',
+      label: t('palette.toggleTypography'),
+      keywords: 'typographie francaise espaces insecables guillemets',
+      run: () => {
+        const settings = useEditorSettings.getState()
+        settings.update({ frenchTypography: !settings.frenchTypography })
+        project.showNotice(
+          settings.frenchTypography ? 'notices.typographyOff' : 'notices.typographyOn'
+        )
+      }
+    },
+    {
+      id: 'insert-scene-break',
+      label: t('palette.sceneBreak'),
+      keywords: 'separateur scene saut etoiles',
+      run: () => void getCurrentEditor()?.chain().focus().setSceneBreak().run()
+    },
+    ...(['write', 'cards', 'outline', 'manuscript'] as CartableView[]).map((view): Command => ({
+      id: `view-${view}`,
+      label: t(`palette.view${view.charAt(0).toUpperCase()}${view.slice(1)}`),
+      keywords: 'affichage vue mode cartable',
+      run: () => {
+        ui.setSection('cartable')
+        useCartableStore.getState().setView(view)
+      }
+    })),
+    ...(['part', 'chapter', 'scene'] as const).map((kind): Command => ({
+      id: `add-${kind}`,
+      label: t(`palette.add${kind.charAt(0).toUpperCase()}${kind.slice(1)}`),
+      keywords: 'ajouter creer nouveau plan',
+      run: () => void project.createNode(kind)
+    })),
+    {
+      id: 'duplicate-node',
+      label: t('palette.duplicate'),
+      keywords: 'dupliquer copier',
+      run: () => {
+        const id = project.selectedNodeId
+        if (id !== null) void project.duplicateNode(id)
+      }
+    },
+    {
+      id: 'trash-node',
+      label: t('palette.trash'),
+      keywords: 'supprimer corbeille effacer',
+      run: () => {
+        const id = project.selectedNodeId
+        if (id !== null) void project.trashNode(id)
+      }
+    },
+    {
+      id: 'merge-node',
+      label: t('palette.mergeNext'),
+      keywords: 'fusionner joindre suivant',
+      run: () => {
+        const id = project.selectedNodeId
+        if (id !== null) void project.mergeWithNext(id)
+      }
+    },
+    {
+      id: 'split-scene',
+      label: t('palette.split'),
+      keywords: 'scinder couper diviser scene',
+      run: () => void splitSceneAtCursor(t)
+    },
+    {
+      id: 'take-snapshot',
+      label: t('palette.snapshot'),
+      keywords: 'instantane version copie',
+      run: () => {
+        const id = project.selectedNodeId
+        const node = project.nodes.find((n) => n.id === id)
+        if (id === null || node?.kind !== 'scene') return
+        void (async () => {
+          await flushAll()
+          const result = await api().snapshots.create(id, '')
+          if (result.ok) project.showNotice('notices.snapshotCreated')
+        })()
+      }
+    },
+    {
+      id: 'manage-statuses',
+      label: t('palette.manageStatuses'),
+      keywords: 'statuts avancement',
+      run: () => useCartableStore.getState().setStatusManagerOpen(true)
+    },
+    {
+      id: 'manage-tags',
+      label: t('palette.manageTags'),
+      keywords: 'etiquettes mots-cles',
+      run: () => useCartableStore.getState().setTagManagerOpen(true)
+    },
+    {
+      id: 'open-trash',
+      label: t('palette.openTrash'),
+      keywords: 'corbeille supprimes',
+      run: () => {
+        ui.setSection('cartable')
+        useCartableStore.getState().setTrashOpen(true)
+      }
+    },
     {
       id: 'backup-now',
       label: t('palette.backupNow'),
