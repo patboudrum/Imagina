@@ -9,6 +9,9 @@ import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
+import { useReferenceStore } from '@renderer/store/reference-store'
+import { useResearchStore } from '@renderer/store/research-store'
+import { showInEditor } from '@renderer/features/research/reference-actions'
 import { useUiStore } from '@renderer/store/ui-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { mentionIdAt } from '@renderer/features/editor/mention-extension'
@@ -248,6 +251,56 @@ export function buildCommands(t: TFunction): Command[] {
         keywords: `monde fiche ${entity.aliases.join(' ')} ${entity.summary}`,
         run: () => useWorldStore.getState().openEntity(entity.id)
       })),
+    ...(['note', 'url', 'quote'] as const).map((kind): Command => ({
+      id: `new-research-${kind}`,
+      label: t(`palette.newResearch.${kind}`),
+      keywords: 'recherche documentation creer nouveau ajouter',
+      run: () => {
+        ui.setSection('recherche')
+        void useResearchStore.getState().createItem(kind, t(`research.newTitle.${kind}`))
+      }
+    })),
+    {
+      id: 'import-research',
+      label: t('palette.importResearch'),
+      keywords: 'recherche documentation importer fichier pdf image ajouter',
+      run: () => {
+        ui.setSection('recherche')
+        void useResearchStore.getState().chooseFiles()
+      }
+    },
+    {
+      id: 'toggle-reference',
+      label: t('palette.toggleReference'),
+      keywords: 'recherche reference panneau cote editeur documentation',
+      run: () => {
+        useCartableStore.getState().setView('write')
+        ui.setSection('cartable')
+        useReferenceStore.getState().toggle()
+      }
+    },
+    // Deux commandes par document : l'ouvrir dans la Recherche, ou l'afficher près de l'éditeur.
+    ...useResearchStore
+      .getState()
+      .items.filter((i) => !i.trashed)
+      .flatMap((item): Command[] => {
+        const title = item.title || t('research.untitled')
+        const keywords = `recherche documentation ${item.source} ${item.fileName} ${item.url}`
+        return [
+          {
+            id: `research-${item.id}`,
+            label: t('palette.openResearch', { title }),
+            keywords,
+            run: () => useResearchStore.getState().openItem(item.id)
+          },
+          {
+            id: `research-pin-${item.id}`,
+            label: t('palette.pinResearch', { title }),
+            keywords: `${keywords} reference cote editeur`,
+            run: () => showInEditor(item.id)
+          }
+        ]
+      }),
     { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]
 }

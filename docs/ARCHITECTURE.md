@@ -6,6 +6,7 @@
 - Interface : **React 19**, **Vite** (via `electron-vite`), **Zustand** (état), **i18next** (i18n), **lucide-react** (icônes).
 - Éditeur (phase 3) : **TipTap 3 / ProseMirror**, contenu stocké en JSON ProseMirror.
 - Stockage (phase 2) : **dossier-projet SQLite** (`project.db` en WAL, `assets/`, `backups/`), module intégré **`node:sqlite`** (ADR-007), FTS5.
+- Recherche documentaire (phase 7) : **pdfjs-dist 6.5** (PDF, Apache-2.0, chargé à la demande) ; DOCX lu sans dépendance (lecteur ZIP maison) ; Markdown rendu par un analyseur maison.
 - Correction (phase 5) : **Grammalecte 2.3.0** (JS, `worker_thread`, contexte `vm` isolé), interface abstraite `GrammarProvider` (ADR-003, ADR-012).
 - Tests : Vitest + Testing Library (unitaires), Playwright (e2e Electron).
 
@@ -17,6 +18,7 @@ src/
     index.ts           Fenêtre, instance unique, fermeture sûre (flush de l'interface → fermeture du projet)
     ipc.ts             Handlers IPC (validation, dialogues natifs, erreurs → Result)
     world-ipc.ts       Handlers IPC du Monde (relit le dictionnaire du correcteur quand les noms changent)
+    research-ipc.ts    Handlers IPC de la Recherche (dialogue d'import, « afficher dans le dossier », ouverture d'une adresse http(s) dans le navigateur)
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
@@ -32,7 +34,11 @@ src/
       atomic-file.ts     Écriture atomique (tmp + fsync + rename)
       grammar-store.ts   Dictionnaire personnel et règles ignorées d'un projet (SQL)
       world-store.ts     Monde : catégories, fiches, relations, table `mention` (liens fiches ↔ scènes), alignement du dictionnaire
-      world-images.ts    Image d'une fiche : reconnaissance par signature, copie atomique dans `assets/world/`, lecture en URL `data:`
+      world-images.ts    Image d'une fiche : reconnaissance par signature, copie atomique dans `assets/world/`, lecture en URL `data:` ; `sniffImage` réutilisé par la Recherche
+      research-store.ts  Recherche : dossiers, documents (liste légère, détail), étiquettes, liens, corbeille (SQL seulement)
+      research-files.ts  Fichiers des documents : reconnaissance du type au contenu, copie atomique dans `assets/research/`, mise de côté dans `assets/trash/` (30 jours), restauration d'un fichier manquant
+      research-preview.ts Aperçus : texte / Markdown (début borné) et DOCX (paragraphes, titres, listes)
+      zip-reader.ts      Lecture minimale d'un ZIP en mémoire (répertoire central, stocké/deflate, taille décompressée bornée)
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
       engine.ts          Charge Grammalecte dans un contexte `vm` (même ordre que le worker officiel) ; check, suggest, dictionnaire, règles, catégories
@@ -43,14 +49,14 @@ src/
       grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
       vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts
+  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts
   renderer/
     index.html
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde)
-      lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché)
+      lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts, markdown.ts (Markdown → arbre de données)
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
       features/       home/, workspace/, editor/, cartable/, world/, commands/, project/ (une feature = un dossier)
 vendor/
@@ -75,52 +81,58 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 
 ## Modules actuels
 
-| Module                         | Responsabilité                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                   |
-| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes   |
-| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                    |
-| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                              |
-| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)           |
-| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                |
-| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                     |
-| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                      |
-| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                   |
-| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                           |
-| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                             |
-| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération         |
-| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs    |
-| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés          |
-| `features/world`               | Liste, fiche, relations, questionnaire, catégories, inspecteur « Apparitions », présence |
-| `features/editor/mention-*`    | Marque « lien vers une fiche », menu `@`, Ctrl+clic, liens orphelins signalés            |
-| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet       |
-| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire        |
-| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                     |
+| Module                         | Responsabilité                                                                                 |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                         |
+| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes         |
+| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                          |
+| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                                    |
+| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)                 |
+| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                      |
+| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                           |
+| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                            |
+| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                         |
+| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                                 |
+| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                                   |
+| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération               |
+| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs          |
+| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés                |
+| `features/world`               | Liste, fiche, relations, questionnaire, catégories, inspecteur « Apparitions », présence       |
+| `features/editor/mention-*`    | Marque « lien vers une fiche », menu `@`, Ctrl+clic, liens orphelins signalés                  |
+| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet             |
+| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire              |
+| `features/research`            | Liste, document, visionneuses (image, PDF, texte, Word), dossiers, liens, panneau de référence |
+| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                           |
 
-## Modèle de données (schéma v5)
+## Modèle de données (schéma v6)
 
-| Table                   | Contenu                                                                                                                                                                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project`               | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                                                                                               |
-| `status`                | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables (créer, renommer, recolorer, ordonner, supprimer)                                                                                                                                                                  |
-| `node`                  | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `word_goal` (v2), `pov`, `location`, `story_date` (v3), `trashed_at`           |
-| `writing_log`           | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                                                                                          |
-| `setting`               | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                                       |
-| `tag` / `node_tag` (v3) | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                            |
-| `snapshot` (v3)         | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                                  |
-| `dictionary_word` (v4)  | Dictionnaire personnel du projet : `word` (unique, la casse compte), `source` (`user`/`world`), date                                                                                                                                                                                              |
-| `ignored_rule` (v4)     | Règles de grammaire ignorées pour le projet (`rule_id`)                                                                                                                                                                                                                                           |
-| `entity_category` (v5)  | Catégories de fiches : `kind` (`character`/`place`/`object`/`custom`, choisit le modèle de fiche), nom pluriel/singulier, couleur, ordre, `questions` (JSON : questionnaire modifiable) ; 3 catégories créées par la migration                                                                    |
-| `entity` (v5)           | Fiche : catégorie, `parent_id` (lieu englobant, même catégorie), nom, `aliases` (JSON), `summary` (rôle/type/importance), `fields`/`answers` (JSON clé → texte), `custom`, `timeline` (JSON), notes, `image` (fichier de `assets/world/`), `detect` (chercher le nom dans le texte), `trashed_at` |
-| `entity_relation` (v5)  | Relation orientée entre deux fiches (libellé libre ; unique par triplet) ; supprimée avec ses fiches                                                                                                                                                                                              |
-| `mention` (v5)          | **Dérivée** : (scène, fiche) → `linked` (liens @), `found` (occurrences du nom), `manual` (présence indiquée). Seul `manual` est une saisie ; le reste se recalcule                                                                                                                               |
-| `node_fts` (FTS5)       | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                               |
+| Table                    | Contenu                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project`                | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                                                                                               |
+| `status`                 | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables (créer, renommer, recolorer, ordonner, supprimer)                                                                                                                                                                  |
+| `node`                   | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `word_goal` (v2), `pov`, `location`, `story_date` (v3), `trashed_at`           |
+| `writing_log`            | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                                                                                          |
+| `setting`                | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                                       |
+| `tag` / `node_tag` (v3)  | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                            |
+| `snapshot` (v3)          | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                                  |
+| `dictionary_word` (v4)   | Dictionnaire personnel du projet : `word` (unique, la casse compte), `source` (`user`/`world`), date                                                                                                                                                                                              |
+| `ignored_rule` (v4)      | Règles de grammaire ignorées pour le projet (`rule_id`)                                                                                                                                                                                                                                           |
+| `entity_category` (v5)   | Catégories de fiches : `kind` (`character`/`place`/`object`/`custom`, choisit le modèle de fiche), nom pluriel/singulier, couleur, ordre, `questions` (JSON : questionnaire modifiable) ; 3 catégories créées par la migration                                                                    |
+| `entity` (v5)            | Fiche : catégorie, `parent_id` (lieu englobant, même catégorie), nom, `aliases` (JSON), `summary` (rôle/type/importance), `fields`/`answers` (JSON clé → texte), `custom`, `timeline` (JSON), notes, `image` (fichier de `assets/world/`), `detect` (chercher le nom dans le texte), `trashed_at` |
+| `entity_relation` (v5)   | Relation orientée entre deux fiches (libellé libre ; unique par triplet) ; supprimée avec ses fiches                                                                                                                                                                                              |
+| `mention` (v5)           | **Dérivée** : (scène, fiche) → `linked` (liens @), `found` (occurrences du nom), `manual` (présence indiquée). Seul `manual` est une saisie ; le reste se recalcule                                                                                                                               |
+| `asset` (v6)             | Fichier copié dans le projet : `path` (relatif à `assets/`, `research/<uuid>.<ext>`), nom d'origine, type MIME, taille, SHA-256                                                                                                                                                                   |
+| `research_folder` (v6)   | Dossier de recherche (nom unique sans casse, position) ; un seul niveau                                                                                                                                                                                                                           |
+| `research_item` (v6)     | Document : `kind` (`note`/`url`/`quote`/`image`/`pdf`/`text`/`docx`/`file`), dossier (`ON DELETE SET NULL`), titre, `body` (texte, extrait, notes), `url`, `source`, `caption`, `asset_id` (fichiers), `trashed_at`                                                                               |
+| `research_item_tag` (v6) | Étiquettes d'un document : **les étiquettes du projet** (table `tag`, communes au Cartable) ; supprimées en cascade                                                                                                                                                                               |
+| `research_link` (v6)     | Lien document → élément du plan (`node_id`) **ou** fiche (`entity_id`) (un seul des deux, `CHECK`) ; unique par couple ; supprimé en cascade avec le document, l'élément ou la fiche                                                                                                              |
+| `node_fts` (FTS5)        | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                               |
 
 Hiérarchie : Projet → Partie (racine) → Chapitre (racine ou partie) → Scène (racine ou chapitre) ; contrôlée par `canBeChildOf`. Mots : séparation par espaces (insécables inclus), un « mot » contient une lettre ou un chiffre (tiret de dialogue seul exclu).
 
 Réglages de correction dans `setting` : `grammar.enabled` (absent = actif), `grammar.options` (JSON : seulement les écarts aux valeurs par défaut des catégories).
 
-Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
+Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `saved_search` (8) ; `session` (10).
 
 ## Éditeur (phase 3)
 
@@ -164,6 +176,18 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Images** : une par fiche, copie dans `assets/world/<id>-<horodatage>.<ext>` (écriture temporaire puis renommage), type reconnu à la signature (PNG, JPEG, GIF, WebP), taille ≤ 8 Mo, nom de fichier relu validé par expression (pas de chemin arbitraire) ; l'ancien fichier n'est effacé qu'une fois la base à jour ; lecture en URL `data:` (la CSP n'autorise pas `file:`).
 - **Fiche à la corbeille** : `trashed_at` ; exclue des suggestions `@`, du dictionnaire, de la détection et des décomptes ; restaurée à son lieu englobant s'il est actif, sinon à la racine. Suppression définitive : sauvegarde `auto` d'abord (hors transaction), uniquement depuis la corbeille. Retirer une question du questionnaire qui a des réponses déclenche aussi une sauvegarde.
 - **Présence indiquée à la main** : seule saisie de la table `mention` (`manual = 1`), conservée aux recalculs, retirable ; la ligne disparaît quand plus rien ne la justifie.
+
+## Recherche – documentation (phase 7)
+
+- **Modèle** : un document (`research_item`) a un `kind`. Les types écrits (`note`, `url`, `quote`) n'ont pas de fichier ; les autres ont un `asset` (1-1). **Liste légère** (`ResearchItemSummary` : titre, adresse, source, légende, 300 premiers caractères du texte, nom et taille du fichier, étiquettes) renvoyée **en bloc** avec les dossiers et tous les liens (`ResearchChange`) après chaque opération de structure, comme `PlanChange` et `WorldChange` ; **texte complet à la demande** (`research:get`). Le magasin Zustand remplace son état d'un bloc ; la sélection et les filtres survivent tant qu'ils ont un sens.
+- **Fichiers** (`research-files.ts`) : type reconnu à la **signature** (image via `sniffImage`, `%PDF-` dans le premier Ko, DOCX = ZIP contenant `word/document.xml`, texte = extension `.txt/.md` **et** UTF-8 valide sans octet nul) ; sinon `file`. Copie dans `assets/research/<uuid>[.ext]` (fichier temporaire, `rename`) ; le chemin relatif stocké est revalidé par expression à chaque lecture : l'interface ne fournit jamais de chemin. Un fichier copié dont l'enregistrement en base échoue est retiré (aucun orphelin). Import : un fichier = une transaction ; l'erreur d'un fichier n'arrête pas les autres (sauf `limit-reached`).
+- **Suppression définitive** : sauvegarde `auto` (hors transaction), suppression des lignes dans une transaction, **puis** fichier déplacé dans `assets/trash/` (date = date du déplacement) ; `purgeExpiredAssets` détruit à l'ouverture du projet ce qui a plus de 30 jours ; `resolveAssetPath` remet en place un fichier absent mais présent dans la corbeille (base restaurée d'une ancienne sauvegarde).
+- **Lecture** : `research:file` renvoie les octets (`Uint8Array` par IPC) ; image → `Blob` + URL temporaire libérée au démontage (CSP : `img-src blob:`) ; PDF → PDF.js reçoit une **copie** (il transfère le tampon à son worker). `research:preview` fait lire le texte (début, 200 000 caractères) ou le DOCX par le processus principal : l'interface ne reçoit que du texte.
+- **PDF** (`PdfViewer.tsx`, chargé par `React.lazy`) : `getDocument({ data, useWorkerFetch: false, useWasm: false })` ; worker = `pdf.worker.min.mjs?url` (fonctionne sous la CSP, sans `worker-src` particulier) ; une page dessinée sur `<canvas>` (largeur ajustée au conteneur via `ResizeObserver`, facteur de zoom, densité de pixels) + calque de texte (`TextLayer`) pour la sélection ; rendu annulé quand la page, le zoom ou la largeur changent. **Ne pas importer `pdf_viewer.css`** (voir PROGRESS).
+- **Liens** : table `research_link` (un seul de `node_id` / `entity_id`) ; `LinkedResearch` (inspecteurs de la scène et de la fiche) et `ResearchLinks` (inspecteur du document) lisent la liste `links` du magasin.
+- **Panneau de référence** : `reference-store` (ouvert, document) ; `CartableStage` enveloppe toujours son contenu dans `.cartable-split` > `.cartable-split__main` pour qu'ouvrir le panneau **ne remonte pas** l'éditeur (curseur, historique conservés). Le panneau ne lit que : la note / la citation / l'extrait en texte, les fichiers par `ResearchViewer`.
+- **Glisser-déposer de fichiers** : `use-file-drop` (compte les entrées/sorties, ne réagit qu'à `Files`), contenu lu par `File.arrayBuffer()` et envoyé **un fichier à la fois** (borne mémoire) ; hors zone prévue, les `dragover`/`drop` de la fenêtre sont neutralisés (`main.tsx`) et `will-navigate` n'autorise que la page de l'application. Un document glissé depuis la liste vers un dossier utilise un type de données propre (`application/x-imagina-research`), distinct des fichiers.
+- **Adresses** (`normalizeWebUrl`) : schéma `http(s)` seulement ; ajouté (`https://`) s'il manque ; vérifiée à la saisie (champ enregistré à la sortie, pas à la frappe), dans la validation du processus principal, et **une troisième fois** à l'ouverture (`openUrl`). Jamais de requête réseau.
 
 ## Données et fiabilité
 

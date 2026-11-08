@@ -98,6 +98,29 @@ const api: ImaginaApi = {
     image: (id) => ipcRenderer.invoke(IPC.worldImage, id)
   },
 
+  research: {
+    load: () => ipcRenderer.invoke(IPC.researchLoad),
+    get: (id) => ipcRenderer.invoke(IPC.researchGet, id),
+    createFolder: (name) => ipcRenderer.invoke(IPC.researchFolderCreate, name),
+    renameFolder: (id, name) => ipcRenderer.invoke(IPC.researchFolderRename, id, name),
+    deleteFolder: (id) => ipcRenderer.invoke(IPC.researchFolderDelete, id),
+    create: (input) => ipcRenderer.invoke(IPC.researchCreate, input),
+    update: (id, patch) => ipcRenderer.invoke(IPC.researchUpdate, id, patch),
+    setTags: (id, tagIds) => ipcRenderer.invoke(IPC.researchSetTags, id, tagIds),
+    importFiles: (files, folderId) => ipcRenderer.invoke(IPC.researchImportFiles, files, folderId),
+    chooseFiles: (folderId) => ipcRenderer.invoke(IPC.researchChooseFiles, folderId),
+    trash: (id) => ipcRenderer.invoke(IPC.researchTrash, id),
+    restore: (id) => ipcRenderer.invoke(IPC.researchRestore, id),
+    purge: (id) => ipcRenderer.invoke(IPC.researchPurge, id),
+    emptyTrash: () => ipcRenderer.invoke(IPC.researchEmptyTrash),
+    link: (input) => ipcRenderer.invoke(IPC.researchLinkAdd, input),
+    unlink: (input) => ipcRenderer.invoke(IPC.researchLinkRemove, input),
+    file: (id) => ipcRenderer.invoke(IPC.researchFile, id),
+    preview: (id) => ipcRenderer.invoke(IPC.researchPreview, id),
+    reveal: (id) => ipcRenderer.invoke(IPC.researchReveal, id),
+    openUrl: (id) => ipcRenderer.invoke(IPC.researchOpenUrl, id)
+  },
+
   onFlushRequest: (handler) => {
     const listener = (): void => {
       // Quoi qu'il arrive, on répond : le processus principal ne doit pas attendre pour rien.

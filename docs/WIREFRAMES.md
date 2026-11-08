@@ -179,3 +179,46 @@ Menu `@` dans l'éditeur (le focus reste dans le texte) :
 ```
 
 Inspecteur du Cartable, section « Dans cette scène » : une ligne par fiche repérée (● nom, « 1 lien @ · 2 mentions », ✕ pour une présence indiquée à la main) et « Indiquer une fiche présente… ».
+
+## 8. Recherche (phase 7)
+
+Même mise en page : liste à gauche, document au centre, inspecteur à droite. Action principale : **ajouter un document** (note, lien, citation, fichiers).
+
+```
+┌────┬─────────────────────┬──────────────────────────────────────────┬──────────────────┐
+│ 📓 │ DOCUMENTS DE RECH.  │ Recherche                       Ctrl+K [▣]│ INSPECTEUR       │
+│ 🌍 │ [Note ][Lien web  ] │ ┌ 2 documents ajoutés.                  ✕ ┐│ ▾ CLASSEMENT     │
+│ 🔎 │ [Citation][Fichiers…]│ └─────────────────────────────────────────┘│ Dossier [Histoire▾]│
+│ 📊 │ 🔍 [Rechercher…   ] │ 📄 PDF            [À côté de l'éditeur][🗑] │ Étiquettes  Gérer│
+│    │ Dossiers     Gérer  │ Titre  [Traité des machines de guerre     ] │ (Moyen Âge)      │
+│    │ (Tous 5)(Sans 2)    │ Description [                             ] │ ▾ LIENS          │
+│    │ (Histoire 3)        │ ‹ [ 1 ] / 12 ›  │ − 100 % +                │ Scène  Siège ✕   │
+│    │ [Tous les types ▾]  │ ┌──────────────────────────────────────┐   │ Fiche  Aldéran ✕ │
+│    │ [Modifiés récemment▾]│ │                                      │   │ [Lier à une…  ▾] │
+│    │ 📄 Traité…  .pdf    │ │          (page du PDF,               │   │ ▾ FICHIER        │
+│    │ 🖼 Carte    carte.png│ │           texte sélectionnable)      │   │ Nom · Taille     │
+│    │ 🔗 Article exemple.fr│ │                                      │   │ [Afficher dans le│
+│    │ ❝ Sur la guerre     │ └──────────────────────────────────────┘   │  dossier]        │
+│    │ 📝 Armes de siège   │ ▸ Notes sur ce document                    │ ▸ DATES          │
+│    │ ▸ 🗑 Corbeille (1)   │                                            │                  │
+└────┴─────────────────────┴──────────────────────────────────────────┴──────────────────┘
+```
+
+- **Liste** : icône par type, titre, seconde ligne (domaine, source, nom du fichier, début du texte). Les pastilles de dossier sont des cibles de dépôt (glisser un document dessus). Des fichiers déposés sur la liste ou sur la zone centrale (cadre pointillé) sont importés dans le dossier affiché.
+- **Document** : note = grand champ de texte ; adresse = champ d'adresse (enregistré à la sortie du champ, message si invalide) + « Ouvrir » + extrait ; citation = texte, source, adresse ; fichier = légende, visionneuse (image : − + Ajuster 100 % ; PDF : pages, zoom ; texte / Markdown / Word : aperçu), notes repliables.
+
+Panneau de référence (Cartable, mode « Écrire », bouton **Références**) — l'éditeur garde sa place et son curseur :
+
+```
+┌─────────────────────────────────────────┬───────────────────────────────────┐
+│ ↶ ↷ │Paragraphe▾│ B I U │ ❝ • 1. ⁂      │ 📝 [Armes de siège        ▾] ↗  ✕ │
+│       Scène 1                           │ ─ Liés à cette scène ──────────── │
+│       ─────────────────────────         │ Le trébuchet lance un projectile  │
+│       Les assiégeants hésitaient…       │ de 90 kg à plus de 200 mètres.    │
+│                                         │                                   │
+├─────────────────────────────────────────┴───────────────────────────────────┤
+│ 7 mots · 48 car.                                                            │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+Inspecteur du Cartable (scène) et du Monde (fiche), section « Documents de recherche » : titre (ouvre la Recherche), icône « à côté de l'éditeur », ✕ retirer le lien, « Lier un document… ».

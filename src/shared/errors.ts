@@ -15,6 +15,8 @@ export const ERROR_CODES = [
   'category-not-found',
   'category-not-empty',
   'entity-not-found',
+  'research-not-found',
+  'folder-not-found',
   'label-exists',
   'nothing-to-merge',
   'limit-reached',

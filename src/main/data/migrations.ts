@@ -6,7 +6,7 @@ import { AppError } from '@shared/errors'
  * - ne jamais modifier une migration déjà publiée : en ajouter une nouvelle ;
  * - chaque migration s'exécute dans une transaction (tout ou rien).
  *
- * Les tables des phases futures (Recherche, recherches enregistrées, statistiques de session…)
+ * Les tables des phases futures (recherches enregistrées, statistiques de session…)
  * seront ajoutées par de nouvelles migrations, au fil des phases concernées.
  */
 export interface Migration {
@@ -276,6 +276,65 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX mention_entity ON mention (entity_id);
 
       ${WORLD_SEED_SQL}
+    `
+  },
+  {
+    version: 6,
+    name: 'Recherche : documents, dossiers, fichiers, liens',
+    sql: `
+      -- Fichiers copiés dans le projet (assets/). 'path' est relatif à assets/.
+      CREATE TABLE asset (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        path       TEXT NOT NULL UNIQUE,
+        name       TEXT NOT NULL,
+        mime       TEXT NOT NULL,
+        size       INTEGER NOT NULL,
+        sha256     TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE research_folder (
+        id        INTEGER PRIMARY KEY AUTOINCREMENT,
+        name      TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        position  INTEGER NOT NULL
+      );
+
+      -- Document de recherche : note, adresse web, citation, ou fichier (asset_id).
+      CREATE TABLE research_item (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind        TEXT NOT NULL CHECK (kind IN ('note', 'url', 'quote', 'image', 'pdf', 'text', 'docx', 'file')),
+        folder_id   INTEGER REFERENCES research_folder(id) ON DELETE SET NULL,
+        title       TEXT NOT NULL,
+        body        TEXT NOT NULL DEFAULT '',
+        url         TEXT NOT NULL DEFAULT '',
+        source      TEXT NOT NULL DEFAULT '',
+        caption     TEXT NOT NULL DEFAULT '',
+        asset_id    INTEGER REFERENCES asset(id) ON DELETE RESTRICT,
+        trashed_at  TEXT,
+        created_at  TEXT NOT NULL,
+        updated_at  TEXT NOT NULL
+      );
+      CREATE INDEX research_item_folder ON research_item (folder_id);
+
+      -- Les étiquettes sont celles du projet (table 'tag', communes au Cartable).
+      CREATE TABLE research_item_tag (
+        item_id  INTEGER NOT NULL REFERENCES research_item(id) ON DELETE CASCADE,
+        tag_id   INTEGER NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+        PRIMARY KEY (item_id, tag_id)
+      );
+      CREATE INDEX research_item_tag_tag ON research_item_tag (tag_id);
+
+      -- Liaison d'un document à un élément du plan (scène, chapitre…) ou à une fiche du Monde.
+      CREATE TABLE research_link (
+        item_id    INTEGER NOT NULL REFERENCES research_item(id) ON DELETE CASCADE,
+        node_id    INTEGER REFERENCES node(id) ON DELETE CASCADE,
+        entity_id  INTEGER REFERENCES entity(id) ON DELETE CASCADE,
+        CHECK ((node_id IS NULL) <> (entity_id IS NULL))
+      );
+      CREATE UNIQUE INDEX research_link_node ON research_link (item_id, node_id) WHERE node_id IS NOT NULL;
+      CREATE UNIQUE INDEX research_link_entity ON research_link (item_id, entity_id) WHERE entity_id IS NOT NULL;
+      CREATE INDEX research_link_node_idx ON research_link (node_id);
+      CREATE INDEX research_link_entity_idx ON research_link (entity_id);
     `
   }
 ]

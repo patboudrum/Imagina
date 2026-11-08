@@ -48,6 +48,11 @@ const TYPES = [
   }
 ] as const
 
+/** Type d'image reconnu à la signature du fichier (null si ce n'est pas une image acceptée). */
+export function sniffImage(buffer: Uint8Array): (typeof TYPES)[number] | null {
+  return sniff(Buffer.from(buffer.buffer, buffer.byteOffset, Math.min(buffer.byteLength, 16)))
+}
+
 function sniff(buffer: Buffer): (typeof TYPES)[number] | null {
   return TYPES.find((type) => type.test(buffer)) ?? null
 }

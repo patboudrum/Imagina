@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Occurrence } from '@shared/world'
 import { api, unwrap } from '@renderer/lib/api'
 import { useWorldStore } from '@renderer/store/world-store'
+import { LinkedResearch } from '@renderer/features/research/LinkedResearch'
 import { goToScene } from './scene-link'
 
 /** Inspecteur du Monde : où apparaît la fiche sélectionnée (liens @ et occurrences du nom). */
@@ -78,6 +79,12 @@ export function EntityInspector(): React.JSX.Element {
           )}
         </div>
       </details>
+      {!entity.trashed && (
+        <details open className="inspector-section">
+          <summary className="panel-title">{t('research.linked.title')}</summary>
+          <LinkedResearch key={entity.id} kind="entity" targetId={entity.id} />
+        </details>
+      )}
     </div>
   )
 }

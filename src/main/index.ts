@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import { IPC } from '@shared/ipc'
@@ -8,6 +9,7 @@ import grammarWorkerPath from './grammar/worker?modulePath'
 import { resolveGrammarVendorDir } from './grammar/vendor-dir'
 import { WorkerGrammarProvider, type WorkerLike } from './grammar/worker-provider'
 import { registerIpc } from './ipc'
+import { registerResearchIpc } from './research-ipc'
 import { registerWorldIpc } from './world-ipc'
 import { ProjectManager } from './project-manager'
 
@@ -105,13 +107,13 @@ function createWindow(): BrowserWindow {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  // La fenêtre ne navigue jamais ailleurs que vers la page de l'application (un fichier lâché
+  // dans la fenêtre ne doit pas remplacer l'interface).
   win.webContents.on('will-navigate', (event, url) => {
-    if (
-      !url.startsWith('file://') &&
-      !url.startsWith(process.env['ELECTRON_RENDERER_URL'] ?? '\0')
-    ) {
-      event.preventDefault()
-    }
+    const appPage = pathToFileURL(join(__dirname, '../renderer/index.html')).href
+    const devUrl = process.env['ELECTRON_RENDERER_URL']
+    const allowed = url.startsWith(appPage) || (devUrl ? url.startsWith(devUrl) : false)
+    if (!allowed) event.preventDefault()
   })
 
   const devUrl = process.env['ELECTRON_RENDERER_URL']
@@ -147,6 +149,7 @@ if (!app.requestSingleInstanceLock()) {
     })
     registerIpc(manager, grammar)
     registerWorldIpc(manager, grammar)
+    registerResearchIpc(manager)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

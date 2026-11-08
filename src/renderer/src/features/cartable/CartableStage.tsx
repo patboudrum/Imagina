@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { SceneEditor } from '@renderer/features/editor/SceneEditor'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
+import { useReferenceStore } from '@renderer/store/reference-store'
+import { ReferencePanel } from '@renderer/features/research/ReferencePanel'
 import { Corkboard } from './Corkboard'
 import { LabelManagers } from './LabelManagers'
 import { ManuscriptView } from './ManuscriptView'
@@ -17,6 +19,7 @@ export function CartableStage(): React.JSX.Element {
     s.nodes.find((n) => n.id === s.selectedNodeId && !n.trashed)
   )
   const revision = useProjectStore((s) => s.editorRevision)
+  const referenceOpen = useReferenceStore((s) => s.open) && view === 'write'
   const Icon = SECTION_ICONS.cartable
 
   let content: React.JSX.Element
@@ -36,9 +39,13 @@ export function CartableStage(): React.JSX.Element {
     )
   }
 
+  // Le conteneur est toujours le même : ouvrir le panneau de référence ne remonte pas l'éditeur.
   return (
     <>
-      {content}
+      <div className="cartable-split">
+        <div className="cartable-split__main">{content}</div>
+        {referenceOpen && <ReferencePanel />}
+      </div>
       <LabelManagers />
     </>
   )

@@ -19,6 +19,18 @@ import type {
   TagChange
 } from './project'
 import type {
+  ResearchChange,
+  ResearchCreateInput,
+  ResearchDetail,
+  ResearchFileData,
+  ResearchImportFile,
+  ResearchImportResult,
+  ResearchItemSummary,
+  ResearchLinkKind,
+  ResearchPatch,
+  ResearchPreview
+} from './research'
+import type {
   CategoryPatch,
   EntityDetail,
   EntityPatch,
@@ -108,6 +120,26 @@ export const IPC = {
   worldChooseImage: 'world:choose-image',
   worldClearImage: 'world:clear-image',
   worldImage: 'world:image',
+  researchLoad: 'research:load',
+  researchGet: 'research:get',
+  researchFolderCreate: 'research:folder-create',
+  researchFolderRename: 'research:folder-rename',
+  researchFolderDelete: 'research:folder-delete',
+  researchCreate: 'research:create',
+  researchUpdate: 'research:update',
+  researchSetTags: 'research:set-tags',
+  researchImportFiles: 'research:import-files',
+  researchChooseFiles: 'research:choose-files',
+  researchTrash: 'research:trash',
+  researchRestore: 'research:restore',
+  researchPurge: 'research:purge',
+  researchEmptyTrash: 'research:empty-trash',
+  researchLinkAdd: 'research:link-add',
+  researchLinkRemove: 'research:link-remove',
+  researchFile: 'research:file',
+  researchPreview: 'research:preview',
+  researchReveal: 'research:reveal',
+  researchOpenUrl: 'research:open-url',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -298,6 +330,52 @@ export interface ImaginaApi {
     clearImage(id: number): Promise<Result<EntitySummary>>
     /** Image de la fiche en URL `data:` ; `null` sans image. */
     image(id: number): Promise<Result<string | null>>
+  }
+
+  research: {
+    /** État complet de la Recherche (dossiers, documents sans leur texte, liens). */
+    load(): Promise<Result<ResearchChange>>
+    /** Texte complet d'un document. */
+    get(id: number): Promise<Result<ResearchDetail>>
+    createFolder(name: string): Promise<Result<ResearchChange>>
+    renameFolder(id: number, name: string): Promise<Result<ResearchChange>>
+    /** Les documents du dossier ne sont pas supprimés : ils sortent du dossier. */
+    deleteFolder(id: number): Promise<Result<ResearchChange>>
+    /** Note, adresse web ou citation ; `focusId` du résultat = document créé. */
+    create(input: ResearchCreateInput): Promise<Result<ResearchChange>>
+    /** Seuls les champs fournis changent. */
+    update(id: number, patch: ResearchPatch): Promise<Result<ResearchItemSummary>>
+    setTags(id: number, tagIds: number[]): Promise<Result<ResearchItemSummary>>
+    /** Fichiers déposés dans la fenêtre (contenu fourni par l'interface). */
+    importFiles(
+      files: ResearchImportFile[],
+      folderId: number | null
+    ): Promise<Result<ResearchImportResult>>
+    /** Choix de fichiers par une boîte de dialogue native ; `null` si annulé. */
+    chooseFiles(folderId: number | null): Promise<Result<ResearchImportResult | null>>
+    trash(id: number): Promise<Result<ResearchChange>>
+    restore(id: number): Promise<Result<ResearchChange>>
+    /** Suppression définitive (corbeille uniquement, sauvegarde préalable). */
+    purge(id: number): Promise<Result<ResearchChange>>
+    emptyTrash(): Promise<Result<ResearchChange>>
+    link(input: {
+      itemId: number
+      kind: ResearchLinkKind
+      targetId: number
+    }): Promise<Result<ResearchChange>>
+    unlink(input: {
+      itemId: number
+      kind: ResearchLinkKind
+      targetId: number
+    }): Promise<Result<ResearchChange>>
+    /** Contenu du fichier (image, PDF) pour l'afficher. */
+    file(id: number): Promise<Result<ResearchFileData>>
+    /** Aperçu d'un fichier texte, Markdown ou DOCX. */
+    preview(id: number): Promise<Result<ResearchPreview>>
+    /** Montre le fichier dans le gestionnaire de fichiers du système. */
+    reveal(id: number): Promise<Result<null>>
+    /** Ouvre l'adresse du document dans le navigateur du système. */
+    openUrl(id: number): Promise<Result<null>>
   }
 
   /**

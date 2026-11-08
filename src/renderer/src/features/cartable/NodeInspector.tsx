@@ -10,6 +10,7 @@ import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { ScenePresencePanel } from '@renderer/features/world/ScenePresencePanel'
+import { LinkedResearch } from '@renderer/features/research/LinkedResearch'
 import { MetaField } from './MetaField'
 import { SnapshotsPanel } from './SnapshotsPanel'
 
@@ -258,6 +259,12 @@ export function NodeInspector(): React.JSX.Element {
         <details open className="inspector-section">
           <summary className="panel-title">{t('world.presence.title')}</summary>
           <ScenePresencePanel key={selectedId} nodeId={selectedId} />
+        </details>
+      )}
+      {selectedId !== null && (
+        <details open className="inspector-section">
+          <summary className="panel-title">{t('research.linked.title')}</summary>
+          <LinkedResearch key={selectedId} kind="node" targetId={selectedId} />
         </details>
       )}
       {selectedId !== null && isScene && (

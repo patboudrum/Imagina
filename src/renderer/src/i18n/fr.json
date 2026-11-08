@@ -133,6 +133,8 @@
     "category-not-found": "Cette catégorie n'existe plus.",
     "category-not-empty": "Cette catégorie contient encore des fiches (corbeille comprise). Supprimez-les d'abord.",
     "entity-not-found": "Cette fiche n'existe plus.",
+    "research-not-found": "Ce document n'existe plus.",
+    "folder-not-found": "Ce dossier n'existe plus.",
     "label-exists": "Un élément portant ce nom existe déjà.",
     "nothing-to-merge": "Il n'y a pas d'élément suivant du même type à fusionner.",
     "limit-reached": "Le nombre maximal d'éléments est atteint.",
@@ -246,7 +248,16 @@
       "object": "Nouvel objet"
     },
     "openMention": "Ouvrir la fiche du lien sous le curseur",
-    "openEntity": "Fiche : {{name}}"
+    "openEntity": "Fiche : {{name}}",
+    "newResearch": {
+      "note": "Nouvelle note de recherche",
+      "url": "Ajouter un lien de recherche",
+      "quote": "Nouvelle citation"
+    },
+    "importResearch": "Importer des documents de recherche…",
+    "toggleReference": "Afficher/masquer le panneau de référence",
+    "openResearch": "Recherche : {{title}}",
+    "pinResearch": "Afficher à côté de l'éditeur : {{title}}"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -742,6 +753,171 @@
       "empty": "Aucune fiche du Monde repérée dans cette scène.",
       "add": "Indiquer une fiche présente…",
       "remove": "Ne plus indiquer {{name}} comme présent"
+    }
+  },
+  "research": {
+    "loading": "Chargement…",
+    "untitled": "Sans titre",
+    "pin": "À côté de l'éditeur",
+    "drop": "Déposez vos fichiers pour les ajouter à la recherche",
+    "kind": {
+      "note": "Note",
+      "url": "Lien web",
+      "quote": "Citation",
+      "image": "Image",
+      "pdf": "PDF",
+      "text": "Texte",
+      "docx": "Document Word",
+      "file": "Fichier"
+    },
+    "newTitle": {
+      "note": "Nouvelle note",
+      "url": "Nouveau lien",
+      "quote": "Nouvelle citation"
+    },
+    "sort": {
+      "updated": "Modifiés récemment",
+      "created": "Ajoutés récemment",
+      "title": "Titre (A→Z)",
+      "kind": "Type"
+    },
+    "nav": {
+      "create": "Ajouter un document",
+      "import": "Fichiers…",
+      "search": "Rechercher un document…",
+      "kindFilter": "Filtrer par type",
+      "allKinds": "Tous les types",
+      "sort": "Trier par",
+      "empty": "Aucun document pour l'instant.",
+      "noResult": "Aucun document ne correspond."
+    },
+    "empty": {
+      "text": "Rassemblez ici vos liens, images, PDF, notes et citations. Glissez des fichiers dans la fenêtre pour les copier dans le projet.",
+      "pickTitle": "Choisissez un document",
+      "pickText": "Sélectionnez un document dans la liste, ou ajoutez-en un.",
+      "newNote": "Nouvelle note",
+      "newUrl": "Ajouter un lien",
+      "import": "Importer des fichiers"
+    },
+    "fields": {
+      "title": "Titre",
+      "note": "Note",
+      "quote": "Citation",
+      "source": "Source",
+      "sourcePlaceholder": "Auteur, ouvrage, page…",
+      "url": "Adresse web",
+      "urlPlaceholder": "https://…",
+      "excerpt": "Extrait et notes",
+      "caption": "Légende",
+      "description": "Description",
+      "fileNotes": "Notes sur ce document"
+    },
+    "url": {
+      "open": "Ouvrir",
+      "invalid": "Cette adresse n'est pas valide. Utilisez une adresse web (http ou https)."
+    },
+    "file": {
+      "title": "Fichier",
+      "name": "Nom",
+      "size": "Taille",
+      "reveal": "Afficher dans le dossier",
+      "missing": "Le fichier de ce document est introuvable dans le projet.",
+      "unreadable": "Ce fichier ne peut pas être affiché.",
+      "noPreview": "pas d'aperçu pour ce type de fichier"
+    },
+    "image": {
+      "toolbar": "Zoom de l'image",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire",
+      "fit": "Ajuster",
+      "actual": "100 %",
+      "frame": "Image"
+    },
+    "pdf": {
+      "toolbar": "Navigation dans le PDF",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "page": "Numéro de page",
+      "of": "/ {{count}}",
+      "protected": "Ce PDF est protégé par un mot de passe : il ne peut pas être affiché ici.",
+      "error": "Ce PDF ne peut pas être affiché."
+    },
+    "preview": {
+      "truncated": "Aperçu limité au début du document.",
+      "emptyDocx": "Ce document ne contient pas de texte affichable."
+    },
+    "folders": {
+      "label": "Dossiers",
+      "none": "Sans dossier",
+      "title": "Dossiers de recherche",
+      "hint": "Supprimer un dossier ne supprime pas ses documents : ils sortent simplement du dossier.",
+      "empty": "Aucun dossier pour l'instant.",
+      "newPlaceholder": "Nom du nouveau dossier",
+      "rename": "Renommer le dossier « {{name}} »",
+      "delete": "Supprimer le dossier « {{name}} »"
+    },
+    "trash": {
+      "title": "Corbeille ({{count}})",
+      "move": "Corbeille",
+      "restore": "Restaurer « {{name}} »",
+      "purge": "Supprimer définitivement « {{name}} »",
+      "empty": "Vider la corbeille",
+      "purgeTitle": "Supprimer définitivement « {{name}} » ?",
+      "purgeText": "Le document sera effacé du projet. Une sauvegarde est faite juste avant, et le fichier importé est conservé 30 jours à l'écart.",
+      "selectedTitle": "« {{name}} » est dans la corbeille",
+      "selectedText": "Restaurez ce document pour le consulter ou le modifier.",
+      "restoreAction": "Restaurer",
+      "emptyTitle_one": "Supprimer définitivement ce document ?",
+      "emptyTitle_other": "Supprimer définitivement {{count}} documents ?"
+    },
+    "import": {
+      "progress": "Import des fichiers en cours…",
+      "imported_one": "{{count}} document ajouté.",
+      "imported_other": "{{count}} documents ajoutés.",
+      "failed_one": "{{count}} fichier n'a pas pu être importé (vide ou trop volumineux).",
+      "failed_other": "{{count}} fichiers n'ont pas pu être importés (vides ou trop volumineux)."
+    },
+    "links": {
+      "title": "Liens",
+      "none": "Ce document n'est lié à aucune scène ni fiche.",
+      "add": "Lier à une scène ou à une fiche…",
+      "plan": "Plan du manuscrit",
+      "missing": "Élément introuvable",
+      "entity": "Fiche",
+      "node": {
+        "scene": "Scène",
+        "chapter": "Chapitre",
+        "part": "Partie"
+      },
+      "remove": "Retirer le lien avec « {{name}} »"
+    },
+    "linked": {
+      "title": "Documents de recherche",
+      "none": "Aucun document lié.",
+      "add": "Lier un document…",
+      "pin": "Afficher « {{name}} » à côté de l'éditeur"
+    },
+    "inspector": {
+      "none": "Sélectionnez un document pour voir ses détails.",
+      "organize": "Classement",
+      "folder": "Dossier",
+      "dates": "Dates",
+      "created": "Ajouté le",
+      "updated": "Modifié le"
+    },
+    "reference": {
+      "title": "Références",
+      "toggle": "Afficher ou masquer le panneau de référence",
+      "pick": "Choisir un document…",
+      "linked": "Liés à cette scène",
+      "others": "Autres documents",
+      "all": "Tous les documents",
+      "choose": "Choisissez un document à consulter pendant que vous écrivez.",
+      "noDocuments": "Aucun document de recherche pour l'instant. Ajoutez-en dans la section Recherche.",
+      "close": "Fermer le panneau de référence",
+      "openInResearch": "Ouvrir dans la Recherche",
+      "emptyNote": "Cette note est vide.",
+      "noUrl": "Aucune adresse enregistrée."
     }
   }
 }

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import { AppError } from '@shared/errors'
@@ -26,6 +26,21 @@ import {
 import { sanitizeGrammarOptions, type DictionaryWord, type IgnoredRule } from '@shared/grammar'
 import { isDocJson } from '@shared/prosemirror-text'
 import { parseNodeTitle } from '@shared/validation'
+import {
+  cleanFileName,
+  RESEARCH_LIMITS,
+  titleFromFileName,
+  type ResearchChange,
+  type ResearchCreateInput,
+  type ResearchDetail,
+  type ResearchFileData,
+  type ResearchImportFile,
+  type ResearchImportResult,
+  type ResearchItemSummary,
+  type ResearchLinkKind,
+  type ResearchPatch,
+  type ResearchPreview
+} from '@shared/research'
 import type {
   CategoryPatch,
   EntityDetail,
@@ -43,6 +58,17 @@ import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './mig
 import { getRow, getSummary, listNodes, localDay, writeContent } from './node-store'
 import * as plan from './plan-ops'
 import * as snapshots from './snapshots'
+import * as research from './research-store'
+import {
+  classifyFile,
+  discardAsset,
+  purgeExpiredAssets,
+  readSourceFile,
+  removeStoredFile,
+  resolveAssetPath,
+  storeFile
+} from './research-files'
+import { readDocxPreview, readTextPreview } from './research-preview'
 import * as world from './world-store'
 import { importImage, readImageDataUrl, removeImage } from './world-images'
 import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-folder'
@@ -55,6 +81,8 @@ const SETTING_GRAMMAR_OPTIONS = 'grammar.options'
 const MAX_CONTENT_BYTES = 20 * 1024 * 1024
 /** À l'ouverture, une sauvegarde est faite si la dernière date de plus d'une heure. */
 const OPEN_BACKUP_MIN_AGE_MS = 3600 * 1000
+/** Fichiers lus en mémoire à la fois lors d'un import par boîte de dialogue. */
+const IMPORT_CHUNK = 4
 
 /** Résultat d'une opération du Monde ; `dictionaryChanged` : le correcteur doit relire le dictionnaire. */
 export interface WorldOutcome<T> {
@@ -198,6 +226,11 @@ export class ProjectSession {
     const session = new ProjectSession(dir, db, now, recovery)
     setSetting(db, SETTING_CLEAN, 'false')
     if (recovery.kind !== 'restored-from-backup') session.backupIfStale()
+    try {
+      purgeExpiredAssets(dir, now(), RESEARCH_LIMITS.assetGraceDays)
+    } catch {
+      /* le nettoyage des vieux fichiers n'est jamais une raison de refuser d'ouvrir */
+    }
     return session
   }
 
@@ -935,6 +968,249 @@ export class ProjectSession {
   getEntityImageUrl(id: number): string | null {
     this.assertOpen()
     return readImageDataUrl(this.dir, world.getEntityImage(this.db, id))
+  }
+
+  // ───────────────────────── Recherche (documentation) ─────────────────────────
+
+  /** État complet de la Recherche (dossiers, documents sans leur texte, liens). */
+  private researchChange(focusId: number | null): ResearchChange {
+    this.dirtySinceBackup = true
+    return { ...research.getSnapshot(this.db), focusId }
+  }
+
+  getResearch(): ResearchChange {
+    this.assertOpen()
+    return { ...research.getSnapshot(this.db), focusId: null }
+  }
+
+  getResearchDetail(id: number): ResearchDetail {
+    this.assertOpen()
+    return research.getItemDetail(this.db, id)
+  }
+
+  createResearchFolder(name: string): ResearchChange {
+    return this.transaction(() => {
+      research.createFolder(this.db, name)
+      return this.researchChange(null)
+    })
+  }
+
+  renameResearchFolder(id: number, name: string): ResearchChange {
+    return this.transaction(() => {
+      research.renameFolder(this.db, id, name)
+      return this.researchChange(null)
+    })
+  }
+
+  deleteResearchFolder(id: number): ResearchChange {
+    return this.transaction(() => {
+      research.deleteFolder(this.db, id)
+      return this.researchChange(null)
+    })
+  }
+
+  createResearchItem(input: ResearchCreateInput): ResearchChange {
+    return this.transaction(() =>
+      this.researchChange(research.createWrittenItem(this.db, this.now(), input))
+    )
+  }
+
+  /** Seuls les champs fournis changent ; texte conservé tel que saisi. */
+  updateResearchItem(id: number, patch: ResearchPatch): ResearchItemSummary {
+    return this.transaction(() => {
+      research.updateItem(this.db, this.now(), id, patch)
+      this.dirtySinceBackup = true
+      return research.getItemSummary(this.db, id)
+    })
+  }
+
+  setResearchTags(id: number, tagIds: readonly number[]): ResearchItemSummary {
+    return this.transaction(() => {
+      research.setItemTags(this.db, id, tagIds)
+      this.dirtySinceBackup = true
+      return research.getItemSummary(this.db, id)
+    })
+  }
+
+  /**
+   * Importe des fichiers (contenu en mémoire) : chaque fichier est copié dans le projet puis
+   * enregistré dans sa propre transaction ; un fichier refusé n'empêche pas les suivants.
+   */
+  importResearchFiles(
+    files: readonly ResearchImportFile[],
+    folderId: number | null
+  ): ResearchImportResult {
+    this.assertOpen()
+    if (folderId !== null) {
+      this.transaction(() => {
+        if (!this.db.prepare('SELECT 1 AS x FROM research_folder WHERE id = ?').get(folderId)) {
+          throw new AppError('folder-not-found')
+        }
+      })
+    }
+    let imported = 0
+    let failed = 0
+    let focusId: number | null = null
+    for (const file of files) {
+      try {
+        const name = cleanFileName(file.name)
+        if (name === '') throw new AppError('invalid-input')
+        const type = classifyFile(name, file.data)
+        const stored = storeFile(this.dir, file.data, type.ext)
+        try {
+          focusId = this.transaction(() =>
+            research.createFileItem(this.db, this.now(), {
+              kind: type.kind,
+              title: titleFromFileName(name),
+              folderId,
+              file: {
+                path: stored.path,
+                name,
+                mime: type.mime,
+                size: stored.size,
+                sha256: stored.sha256
+              }
+            })
+          )
+          imported++
+        } catch (error) {
+          removeStoredFile(this.dir, stored.path) // la base n'a pas changé : pas d'orphelin
+          throw error
+        }
+      } catch (error) {
+        // Capacité atteinte ou projet fermé : inutile d'insister avec les fichiers suivants.
+        if (
+          error instanceof AppError &&
+          (error.code === 'limit-reached' || error.code === 'no-project')
+        ) {
+          throw error
+        }
+        failed++
+      }
+    }
+    return { change: this.researchChange(focusId), imported, failed }
+  }
+
+  /**
+   * Importe des fichiers choisis dans une boîte de dialogue native (chemins fournis par le
+   * processus principal). Lus par petits lots pour ne pas garder des centaines de Mo en mémoire.
+   */
+  importResearchPaths(paths: readonly string[], folderId: number | null): ResearchImportResult {
+    this.assertOpen()
+    let imported = 0
+    let failed = 0
+    let focusId: number | null = null
+    for (let i = 0; i < paths.length; i += IMPORT_CHUNK) {
+      const files: ResearchImportFile[] = []
+      for (const path of paths.slice(i, i + IMPORT_CHUNK)) {
+        try {
+          files.push({ name: cleanFileName(path), data: readSourceFile(path) })
+        } catch {
+          failed++
+        }
+      }
+      if (files.length === 0) continue
+      const result = this.importResearchFiles(files, folderId)
+      imported += result.imported
+      failed += result.failed
+      focusId = result.change.focusId ?? focusId
+    }
+    return { change: this.researchChange(focusId), imported, failed }
+  }
+
+  trashResearchItem(id: number): ResearchChange {
+    return this.transaction(() => {
+      research.trashItem(this.db, this.now(), id)
+      return this.researchChange(null)
+    })
+  }
+
+  restoreResearchItem(id: number): ResearchChange {
+    return this.transaction(() => {
+      research.restoreItem(this.db, id)
+      return this.researchChange(id)
+    })
+  }
+
+  /** Suppression définitive (corbeille uniquement) : sauvegarde d'abord ; le fichier est mis de côté. */
+  purgeResearchItem(id: number): ResearchChange {
+    this.assertOpen()
+    research.getItemSummary(this.db, id)
+    this.createBackup('auto')
+    const path = this.transaction(() => research.purgeItem(this.db, id))
+    if (path !== null) discardAsset(this.dir, path, this.now())
+    return this.researchChange(null)
+  }
+
+  emptyResearchTrash(): ResearchChange {
+    this.assertOpen()
+    const ids = research.trashedItemIds(this.db)
+    if (ids.length > 0) this.createBackup('auto')
+    const paths = this.transaction(() => ids.map((id) => research.purgeItem(this.db, id)))
+    for (const path of paths) if (path !== null) discardAsset(this.dir, path, this.now())
+    return this.researchChange(null)
+  }
+
+  addResearchLink(itemId: number, kind: ResearchLinkKind, targetId: number): ResearchChange {
+    return this.transaction(() => {
+      research.addLink(this.db, itemId, kind, targetId)
+      return this.researchChange(null)
+    })
+  }
+
+  removeResearchLink(itemId: number, kind: ResearchLinkKind, targetId: number): ResearchChange {
+    return this.transaction(() => {
+      research.removeLink(this.db, itemId, kind, targetId)
+      return this.researchChange(null)
+    })
+  }
+
+  /** Contenu du fichier d'un document (image, PDF…) ; `io-error` si le fichier a disparu. */
+  getResearchFile(id: number): ResearchFileData {
+    this.assertOpen()
+    const file = research.getItemFile(this.db, id)
+    if (!file) throw new AppError('invalid-input')
+    const full = resolveAssetPath(this.dir, file.path)
+    if (!full) throw new AppError('io-error')
+    try {
+      return { kind: file.kind, mime: file.mime, name: file.name, data: readFileSync(full) }
+    } catch {
+      throw new AppError('io-error')
+    }
+  }
+
+  /** Aperçu d'un fichier texte, Markdown ou DOCX. */
+  getResearchPreview(id: number): ResearchPreview {
+    this.assertOpen()
+    const file = research.getItemFile(this.db, id)
+    if (!file) throw new AppError('invalid-input')
+    const full = resolveAssetPath(this.dir, file.path)
+    if (!full) throw new AppError('io-error')
+    try {
+      if (file.kind === 'text') return { type: 'text', ...readTextPreview(full, file.name) }
+      if (file.kind === 'docx') return { type: 'docx', ...readDocxPreview(readFileSync(full)) }
+    } catch {
+      throw new AppError('io-error')
+    }
+    throw new AppError('invalid-input')
+  }
+
+  /** Chemin du fichier d'un document sur le disque (pour l'afficher dans le gestionnaire de fichiers). */
+  getResearchFilePath(id: number): string {
+    this.assertOpen()
+    const file = research.getItemFile(this.db, id)
+    const full = file ? resolveAssetPath(this.dir, file.path) : null
+    if (!full) throw new AppError('io-error')
+    return full
+  }
+
+  /** Adresse enregistrée d'un document (pour l'ouvrir dans le navigateur du système). */
+  getResearchUrl(id: number): string {
+    this.assertOpen()
+    const row = this.db.prepare('SELECT url FROM research_item WHERE id = ?').get(id) as
+      { url: string } | undefined
+    if (!row) throw new AppError('research-not-found')
+    return row.url
   }
 
   // ───────────────────────── Sauvegardes ─────────────────────────

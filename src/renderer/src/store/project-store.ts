@@ -23,6 +23,8 @@ import { flushAll } from '@renderer/lib/flush-registry'
 import { neighborAfterRemoval, nextDefaultTitle, resolveCreateTarget } from '@renderer/lib/outline'
 import { useCartableStore } from './cartable-store'
 import { useGrammarStore } from './grammar-store'
+import { useReferenceStore } from './reference-store'
+import { useResearchStore } from './research-store'
 import { useWorldStore } from './world-store'
 import { useUiStore } from './ui-store'
 
@@ -161,6 +163,10 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     // Fiches du Monde (mentions @, panneau des scènes) : chargées en arrière-plan.
     useWorldStore.getState().reset()
     void useWorldStore.getState().load()
+    // Documents de recherche (liste légère, panneau de référence) : chargés en arrière-plan.
+    useResearchStore.getState().reset()
+    useReferenceStore.getState().reset()
+    void useResearchStore.getState().load()
   }
 
   /**
@@ -208,6 +214,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     try {
       const change = unwrap(await call())
       set({ tags: change.tags, nodes: change.nodes })
+      // Une étiquette supprimée disparaît aussi des documents de recherche.
+      if (useResearchStore.getState().loaded) void useResearchStore.getState().load()
     } catch (error) {
       set({ errorCode: codeOf(error) })
     }
@@ -264,6 +272,8 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       useCartableStore.getState().resetForProject()
       useGrammarStore.getState().reset()
       useWorldStore.getState().reset()
+      useResearchStore.getState().reset()
+      useReferenceStore.getState().reset()
       useUiStore.getState().closeProject()
       await get().loadRecent()
     },

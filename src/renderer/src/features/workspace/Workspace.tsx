@@ -12,6 +12,12 @@ import { useUiStore } from '@renderer/store/ui-store'
 import { EntityInspector } from '@renderer/features/world/EntityInspector'
 import { WorldNav } from '@renderer/features/world/WorldNav'
 import { WorldStage } from '@renderer/features/world/WorldStage'
+import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
+import { ResearchInspector } from '@renderer/features/research/ResearchInspector'
+import { ResearchNav } from '@renderer/features/research/ResearchNav'
+import { ResearchStage } from '@renderer/features/research/ResearchStage'
+import { useCartableStore } from '@renderer/store/cartable-store'
+import { useResearchStore } from '@renderer/store/research-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
@@ -56,12 +62,20 @@ export function Workspace(): React.JSX.Element {
 
   const isCartable = section === 'cartable' && hasProject
   const isWorld = section === 'monde' && hasProject
+  const isResearch = section === 'recherche' && hasProject
+  const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
+  const loadResearch = useResearchStore((s) => s.load)
 
   // Les décomptes de scènes dépendent du texte écrit entre-temps : relus en entrant dans le Monde.
   useEffect(() => {
     if (isWorld) void loadWorld()
   }, [isWorld, loadWorld])
+
+  // Les liens d'un document peuvent avoir disparu avec une scène supprimée : relus en entrant dans la Recherche.
+  useEffect(() => {
+    if (isResearch) void loadResearch()
+  }, [isResearch, loadResearch])
 
   return (
     <div className="workspace" data-testid="workspace">
@@ -73,6 +87,8 @@ export function Workspace(): React.JSX.Element {
           <OutlinePanel />
         ) : isWorld ? (
           <WorldNav />
+        ) : isResearch ? (
+          <ResearchNav />
         ) : (
           <p className="panel-empty">{t('panels.navEmpty')}</p>
         )}
@@ -85,6 +101,7 @@ export function Workspace(): React.JSX.Element {
           </h1>
           {isCartable && <ViewSwitcher />}
           <div className="stage__tools">
+            {isCartable && cartableView === 'write' && <ReferenceToggle />}
             <button
               type="button"
               className="btn btn--ghost"
@@ -113,6 +130,8 @@ export function Workspace(): React.JSX.Element {
           <CartableStage />
         ) : isWorld ? (
           <WorldStage />
+        ) : isResearch ? (
+          <ResearchStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
@@ -129,6 +148,8 @@ export function Workspace(): React.JSX.Element {
             <NodeInspector />
           ) : isWorld ? (
             <EntityInspector />
+          ) : isResearch ? (
+            <ResearchInspector />
           ) : (
             <p className="panel-empty">{t('panels.inspectorEmpty')}</p>
           )}
