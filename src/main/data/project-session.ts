@@ -26,6 +26,15 @@ import {
 import { sanitizeGrammarOptions, type DictionaryWord, type IgnoredRule } from '@shared/grammar'
 import { isDocJson } from '@shared/prosemirror-text'
 import { parseNodeTitle } from '@shared/validation'
+import type {
+  CategoryPatch,
+  EntityDetail,
+  EntityPatch,
+  EntitySummary,
+  Occurrence,
+  SceneEntity,
+  WorldChange
+} from '@shared/world'
 import { createBackup, healthyBackupsNewestFirst, listBackups } from './backups'
 import { isIntegrityOk, openDatabase } from './database'
 import * as grammarStore from './grammar-store'
@@ -34,6 +43,8 @@ import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './mig
 import { getRow, getSummary, listNodes, localDay, writeContent } from './node-store'
 import * as plan from './plan-ops'
 import * as snapshots from './snapshots'
+import * as world from './world-store'
+import { importImage, readImageDataUrl, removeImage } from './world-images'
 import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-folder'
 
 const SETTING_CLEAN = 'session.clean'
@@ -44,6 +55,12 @@ const SETTING_GRAMMAR_OPTIONS = 'grammar.options'
 const MAX_CONTENT_BYTES = 20 * 1024 * 1024
 /** À l'ouverture, une sauvegarde est faite si la dernière date de plus d'une heure. */
 const OPEN_BACKUP_MIN_AGE_MS = 3600 * 1000
+
+/** Résultat d'une opération du Monde ; `dictionaryChanged` : le correcteur doit relire le dictionnaire. */
+export interface WorldOutcome<T> {
+  value: T
+  dictionaryChanged: boolean
+}
 
 export interface SessionOptions {
   /** Horloge injectable (tests). */
@@ -416,7 +433,11 @@ export class ProjectSession {
   }
 
   duplicateNode(id: number, title: string): PlanChange {
-    return this.transaction(() => this.change(plan.duplicateNode(this.db, this.now(), id, title)))
+    return this.transaction(() => {
+      const copyId = plan.duplicateNode(this.db, this.now(), id, title)
+      world.refreshSubtreeMentions(this.db, copyId)
+      return this.change(copyId)
+    })
   }
 
   trashNode(id: number): PlanChange {
@@ -719,6 +740,201 @@ export class ProjectSession {
       this.dirtySinceBackup = true
       return grammarStore.listIgnoredRules(this.db)
     })
+  }
+
+  // ───────────────────────── Monde ─────────────────────────
+
+  /** État complet du Monde (catégories, fiches sans leur contenu, relations). */
+  private worldChange(focusId: number | null): WorldChange {
+    this.dirtySinceBackup = true
+    return { ...world.getSnapshot(this.db), focusId }
+  }
+
+  /** Une opération qui peut changer les noms : le dictionnaire du projet est réaligné. */
+  private worldOperation<T>(fn: () => T): WorldOutcome<T> {
+    return this.transaction(() => {
+      const value = fn()
+      const dictionaryChanged = world.syncWorldDictionary(this.db, this.now())
+      return { value, dictionaryChanged }
+    })
+  }
+
+  getWorld(): WorldChange {
+    this.assertOpen()
+    return { ...world.getSnapshot(this.db), focusId: null }
+  }
+
+  getEntity(id: number): EntityDetail {
+    this.assertOpen()
+    return world.getEntityDetail(this.db, id)
+  }
+
+  createWorldCategory(name: string, singular: string, color: string): WorldChange {
+    return this.transaction(() =>
+      this.worldChange(world.createCategory(this.db, name, singular, color))
+    )
+  }
+
+  updateWorldCategory(id: number, patch: CategoryPatch): WorldChange {
+    this.assertOpen()
+    // Retirer une question qui a des réponses les emporte : sauvegarde d'abord.
+    if (patch.questions) {
+      const removed = world.removedQuestionIds(this.db, id, patch.questions)
+      if (world.countAnswers(this.db, id, removed) > 0) this.createBackup('auto')
+    }
+    return this.transaction(() => {
+      world.updateCategory(this.db, id, patch)
+      return this.worldChange(null)
+    })
+  }
+
+  deleteWorldCategory(id: number): WorldChange {
+    return this.transaction(() => {
+      world.deleteCategory(this.db, id)
+      return this.worldChange(null)
+    })
+  }
+
+  createEntity(input: {
+    categoryId: number
+    name: string
+    parentId: number | null
+  }): WorldOutcome<WorldChange> {
+    return this.worldOperation(() =>
+      this.worldChange(world.createEntity(this.db, this.now(), input))
+    )
+  }
+
+  updateEntity(id: number, patch: EntityPatch): WorldOutcome<EntitySummary> {
+    this.assertOpen()
+    return this.transaction(() => {
+      const update = world.updateEntity(this.db, this.now(), id, patch)
+      this.dirtySinceBackup = true
+      const dictionaryChanged = update.identityChanged
+        ? world.syncWorldDictionary(this.db, this.now())
+        : false
+      // Le décompte de scènes a pu changer (nouveau nom) : on relit le résumé.
+      return {
+        value: update.identityChanged ? world.getEntitySummary(this.db, id) : update.summary,
+        dictionaryChanged
+      }
+    })
+  }
+
+  trashEntity(id: number): WorldOutcome<WorldChange> {
+    return this.worldOperation(() => {
+      world.trashEntity(this.db, this.now(), id)
+      return this.worldChange(null)
+    })
+  }
+
+  restoreEntity(id: number): WorldOutcome<WorldChange> {
+    return this.worldOperation(() => {
+      world.restoreEntity(this.db, id)
+      return this.worldChange(id)
+    })
+  }
+
+  /** Suppression définitive d'une fiche de la corbeille : sauvegarde d'abord. */
+  purgeEntity(id: number): WorldOutcome<WorldChange> {
+    this.assertOpen()
+    world.getEntitySummary(this.db, id)
+    this.createBackup('auto')
+    const outcome = this.worldOperation(() => {
+      const image = world.purgeEntity(this.db, id)
+      return { change: this.worldChange(null), image }
+    })
+    removeImage(this.dir, outcome.value.image)
+    return { value: outcome.value.change, dictionaryChanged: outcome.dictionaryChanged }
+  }
+
+  emptyEntityTrash(): WorldOutcome<WorldChange> {
+    this.assertOpen()
+    const ids = world.trashedEntityIds(this.db)
+    if (ids.length > 0) this.createBackup('auto')
+    const outcome = this.worldOperation(() => {
+      const images = ids.map((id) => world.purgeEntity(this.db, id))
+      return { change: this.worldChange(null), images }
+    })
+    for (const image of outcome.value.images) removeImage(this.dir, image)
+    return { value: outcome.value.change, dictionaryChanged: outcome.dictionaryChanged }
+  }
+
+  addEntityRelation(fromId: number, toId: number, label: string): WorldChange {
+    return this.transaction(() => {
+      world.addRelation(this.db, fromId, toId, label)
+      return this.worldChange(null)
+    })
+  }
+
+  updateEntityRelation(id: number, label: string): WorldChange {
+    return this.transaction(() => {
+      world.updateRelation(this.db, id, label)
+      return this.worldChange(null)
+    })
+  }
+
+  removeEntityRelation(id: number): WorldChange {
+    return this.transaction(() => {
+      world.removeRelation(this.db, id)
+      return this.worldChange(null)
+    })
+  }
+
+  getEntityOccurrences(entityId: number): Occurrence[] {
+    this.assertOpen()
+    return world.listOccurrences(this.db, entityId)
+  }
+
+  getSceneEntities(nodeId: number): SceneEntity[] {
+    this.assertOpen()
+    return world.listSceneEntities(this.db, nodeId)
+  }
+
+  setScenePresence(nodeId: number, entityId: number, present: boolean): SceneEntity[] {
+    return this.transaction(() => {
+      world.setScenePresence(this.db, nodeId, entityId, present)
+      this.dirtySinceBackup = true
+      return world.listSceneEntities(this.db, nodeId)
+    })
+  }
+
+  /** Copie l'image choisie dans le projet ; l'ancienne image est effacée une fois la nouvelle en place. */
+  setEntityImage(id: number, sourcePath: string): EntitySummary {
+    this.assertOpen()
+    world.getEntitySummary(this.db, id)
+    const file = importImage(this.dir, id, sourcePath, this.now().getTime())
+    try {
+      const previous = this.transaction(() => {
+        const old = world.getEntityImage(this.db, id)
+        world.setEntityImage(this.db, id, file, this.now())
+        this.dirtySinceBackup = true
+        return old
+      })
+      if (previous !== file) removeImage(this.dir, previous)
+    } catch (error) {
+      removeImage(this.dir, file) // la base n'a pas changé : pas de fichier orphelin
+      throw error
+    }
+    return world.getEntitySummary(this.db, id)
+  }
+
+  clearEntityImage(id: number): EntitySummary {
+    this.assertOpen()
+    const previous = this.transaction(() => {
+      const old = world.getEntityImage(this.db, id)
+      world.setEntityImage(this.db, id, null, this.now())
+      this.dirtySinceBackup = true
+      return old
+    })
+    removeImage(this.dir, previous)
+    return world.getEntitySummary(this.db, id)
+  }
+
+  /** Image de la fiche en URL `data:` (null sans image ou fichier absent). */
+  getEntityImageUrl(id: number): string | null {
+    this.assertOpen()
+    return readImageDataUrl(this.dir, world.getEntityImage(this.db, id))
   }
 
   // ───────────────────────── Sauvegardes ─────────────────────────

@@ -31,7 +31,11 @@ async function withProject(title: string, body: (ctx: Context) => Promise<void>)
   }
 }
 
-/** Plan de départ : Chapitre 1 { Scène 1, Scène 2 }, Chapitre 2 { Scène 3 }. */
+/**
+ * Plan de départ : Chapitre 1 { Scène 1, Scène 2 }, Chapitre 2 { Scène 3 }. Les scènes sont
+ * numérotées dans leur chapitre (le second chapitre recommence à « Scène 1 ») : la dernière est
+ * renommée « Scène 3 » pour que les tests puissent désigner chaque scène sans ambiguïté.
+ */
 async function buildPlan(page: Page): Promise<void> {
   await page.getByTestId('add-chapter').click()
   await page.getByTestId('add-scene').click()
@@ -41,6 +45,15 @@ async function buildPlan(page: Page): Promise<void> {
   await page.getByTestId('add-chapter').click()
   await page.getByTestId('add-scene').click()
   await write(page, 'Troisième texte.')
+  expect(await treeOutline(page)).toEqual([
+    'Chapitre 1',
+    '-Scène 1',
+    '-Scène 2',
+    'Chapitre 2',
+    '-Scène 1'
+  ])
+  await page.getByTestId('scene-title').fill('Scène 3')
+  await page.getByTestId('scene-title').blur()
   await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved')
 }
 

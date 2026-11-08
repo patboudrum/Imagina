@@ -65,13 +65,20 @@ export function ContextMenu({ x, y, label, header, items, onClose }: Props): Rea
     const outside = (e: MouseEvent): void => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
+    const menu = ref.current
     document.addEventListener('mousedown', outside)
     window.addEventListener('blur', onClose)
     const restore = previousFocus.current
     return () => {
       document.removeEventListener('mousedown', outside)
       window.removeEventListener('blur', onClose)
-      if (restore instanceof HTMLElement && document.contains(restore)) restore.focus()
+      // Le focus revient où il était, SAUF si l'action choisie l'a donné ailleurs (renommer
+      // ouvre un champ de saisie : lui reprendre le focus le refermerait aussitôt).
+      const active = document.activeElement
+      const focusMoved = active !== null && active !== document.body && !menu?.contains(active)
+      if (!focusMoved && restore instanceof HTMLElement && document.contains(restore)) {
+        restore.focus()
+      }
     }
   }, [onClose])
 

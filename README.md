@@ -40,7 +40,7 @@ npm run check        # typecheck + lint + tests unitaires
 
 ## Projets
 
-Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vérité), `assets/` (fichiers importés), `backups/` (sauvegardes rotatives). Pour sauvegarder un projet, copiez simplement le dossier **application fermée** (ou utilisez les copies de `backups/`).
+Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vérité), `assets/` (fichiers importés), `backups/` (sauvegardes rotatives). Pour sauvegarder un projet, copiez simplement le dossier **application fermée** (ou utilisez les copies de `backups/`, qui contiennent la base mais **pas encore les fichiers de `assets/`**, comme les images des fiches du Monde).
 
 ## Correction française
 

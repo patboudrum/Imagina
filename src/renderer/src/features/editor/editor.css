@@ -388,3 +388,75 @@
   text-decoration-color: var(--color-style);
   text-decoration-thickness: 2px;
 }
+
+/* ── Liens vers les fiches du Monde ── */
+.ProseMirror .mention {
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  box-shadow: 0 0 0 1px var(--color-accent-soft);
+  cursor: text;
+}
+
+.ProseMirror .mention:hover {
+  background: var(--color-active);
+}
+
+/* Lien vers une fiche supprimée ou à la corbeille : le texte reste, le lien est signalé. */
+.ProseMirror .mention--missing {
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline wavy var(--color-text-faint);
+  text-underline-offset: 3px;
+}
+
+.mention-menu {
+  position: fixed;
+  z-index: 60;
+  width: 18rem;
+  max-width: calc(100vw - 16px);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lg);
+}
+
+.mention-menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.mention-menu__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+}
+
+.mention-menu__item--active {
+  background: var(--color-active);
+}
+
+.mention-menu__hint,
+.mention-menu__kind {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.mention-menu__kind {
+  margin-left: auto;
+}
+
+.mention-menu__help {
+  margin: var(--space-1) var(--space-2) 0;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}

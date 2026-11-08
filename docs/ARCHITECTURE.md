@@ -16,6 +16,7 @@ src/
   main/
     index.ts           Fenêtre, instance unique, fermeture sûre (flush de l'interface → fermeture du projet)
     ipc.ts             Handlers IPC (validation, dialogues natifs, erreurs → Result)
+    world-ipc.ts       Handlers IPC du Monde (relit le dictionnaire du correcteur quand les noms changent)
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
@@ -30,6 +31,8 @@ src/
       recents.ts         Projets récents (JSON validé à la lecture)
       atomic-file.ts     Écriture atomique (tmp + fsync + rename)
       grammar-store.ts   Dictionnaire personnel et règles ignorées d'un projet (SQL)
+      world-store.ts     Monde : catégories, fiches, relations, table `mention` (liens fiches ↔ scènes), alignement du dictionnaire
+      world-images.ts    Image d'une fiche : reconnaissance par signature, copie atomique dans `assets/world/`, lecture en URL `data:`
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
       engine.ts          Charge Grammalecte dans un contexte `vm` (même ordre que le worker officiel) ; check, suggest, dictionnaire, règles, catégories
@@ -40,16 +43,16 @@ src/
       grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
       vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts
+  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts
   renderer/
     index.html
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde)
       lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
-      features/       home/, workspace/, editor/, cartable/, commands/, project/ (une feature = un dossier)
+      features/       home/, workspace/, editor/, cartable/, world/, commands/, project/ (une feature = un dossier)
 vendor/
   grammalecte/  Code tiers non modifié (GPL-3.0), SOURCE.md : origine, empreinte, fichiers
 tests/
@@ -72,46 +75,52 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 
 ## Modules actuels
 
-| Module                         | Responsabilité                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------- |
-| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                 |
-| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes |
-| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                  |
-| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                            |
-| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)         |
-| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)              |
-| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                   |
-| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                    |
-| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                 |
-| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                         |
-| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                           |
-| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération       |
-| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs  |
-| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés        |
-| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet     |
-| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire      |
-| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                   |
+| Module                         | Responsabilité                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                   |
+| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes   |
+| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                    |
+| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                              |
+| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)           |
+| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                |
+| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                     |
+| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                      |
+| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                   |
+| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                           |
+| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                             |
+| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération         |
+| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs    |
+| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés          |
+| `features/world`               | Liste, fiche, relations, questionnaire, catégories, inspecteur « Apparitions », présence |
+| `features/editor/mention-*`    | Marque « lien vers une fiche », menu `@`, Ctrl+clic, liens orphelins signalés            |
+| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet       |
+| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire        |
+| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                     |
 
-## Modèle de données (schéma v4)
+## Modèle de données (schéma v5)
 
-| Table                   | Contenu                                                                                                                                                                                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project`               | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                                                                                     |
-| `status`                | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables (créer, renommer, recolorer, ordonner, supprimer)                                                                                                                                                        |
-| `node`                  | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `word_goal` (v2), `pov`, `location`, `story_date` (v3), `trashed_at` |
-| `writing_log`           | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                                                                                |
-| `setting`               | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                             |
-| `tag` / `node_tag` (v3) | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                  |
-| `snapshot` (v3)         | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                        |
-| `dictionary_word` (v4)  | Dictionnaire personnel du projet : `word` (unique, la casse compte), `source` (`user`/`world`), date                                                                                                                                                                                    |
-| `ignored_rule` (v4)     | Règles de grammaire ignorées pour le projet (`rule_id`)                                                                                                                                                                                                                                 |
-| `node_fts` (FTS5)       | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                     |
+| Table                   | Contenu                                                                                                                                                                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `project`               | Une seule ligne (`id = 1`) : titre, auteur, genre, type (`novel`/`short_story`), synopsis, objectif de mots, langue                                                                                                                                                                               |
+| `status`                | Statuts d'avancement (nom, couleur, position) ; 6 par défaut, personnalisables (créer, renommer, recolorer, ordonner, supprimer)                                                                                                                                                                  |
+| `node`                  | Plan : `kind` (`part`/`chapter`/`scene`), `parent_id`, `position` (rang parmi les frères), titre, synopsis, notes, `status_id`, `content_json` (document ProseMirror), `content_text`, `word_count`, `char_count`, `word_goal` (v2), `pov`, `location`, `story_date` (v3), `trashed_at`           |
+| `writing_log`           | Un enregistrement par **jour local** : mots/caractères ajoutés et supprimés (delta réel)                                                                                                                                                                                                          |
+| `setting`               | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                                       |
+| `tag` / `node_tag` (v3) | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                            |
+| `snapshot` (v3)         | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                                  |
+| `dictionary_word` (v4)  | Dictionnaire personnel du projet : `word` (unique, la casse compte), `source` (`user`/`world`), date                                                                                                                                                                                              |
+| `ignored_rule` (v4)     | Règles de grammaire ignorées pour le projet (`rule_id`)                                                                                                                                                                                                                                           |
+| `entity_category` (v5)  | Catégories de fiches : `kind` (`character`/`place`/`object`/`custom`, choisit le modèle de fiche), nom pluriel/singulier, couleur, ordre, `questions` (JSON : questionnaire modifiable) ; 3 catégories créées par la migration                                                                    |
+| `entity` (v5)           | Fiche : catégorie, `parent_id` (lieu englobant, même catégorie), nom, `aliases` (JSON), `summary` (rôle/type/importance), `fields`/`answers` (JSON clé → texte), `custom`, `timeline` (JSON), notes, `image` (fichier de `assets/world/`), `detect` (chercher le nom dans le texte), `trashed_at` |
+| `entity_relation` (v5)  | Relation orientée entre deux fiches (libellé libre ; unique par triplet) ; supprimée avec ses fiches                                                                                                                                                                                              |
+| `mention` (v5)          | **Dérivée** : (scène, fiche) → `linked` (liens @), `found` (occurrences du nom), `manual` (présence indiquée). Seul `manual` est une saisie ; le reste se recalcule                                                                                                                               |
+| `node_fts` (FTS5)       | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                               |
 
 Hiérarchie : Projet → Partie (racine) → Chapitre (racine ou partie) → Scène (racine ou chapitre) ; contrôlée par `canBeChildOf`. Mots : séparation par espaces (insécables inclus), un « mot » contient une lettre ou un chiffre (tiret de dialogue seul exclu).
 
 Réglages de correction dans `setting` : `grammar.enabled` (absent = actif), `grammar.options` (JSON : seulement les écarts aux valeurs par défaut des catégories).
 
-Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `entity_category`/`entity`/`entity_relation`/`mention` (6) ; `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
+Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
 
 ## Éditeur (phase 3)
 
@@ -143,6 +152,18 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Positions** : Grammalecte travaille en NFC sans trait d'union conditionnel ; `text-prep.ts` normalise unité par unité (caractère de base + signes combinants) et recale chaque position sur le texte d'origine.
 - **Données** : dictionnaire, règles ignorées et catégories sont dans la base du projet ; ils sont rechargés dans le moteur à chaque ouverture (`ProjectManager.onSessionChange` → `GrammarService.onSessionChange`). Le dictionnaire du moteur est reconstruit (graphe DAWG de Grammalecte) à chaque modification, en quelques millisecondes.
 - **Sécurité** : entrées validées (`shared/grammar-validation.ts` : nombre et taille des paragraphes, mots, règles) ; texte jamais exécuté ; sorties du moteur converties en objets simples avant d'être envoyées.
+
+## Monde (phase 6)
+
+- **Lien `@` = marque ProseMirror** (`mention`, attribut `entityId`) sur du texte ordinaire, jamais un nœud : les positions du correcteur (1 caractère = 1 position), les compteurs, `content_text`, la recherche et l'export ne changent pas. La marque est **toujours** dans le schéma (`createEditorExtensions`), même sans options : un document qui contient un lien ne doit jamais être lu en mode dégradé. `inclusive: false` : taper après un lien ne l'allonge pas.
+- **Menu `@`** (`mention-extension.ts`) : plugin ProseMirror qui calcule la saisie `@…` avant le curseur à chaque transaction (déclencheur : début de bloc, espace ou ponctuation ouvrante, saisie ne commençant pas par une espace) ; l'état (candidats, index) vit dans le plugin, l'interface (`MentionMenu`) le reçoit par `onSuggest`. Les candidats viennent de `matchMentionCandidates` (pure, `shared/world.ts`) sur la liste de fiches du store : aucune requête pendant la frappe. Le focus ne quitte jamais l'éditeur (choix à la souris sur `mousedown`).
+- **Table `mention` dérivée** : recalculée **dans la transaction d'écriture** du texte (`writeContent` → `refreshNodeMentions` : liens @ lus dans le JSON, occurrences cherchées dans `content_text`) — donc aussi pour fusion, scission, restauration d'instantané ; `duplicateNode` recalcule le sous-arbre copié. Un changement de nom, de surnoms ou de détection, une création ou une restauration recalculent la fiche sur toutes les scènes (`rebuildEntityMentions`). Le calcul est **non fatal** pour l'écriture du texte (erreur journalisée) : la donnée dérivée se rétablit à l'enregistrement suivant. Mesuré : ≈ 12 ms par enregistrement pour 300 fiches et 5 000 mots.
+- **Détection des occurrences** (`buildDetector`) : une expression par fiche, termes triés du plus long au plus court, bornes `(?<![\p{L}\p{N}_])…(?![\p{L}\p{N}_])`, espaces du terme = toute espace (insécable comprise), apostrophe droite = courbe, **casse respectée**, textes normalisés en NFC. Pas de motif imbriqué (pas de retour arrière explosif).
+- **Dictionnaire** : `syncWorldDictionary` (dans la même transaction que toute opération qui peut changer un nom) aligne les lignes `source = 'world'` sur les noms/surnoms des fiches actives (ajouts, retraits) ; `INSERT OR IGNORE` laisse à l'auteur ses propres mots ; arrêt silencieux à la limite de 20 000 mots. La session renvoie `dictionaryChanged` ; `world-ipc.ts` fait relire le dictionnaire au moteur seulement dans ce cas ; l'interface relit l'état de la correction (`grammar-store.load`).
+- **Données de fiche** : champs structurés en JSON (clé → texte) ; les clés valides viennent du modèle de la catégorie (`FIELD_TEMPLATES`, en code, étiquettes par i18n), les réponses du questionnaire (ids `qN`) de la catégorie en base. `updateEntity` **fusionne** `fields` et `answers` clé par clé (deux champs enregistrés presque ensemble ne s'écrasent pas) ; `custom` et `timeline` remplacent la liste entière. Chargement : **liste légère** (`EntitySummary`, sans contenu) renvoyée en bloc à chaque opération de structure (`WorldChange`, comme `PlanChange`), **détail à la demande** (`EntityDetail`).
+- **Images** : une par fiche, copie dans `assets/world/<id>-<horodatage>.<ext>` (écriture temporaire puis renommage), type reconnu à la signature (PNG, JPEG, GIF, WebP), taille ≤ 8 Mo, nom de fichier relu validé par expression (pas de chemin arbitraire) ; l'ancien fichier n'est effacé qu'une fois la base à jour ; lecture en URL `data:` (la CSP n'autorise pas `file:`).
+- **Fiche à la corbeille** : `trashed_at` ; exclue des suggestions `@`, du dictionnaire, de la détection et des décomptes ; restaurée à son lieu englobant s'il est actif, sinon à la racine. Suppression définitive : sauvegarde `auto` d'abord (hors transaction), uniquement depuis la corbeille. Retirer une question du questionnaire qui a des réponses déclenche aussi une sauvegarde.
+- **Présence indiquée à la main** : seule saisie de la table `mention` (`manual = 1`), conservée aux recalculs, retirable ; la ligne disparaît quand plus rien ne la justifie.
 
 ## Données et fiabilité
 

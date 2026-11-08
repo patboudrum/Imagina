@@ -20,9 +20,10 @@ import i18n from '@renderer/i18n'
 import { api, unwrap } from '@renderer/lib/api'
 import type { SaveStatus } from '@renderer/lib/autosave'
 import { flushAll } from '@renderer/lib/flush-registry'
-import { neighborAfterRemoval, resolveCreateTarget } from '@renderer/lib/outline'
+import { neighborAfterRemoval, nextDefaultTitle, resolveCreateTarget } from '@renderer/lib/outline'
 import { useCartableStore } from './cartable-store'
 import { useGrammarStore } from './grammar-store'
+import { useWorldStore } from './world-store'
 import { useUiStore } from './ui-store'
 
 export interface ProjectState {
@@ -157,6 +158,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     // Dictionnaire, règles et réglages de correction du projet (asynchrone : n'attend rien).
     useGrammarStore.getState().reset()
     void useGrammarStore.getState().load()
+    // Fiches du Monde (mentions @, panneau des scènes) : chargées en arrière-plan.
+    useWorldStore.getState().reset()
+    void useWorldStore.getState().load()
   }
 
   /**
@@ -259,6 +263,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       set({ ...EMPTY })
       useCartableStore.getState().resetForProject()
       useGrammarStore.getState().reset()
+      useWorldStore.getState().reset()
       useUiStore.getState().closeProject()
       await get().loadRecent()
     },
@@ -284,8 +289,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     createNode: async (kind) => {
       const { nodes, selectedNodeId } = get()
       const target = resolveCreateTarget(nodes, selectedNodeId, kind)
-      const count = nodes.filter((n) => n.kind === kind && !n.trashed).length + 1
-      const title = i18n.t(`outline.default.${kind}`, { n: count })
+      const title = nextDefaultTitle(nodes, kind, target.parentId, (n) =>
+        i18n.t(`outline.default.${kind}`, { n })
+      )
       if (target.parentId !== null) useCartableStore.getState().expand(target.parentId)
       await runPlan(() => api().nodes.create({ kind, title, ...target }))
     },

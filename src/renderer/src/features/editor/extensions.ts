@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit'
 import type { Schema } from '@tiptap/pm/model'
 import { FrenchTypography } from './french-typography-extension'
 import { GrammarCheck, type GrammarOptions } from './grammar-extension'
+import { Mention, type MentionOptions } from './mention-extension'
 import { SceneBreak } from './scene-break'
 
 export interface EditorExtensionsOptions {
@@ -11,11 +12,13 @@ export interface EditorExtensionsOptions {
   isFrenchTypographyEnabled?: () => boolean
   /** Correction française : absente, aucun soulignement (tests, calcul du schéma). */
   grammar?: Partial<GrammarOptions>
+  /** Liens vers les fiches du Monde. La marque est TOUJOURS dans le schéma (un texte qui en contient ne doit jamais être mal lu) ; sans options, elle est inerte. */
+  mention?: Partial<MentionOptions>
 }
 
 /**
  * Schéma de l'éditeur : gras, italique, souligné, titres (3 niveaux), citations, listes,
- * saut de ligne, séparateur de scène. Historique d'annulation illimité.
+ * saut de ligne, séparateur de scène, lien vers une fiche du Monde (marque). Historique d'annulation illimité.
  * Les notes de bas de page et commentaires viendront avec leurs phases.
  */
 export function createEditorExtensions(options: EditorExtensionsOptions = {}): Extensions {
@@ -30,6 +33,7 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
       undoRedo: { depth: Number.MAX_SAFE_INTEGER, newGroupDelay: 500 }
     }),
     SceneBreak,
+    Mention.configure(options.mention ?? {}),
     FrenchTypography.configure({
       isEnabled: options.isFrenchTypographyEnabled ?? ((): boolean => true)
     }),

@@ -140,3 +140,30 @@ export function resolveCreateTarget(
     }
   }
 }
+
+/**
+ * Titre par défaut d'un nouvel élément (« Scène 2 »…). Les scènes sont numérotées **dans leur
+ * conteneur** (chaque chapitre recommence à « Scène 1 ») ; parties et chapitres le sont dans
+ * tout le manuscrit. Le numéro suit le plus grand numéro déjà porté par un titre par défaut de
+ * la série : un « Prologue » ou un « Épilogue » (titre renommé) ne décale donc pas la
+ * numérotation — après un prologue, le premier chapitre ajouté est « Chapitre 1 ».
+ */
+export function nextDefaultTitle(
+  nodes: readonly NodeSummary[],
+  kind: NodeKind,
+  parentId: number | null,
+  makeTitle: (n: number) => string
+): string {
+  const probe = 987654321
+  const [prefix = '', suffix = ''] = makeTitle(probe).split(String(probe))
+  let highest = 0
+  for (const node of nodes) {
+    if (node.kind !== kind || node.trashed) continue
+    if (kind === 'scene' && node.parentId !== parentId) continue
+    const { title } = node
+    if (!title.startsWith(prefix) || !title.endsWith(suffix)) continue
+    const digits = title.slice(prefix.length, title.length - suffix.length)
+    if (/^\d{1,9}$/.test(digits)) highest = Math.max(highest, Number(digits))
+  }
+  return makeTitle(highest + 1)
+}

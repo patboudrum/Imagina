@@ -3,6 +3,7 @@ import { AppError } from '@shared/errors'
 import type { TreeNode } from '@shared/outline-ops'
 import type { NodeKind, NodeSummary } from '@shared/project'
 import { countChars, countWords, docToPlainText } from '@shared/prosemirror-text'
+import { refreshNodeMentions } from './world-store'
 
 /** Accès bas niveau aux nœuds du plan (lecture, ordre, contenu). Sans état, sans Electron. */
 
@@ -173,6 +174,13 @@ export function writeContent(
     `UPDATE node SET content_json = ?, content_text = ?, word_count = ?, char_count = ?,
        updated_at = ? WHERE id = ?`
   ).run(contentJson, text, words, chars, now.toISOString(), id)
+  // Les liens avec les fiches du Monde suivent le texte, dans la même transaction. Ce sont des
+  // données dérivées : leur calcul ne doit JAMAIS faire échouer l'enregistrement du texte.
+  try {
+    refreshNodeMentions(db, id, contentJson, text)
+  } catch (error) {
+    console.error('[imagina] liens du Monde non mis à jour', error)
+  }
 
   if (log) {
     const dw = words - old.word_count

@@ -114,3 +114,54 @@ export function readingMinutes(words: number): number {
   if (words <= 0) return 0
   return Math.max(1, Math.round(words / READING_WORDS_PER_MINUTE))
 }
+
+/** Nom de la marque ProseMirror qui lie un passage de texte à une fiche du Monde. */
+export const MENTION_MARK = 'mention'
+
+interface MarkedNode {
+  type?: unknown
+  text?: unknown
+  content?: unknown
+  marks?: unknown
+}
+
+function mentionIdOf(node: MarkedNode): number | null {
+  if (typeof node.text !== 'string' || !Array.isArray(node.marks)) return null
+  for (const mark of node.marks as unknown[]) {
+    if (typeof mark !== 'object' || mark === null) continue
+    const m = mark as { type?: unknown; attrs?: { entityId?: unknown } }
+    if (m.type !== MENTION_MARK) continue
+    const id = m.attrs?.entityId
+    if (typeof id === 'number' && Number.isInteger(id) && id > 0) return id
+  }
+  return null
+}
+
+function walkMentions(node: unknown, counts: Map<number, number>): void {
+  if (typeof node !== 'object' || node === null) return
+  const children = (node as MarkedNode).content
+  if (!Array.isArray(children)) return
+  let previous: number | null = null
+  for (const child of children as unknown[]) {
+    if (typeof child !== 'object' || child === null) {
+      previous = null
+      continue
+    }
+    const id = mentionIdOf(child as MarkedNode)
+    // Un lien coupé par une mise en forme (gras au milieu du nom) reste un seul lien.
+    if (id !== null && id !== previous) counts.set(id, (counts.get(id) ?? 0) + 1)
+    previous = id
+    walkMentions(child, counts)
+  }
+}
+
+/** Liens vers des fiches dans un document : identifiant de fiche → nombre de liens. */
+export function countMentionLinks(docJson: string): Map<number, number> {
+  const counts = new Map<number, number>()
+  try {
+    walkMentions(JSON.parse(docJson), counts)
+  } catch {
+    /* document illisible : aucun lien */
+  }
+  return counts
+}

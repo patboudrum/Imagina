@@ -9,6 +9,50 @@ import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { makeNode } from './fixtures'
 
+describe('ContextMenu : focus', () => {
+  it('ne reprend pas le focus donné ailleurs par l’action choisie (renommer)', () => {
+    const origin = document.createElement('button')
+    document.body.append(origin)
+    origin.focus()
+    const field = document.createElement('input')
+    document.body.append(field)
+    const { unmount } = render(
+      <ContextMenu
+        x={0}
+        y={0}
+        label="Actions"
+        items={[{ id: 'a', label: 'Renommer', onSelect: () => field.focus() }]}
+        onClose={vi.fn()}
+      />
+    )
+    fireEvent.click(screen.getByText('Renommer'))
+    expect(field).toHaveFocus()
+    unmount()
+    expect(field).toHaveFocus() // le menu fermé ne le lui retire pas
+    origin.remove()
+    field.remove()
+  })
+
+  it('rend le focus à l’élément d’origine quand rien d’autre n’a pris le focus', () => {
+    const origin = document.createElement('button')
+    document.body.append(origin)
+    origin.focus()
+    const { unmount } = render(
+      <ContextMenu
+        x={0}
+        y={0}
+        label="Actions"
+        items={[{ id: 'a', label: 'Un', onSelect: vi.fn() }]}
+        onClose={vi.fn()}
+      />
+    )
+    expect(origin).not.toHaveFocus()
+    unmount()
+    expect(origin).toHaveFocus()
+    origin.remove()
+  })
+})
+
 describe('ContextMenu', () => {
   it('se parcourt aux flèches, active un élément et se ferme', () => {
     const onClose = vi.fn()

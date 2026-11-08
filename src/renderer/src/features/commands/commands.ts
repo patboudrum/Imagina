@@ -10,6 +10,8 @@ import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
+import { useWorldStore } from '@renderer/store/world-store'
+import { mentionIdAt } from '@renderer/features/editor/mention-extension'
 
 export interface Command {
   id: string
@@ -213,6 +215,39 @@ export function buildCommands(t: TFunction): Command[] {
       keywords: 'sauvegarde backup copie',
       run: () => void project.createBackup()
     },
+    ...(['character', 'place', 'object'] as const).map((kind): Command => ({
+      id: `new-entity-${kind}`,
+      label: t(`palette.newEntity.${kind}`),
+      keywords: 'monde fiche creer nouveau ajouter',
+      run: () => {
+        const world = useWorldStore.getState()
+        const category = world.categories.find((c) => c.kind === kind)
+        if (!category) return
+        ui.setSection('monde')
+        void world.createEntity(category.id, t(`world.newName.${kind}`))
+      }
+    })),
+    {
+      id: 'open-mention',
+      label: t('palette.openMention'),
+      keywords: 'monde fiche lien mention arobase ouvrir',
+      run: () => {
+        const editor = getCurrentEditor()
+        const id = editor ? mentionIdAt(editor.state) : null
+        if (id === null) project.showNotice('notices.noMention')
+        else useWorldStore.getState().openEntity(id)
+      }
+    },
+    // Une commande par fiche : « Fiche : Aldéran » (le filtre ignore accents et casse).
+    ...useWorldStore
+      .getState()
+      .entities.filter((e) => !e.trashed)
+      .map((entity): Command => ({
+        id: `entity-${entity.id}`,
+        label: t('palette.openEntity', { name: entity.name }),
+        keywords: `monde fiche ${entity.aliases.join(' ')} ${entity.summary}`,
+        run: () => useWorldStore.getState().openEntity(entity.id)
+      })),
     { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]
 }

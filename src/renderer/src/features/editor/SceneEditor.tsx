@@ -18,11 +18,15 @@ import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useEditorStore } from '@renderer/store/editor-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
+import { useWorldStore } from '@renderer/store/world-store'
+import { matchMentionCandidates } from '@shared/world'
 import { setCurrentEditor } from './editor-bridge'
 import { EditorToolbar } from './EditorToolbar'
 import { createEditorExtensions } from './extensions'
 import type { IssueMenuRequest } from './grammar-extension'
 import { GrammarIssueMenu } from './GrammarIssueMenu'
+import type { MentionSuggestion } from './mention-extension'
+import { MentionMenu } from './MentionMenu'
 import { loadSceneDoc, type LoadedSceneDoc } from './scene-doc'
 import { SceneStats } from './SceneStats'
 import './editor.css'
@@ -100,6 +104,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
   const [title, setTitle] = useState(node?.title ?? '')
   const [degraded, setDegraded] = useState(loaded.degraded)
   const [issueMenu, setIssueMenu] = useState<IssueMenuRequest | null>(null)
+  const [suggestion, setSuggestion] = useState<MentionSuggestion | null>(null)
 
   const saver = useRef<Autosaver | null>(null)
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -153,6 +158,14 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
         onIssues: (issues) => useGrammarStore.getState().setSceneIssues(issues),
         onUnavailable: (unavailable) => useGrammarStore.getState().setUnavailable(unavailable),
         onMenu: setIssueMenu
+      },
+      mention: {
+        getCandidates: (query) => matchMentionCandidates(useWorldStore.getState().entities, query),
+        isKnown: (entityId) =>
+          useWorldStore.getState().entities.some((e) => e.id === entityId && !e.trashed),
+        onOpen: (entityId) => useWorldStore.getState().openEntity(entityId),
+        onSuggest: setSuggestion,
+        linkTitle: t('world.mention.linkTitle')
       }
     }),
     content: loaded.doc,
@@ -262,6 +275,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
         </div>
       </div>
       <SceneStats />
+      {suggestion && <MentionMenu suggestion={suggestion} />}
       {issueMenu && (
         <GrammarIssueMenu editor={editor} request={issueMenu} onClose={() => setIssueMenu(null)} />
       )}

@@ -1,0 +1,458 @@
+/* ── Monde : liste de navigation ── */
+.world-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  flex: 1;
+}
+
+.world-nav__create {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+}
+
+.world-nav__create > input {
+  grid-column: 1 / -1;
+}
+
+.world-nav__create > select {
+  min-width: 0;
+}
+
+.world-nav__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-faint);
+}
+
+.world-nav__search .field__input {
+  flex: 1;
+}
+
+.world-nav__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.world-group__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.world-group__title {
+  flex: 1;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.world-group__count {
+  font-weight: 400;
+  color: var(--color-text-faint);
+}
+
+.world-group__empty {
+  padding-left: var(--space-3);
+}
+
+.world-group__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.world-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  font-size: var(--font-size-md);
+}
+
+.world-row:hover {
+  background: var(--color-hover);
+}
+
+.world-row--active,
+.world-row--active:hover {
+  background: var(--color-active);
+}
+
+.world-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.world-row__summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}
+
+.world-row__scenes {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.world-trash {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.world-trash__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+.world-trash__list {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+}
+
+.world-trash__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.world-trash__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+/* ── Monde : fiche ── */
+.world-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.world-stage > .empty-state {
+  margin: auto;
+}
+
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+.world-sheet {
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.world-sheet--message {
+  align-items: center;
+  text-align: center;
+}
+
+.world-sheet__head {
+  display: grid;
+  grid-template-columns: 9rem 1fr auto;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.world-sheet__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.world-sheet__category {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+
+.world-sheet__identity [data-testid='entity-name'] {
+  font-size: var(--font-size-xl);
+  font-family: var(--font-reading);
+}
+
+.world-sheet__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.world-sheet__sectionhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.world-sheet__heading {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.world-sheet__sectionhead .world-sheet__heading {
+  flex: 1;
+  margin-right: var(--space-3);
+}
+
+.field__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.chip__remove {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+ul.chips {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+
+/* Image de fiche */
+.entity-image {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.entity-image__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-faint);
+}
+
+.entity-image__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.entity-image__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.entity-image__actions .btn {
+  justify-content: flex-start;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+/* Listes éditables : champs personnalisés, chronologie */
+.list-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list-editor__row {
+  display: grid;
+  grid-template-columns: 11rem 1fr auto;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.list-editor .btn {
+  align-self: flex-start;
+}
+
+/* Relations */
+.relations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.relations__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.relations__row {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 12rem) 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.relations__row .link-btn {
+  font-size: var(--font-size-md);
+  text-align: left;
+}
+
+.relations__dir {
+  display: inline-flex;
+  color: var(--color-text-faint);
+}
+
+.relations__add {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--space-2);
+}
+
+.category-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+/* ── Monde : inspecteur et présence dans les scènes ── */
+.occurrences,
+.presence__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.occurrence {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.occurrence:hover {
+  background: var(--color-hover);
+}
+
+.occurrence__title {
+  font-size: var(--font-size-md);
+}
+
+.occurrence__path,
+.occurrence__counts,
+.presence__counts {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.presence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.presence__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.presence__row .link-btn {
+  font-size: var(--font-size-md);
+}
+
+.presence__counts {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .world-sheet__head {
+    grid-template-columns: 7rem 1fr;
+  }
+
+  .world-sheet__trash {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .list-editor__row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .list-editor__label {
+    grid-column: 1 / -1;
+  }
+
+  .relations__row,
+  .relations__add {
+    grid-template-columns: 1fr;
+  }
+}

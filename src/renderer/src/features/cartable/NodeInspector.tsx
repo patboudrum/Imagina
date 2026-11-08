@@ -1,14 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LIMITS } from '@shared/validation'
+import type { EntitySummary, WorldCategory } from '@shared/world'
 import { api, unwrap } from '@renderer/lib/api'
 import { distinctValues } from '@renderer/lib/node-filter'
 import { GoalsPanel } from '@renderer/features/editor/GoalsPanel'
 import { GrammarPanel } from '@renderer/features/editor/GrammarPanel'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
+import { useWorldStore } from '@renderer/store/world-store'
+import { ScenePresencePanel } from '@renderer/features/world/ScenePresencePanel'
 import { MetaField } from './MetaField'
 import { SnapshotsPanel } from './SnapshotsPanel'
+
+/** Noms des fiches actives d'un type de catégorie. */
+function namesOfKind(
+  entities: readonly EntitySummary[],
+  categories: readonly WorldCategory[],
+  kind: WorldCategory['kind']
+): string[] {
+  const ids = new Set(categories.filter((c) => c.kind === kind).map((c) => c.id))
+  return entities.filter((e) => ids.has(e.categoryId) && !e.trashed).map((e) => e.name)
+}
+
+function mergeSuggestions(used: readonly string[], names: readonly string[]): string[] {
+  return [...new Set([...used, ...names])]
+}
 
 /** Notes de l'élément sélectionné (hors liste légère du plan : chargées à la demande). */
 function NotesField({ nodeId }: { nodeId: number }): React.JSX.Element {
@@ -62,8 +79,25 @@ function SheetSection(): React.JSX.Element | null {
   const setNodeTags = useProjectStore((s) => s.setNodeTags)
   const setStatusManagerOpen = useCartableStore((s) => s.setStatusManagerOpen)
   const setTagManagerOpen = useCartableStore((s) => s.setTagManagerOpen)
-  const povs = useMemo(() => distinctValues(nodes, 'pov'), [nodes])
-  const locations = useMemo(() => distinctValues(nodes, 'location'), [nodes])
+  const worldEntities = useWorldStore((s) => s.entities)
+  const worldCategories = useWorldStore((s) => s.categories)
+  // Point de vue et lieu : valeurs déjà utilisées + noms des fiches du Monde.
+  const povs = useMemo(
+    () =>
+      mergeSuggestions(
+        distinctValues(nodes, 'pov'),
+        namesOfKind(worldEntities, worldCategories, 'character')
+      ),
+    [nodes, worldEntities, worldCategories]
+  )
+  const locations = useMemo(
+    () =>
+      mergeSuggestions(
+        distinctValues(nodes, 'location'),
+        namesOfKind(worldEntities, worldCategories, 'place')
+      ),
+    [nodes, worldEntities, worldCategories]
+  )
 
   if (!node) return <p className="panel-empty">{t('inspector.noSelection')}</p>
 
@@ -220,6 +254,12 @@ export function NodeInspector(): React.JSX.Element {
         <summary className="panel-title">{t('goals.title')}</summary>
         <GoalsPanel />
       </details>
+      {selectedId !== null && isScene && (
+        <details open className="inspector-section">
+          <summary className="panel-title">{t('world.presence.title')}</summary>
+          <ScenePresencePanel key={selectedId} nodeId={selectedId} />
+        </details>
+      )}
       {selectedId !== null && isScene && (
         <details open className="inspector-section">
           <summary className="panel-title">{t('grammar.panel.title')}</summary>

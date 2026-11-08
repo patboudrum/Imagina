@@ -6,8 +6,8 @@ import { AppError } from '@shared/errors'
  * - ne jamais modifier une migration déjà publiée : en ajouter une nouvelle ;
  * - chaque migration s'exécute dans une transaction (tout ou rien).
  *
- * Les tables des phases futures (Monde, Recherche, instantanés, étiquettes, statistiques de
- * session…) seront ajoutées par de nouvelles migrations, au fil des phases concernées.
+ * Les tables des phases futures (Recherche, recherches enregistrées, statistiques de session…)
+ * seront ajoutées par de nouvelles migrations, au fil des phases concernées.
  */
 export interface Migration {
   version: number
@@ -16,6 +16,49 @@ export interface Migration {
 }
 
 const DEFAULT_DOC = '{"type":"doc","content":[{"type":"paragraph"}]}'
+
+/**
+ * Catégories créées par la migration 5. Copie FIGÉE (une migration publiée ne change plus) :
+ * ne pas la remplacer par les constantes de `@shared/world`, qui peuvent évoluer.
+ */
+const WORLD_SEED: ReadonlyArray<{
+  kind: string
+  name: string
+  singular: string
+  color: string
+  questions: readonly string[]
+}> = [
+  {
+    kind: 'character',
+    name: 'Personnages',
+    singular: 'Personnage',
+    color: '#b5683d',
+    questions: [
+      'Comment s’est passée l’enfance de ce personnage ?',
+      'Quelle est sa famille, et quels liens ce personnage entretient-il avec elle ?',
+      'Quelles valeurs défend ce personnage ?',
+      'Quel secret ce personnage cache-t-il ?',
+      'Quelles sont ses habitudes et ses manies ?',
+      'Quelle est sa façon de parler (vocabulaire, tics de langage, accent) ?',
+      'De quoi ce personnage a-t-il peur ?',
+      'Que désire ce personnage plus que tout ?',
+      'Quel est son plus grand regret ?',
+      'Qui sont ses amis, et qui sont ses ennemis ?',
+      'Quel est son métier, et qu’en pense-t-il ?',
+      'À quoi ressemble une journée ordinaire pour ce personnage ?'
+    ]
+  },
+  { kind: 'place', name: 'Lieux', singular: 'Lieu', color: '#6b8fb5', questions: [] },
+  { kind: 'object', name: 'Objets', singular: 'Objet', color: '#7a9e6b', questions: [] }
+]
+
+const sqlText = (value: string): string => `'${value.replace(/'/gu, "''")}'`
+
+const WORLD_SEED_SQL = WORLD_SEED.map((c, position) => {
+  const questions = JSON.stringify(c.questions.map((label, i) => ({ id: `q${i + 1}`, label })))
+  return `INSERT INTO entity_category (kind, name, singular, color, position, questions)
+        VALUES (${sqlText(c.kind)}, ${sqlText(c.name)}, ${sqlText(c.singular)}, ${sqlText(c.color)}, ${position}, ${sqlText(questions)});`
+}).join('\n      ')
 
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -170,6 +213,69 @@ export const MIGRATIONS: readonly Migration[] = [
         rule_id     TEXT PRIMARY KEY,
         created_at  TEXT NOT NULL
       );
+    `
+  },
+  {
+    version: 5,
+    name: 'Monde : catégories, fiches, relations, mentions',
+    sql: `
+      -- Catégories de fiches (Personnages, Lieux, Objets + catégories de l'auteur).
+      -- 'kind' choisit le modèle de fiche ; 'questions' est le questionnaire (JSON).
+      CREATE TABLE entity_category (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind       TEXT NOT NULL CHECK (kind IN ('character', 'place', 'object', 'custom')),
+        name       TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        singular   TEXT NOT NULL,
+        color      TEXT NOT NULL,
+        position   INTEGER NOT NULL,
+        questions  TEXT NOT NULL DEFAULT '[]'
+      );
+
+      -- Fiche : champs structurés en JSON (clé → texte), tous bornés côté application.
+      CREATE TABLE entity (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        category_id  INTEGER NOT NULL REFERENCES entity_category(id) ON DELETE CASCADE,
+        parent_id    INTEGER REFERENCES entity(id) ON DELETE SET NULL,
+        name         TEXT NOT NULL,
+        aliases      TEXT NOT NULL DEFAULT '[]',
+        summary      TEXT NOT NULL DEFAULT '',
+        fields       TEXT NOT NULL DEFAULT '{}',
+        answers      TEXT NOT NULL DEFAULT '{}',
+        custom       TEXT NOT NULL DEFAULT '[]',
+        timeline     TEXT NOT NULL DEFAULT '[]',
+        notes        TEXT NOT NULL DEFAULT '',
+        image        TEXT,
+        detect       INTEGER NOT NULL DEFAULT 1 CHECK (detect IN (0, 1)),
+        trashed_at   TEXT,
+        created_at   TEXT NOT NULL,
+        updated_at   TEXT NOT NULL
+      );
+      CREATE INDEX entity_category_idx ON entity (category_id);
+      CREATE INDEX entity_parent_idx ON entity (parent_id);
+
+      CREATE TABLE entity_relation (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_id  INTEGER NOT NULL REFERENCES entity(id) ON DELETE CASCADE,
+        to_id    INTEGER NOT NULL REFERENCES entity(id) ON DELETE CASCADE,
+        label    TEXT NOT NULL DEFAULT '',
+        CHECK (from_id <> to_id),
+        UNIQUE (from_id, to_id, label)
+      );
+      CREATE INDEX entity_relation_to ON entity_relation (to_id);
+
+      -- Où apparaît une fiche : données DÉRIVÉES du texte des scènes (liens @ et occurrences
+      -- du nom), recalculées à chaque enregistrement ; 'manual' est la seule information saisie.
+      CREATE TABLE mention (
+        node_id    INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
+        entity_id  INTEGER NOT NULL REFERENCES entity(id) ON DELETE CASCADE,
+        linked     INTEGER NOT NULL DEFAULT 0,
+        found      INTEGER NOT NULL DEFAULT 0,
+        manual     INTEGER NOT NULL DEFAULT 0 CHECK (manual IN (0, 1)),
+        PRIMARY KEY (node_id, entity_id)
+      );
+      CREATE INDEX mention_entity ON mention (entity_id);
+
+      ${WORLD_SEED_SQL}
     `
   }
 ]

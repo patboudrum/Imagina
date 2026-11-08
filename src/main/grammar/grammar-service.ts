@@ -83,6 +83,13 @@ export class GrammarService {
     return this.getState()
   }
 
+  /** Relit le dictionnaire du projet (les noms du Monde y ont changé). */
+  async reloadDictionary(): Promise<void> {
+    const session = this.currentSession()
+    if (!session) return
+    await this.provider.setDictionary(session.listDictionaryWords().map((w) => w.word))
+  }
+
   async removeWord(id: number): Promise<GrammarState> {
     const session = this.requireSession()
     const words = session.removeDictionaryWord(id)

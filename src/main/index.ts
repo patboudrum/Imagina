@@ -8,6 +8,7 @@ import grammarWorkerPath from './grammar/worker?modulePath'
 import { resolveGrammarVendorDir } from './grammar/vendor-dir'
 import { WorkerGrammarProvider, type WorkerLike } from './grammar/worker-provider'
 import { registerIpc } from './ipc'
+import { registerWorldIpc } from './world-ipc'
 import { ProjectManager } from './project-manager'
 
 // Wayland natif quand disponible (Fedora KDE), repli automatique sur X11.
@@ -145,6 +146,7 @@ if (!app.requestSingleInstanceLock()) {
       })
     })
     registerIpc(manager, grammar)
+    registerWorldIpc(manager, grammar)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

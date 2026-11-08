@@ -18,6 +18,15 @@ import type {
   StatusChange,
   TagChange
 } from './project'
+import type {
+  CategoryPatch,
+  EntityDetail,
+  EntityPatch,
+  EntitySummary,
+  Occurrence,
+  SceneEntity,
+  WorldChange
+} from './world'
 
 export type ThemeSource = 'light' | 'dark' | 'system'
 
@@ -79,6 +88,26 @@ export const IPC = {
   grammarIgnoreRule: 'grammar:ignore-rule',
   grammarReactivateRule: 'grammar:reactivate-rule',
   grammarSetOptions: 'grammar:set-options',
+  worldLoad: 'world:load',
+  worldGet: 'world:get',
+  worldCategoryCreate: 'world:category-create',
+  worldCategoryUpdate: 'world:category-update',
+  worldCategoryDelete: 'world:category-delete',
+  worldEntityCreate: 'world:entity-create',
+  worldEntityUpdate: 'world:entity-update',
+  worldEntityTrash: 'world:entity-trash',
+  worldEntityRestore: 'world:entity-restore',
+  worldEntityPurge: 'world:entity-purge',
+  worldEmptyTrash: 'world:empty-trash',
+  worldRelationAdd: 'world:relation-add',
+  worldRelationUpdate: 'world:relation-update',
+  worldRelationRemove: 'world:relation-remove',
+  worldOccurrences: 'world:occurrences',
+  worldSceneEntities: 'world:scene-entities',
+  worldSetPresence: 'world:set-presence',
+  worldChooseImage: 'world:choose-image',
+  worldClearImage: 'world:clear-image',
+  worldImage: 'world:image',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -220,6 +249,55 @@ export interface ImaginaApi {
     reactivateRule(ruleId: string): Promise<Result<GrammarState>>
     /** Écarts de catégories de contrôle par rapport aux valeurs par défaut. */
     setOptions(options: Record<string, boolean>): Promise<Result<GrammarState>>
+  }
+
+  world: {
+    /** État complet du Monde (catégories, fiches sans contenu, relations). */
+    load(): Promise<Result<WorldChange>>
+    get(id: number): Promise<Result<EntityDetail>>
+    /** `focusId` du résultat = catégorie créée. */
+    createCategory(input: {
+      name: string
+      singular?: string
+      color: string
+    }): Promise<Result<WorldChange>>
+    updateCategory(id: number, patch: CategoryPatch): Promise<Result<WorldChange>>
+    /** Une catégorie de l'auteur, seulement si elle ne contient aucune fiche. */
+    removeCategory(id: number): Promise<Result<WorldChange>>
+    /** `focusId` du résultat = fiche créée. */
+    createEntity(input: {
+      categoryId: number
+      name: string
+      parentId?: number | null
+    }): Promise<Result<WorldChange>>
+    /** Seuls les champs fournis changent ; `fields` et `answers` sont fusionnés clé par clé. */
+    updateEntity(id: number, patch: EntityPatch): Promise<Result<EntitySummary>>
+    trashEntity(id: number): Promise<Result<WorldChange>>
+    restoreEntity(id: number): Promise<Result<WorldChange>>
+    /** Suppression définitive (fiche de la corbeille uniquement, sauvegarde préalable). */
+    purgeEntity(id: number): Promise<Result<WorldChange>>
+    emptyTrash(): Promise<Result<WorldChange>>
+    addRelation(input: {
+      fromId: number
+      toId: number
+      label: string
+    }): Promise<Result<WorldChange>>
+    updateRelation(id: number, label: string): Promise<Result<WorldChange>>
+    removeRelation(id: number): Promise<Result<WorldChange>>
+    /** Scènes où apparaît une fiche. */
+    occurrences(entityId: number): Promise<Result<Occurrence[]>>
+    /** Fiches présentes dans une scène. */
+    sceneEntities(nodeId: number): Promise<Result<SceneEntity[]>>
+    setPresence(input: {
+      nodeId: number
+      entityId: number
+      present: boolean
+    }): Promise<Result<SceneEntity[]>>
+    /** Choix d'une image par une boîte de dialogue native ; `null` si annulé. */
+    chooseImage(id: number): Promise<Result<EntitySummary | null>>
+    clearImage(id: number): Promise<Result<EntitySummary>>
+    /** Image de la fiche en URL `data:` ; `null` sans image. */
+    image(id: number): Promise<Result<string | null>>
   }
 
   /**

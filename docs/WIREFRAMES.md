@@ -1,4 +1,4 @@
-# IMAGINA – Wireframes (phases 1 et 3)
+# IMAGINA – Wireframes (phases 1, 3, 4 et 6)
 
 Maquettes textuelles des écrans (phase 1 : accueil, fenêtre, palette ; phase 3 : éditeur). Elles servent de référence pour l'UI ; les contenus réels arrivent dans les phases suivantes.
 
@@ -135,3 +135,47 @@ Sélecteur de mode dans l'en-tête : **Écrire · Cartes · Plan · Manuscrit**.
 - **Plan (tableau)** : colonnes Titre · Statut · Mots · Objectif · Étiquettes · PDV · Lieu · Date · Synopsis ; filtres et « Regrouper par » (statut, étiquette, point de vue, lieu).
 - **Manuscrit** : tout le texte en lecture, titres de parties/chapitres, séparateurs de scène, « Modifier » par scène.
 - **Comparaison d'instantané** (fenêtre) : paragraphes ajoutés en vert, retirés en rouge barré, mots modifiés surlignés ; « Restaurer cette version ».
+
+## 7. Monde (phase 6)
+
+Même mise en page que le Cartable : liste à gauche, fiche au centre, inspecteur « Apparitions » à droite. Action principale : **créer une fiche** (nom + catégorie, Entrée).
+
+```
+┌────┬─────────────────────┬───────────────────────────────────────────┬──────────────────┐
+│ 📓 │ FICHES DU MONDE     │ Monde                            Ctrl+K [▣]│ INSPECTEUR       │
+│ 🌍 │ [Nom de la fiche  ] │  ┌────────┐  ● PERSONNAGE      [🗑 Corbeille]│ ▾ APPARITIONS    │
+│ 🔎 │ [Personnage ▾] [＋] │  │        │  Nom  [Aldéran de Brume      ] │ 3 scènes         │
+│ 📊 │ 🔍 [Rechercher…   ] │  │ image  │  Rôle [Protagoniste          ] │ Scène 1          │
+│    │ (Tous)(Personnages) │  │        │  Surnoms (le comte ✕) [＋     ] │  Chapitre 1      │
+│    │ (Lieux)(Objets)(＋) │  └────────┘  ☑ Repérer le nom dans le texte │  1 lien @ · 2 m. │
+│    │ ● PERSONNAGES 2  ✎  │  [Choisir]                                  │ Scène 4          │
+│    │  ▌Aldéran… Protag 3 │  Informations ─────────────────────────────  │  Chapitre 2      │
+│    │   Maëlle          1 │  Âge  [41 ans                              ] │  3 mentions      │
+│    │ ● LIEUX 2        ✎  │  Description ──────────────────────────────  │                  │
+│    │   Aval              │  Physique [ … ]   Description générale [ … ] │                  │
+│    │    Port-Brume     1 │  Psychologie ──────────────────────────────  │                  │
+│    │ ● OBJETS 1       ✎  │  Traits · Qualités · Défauts · Peurs · …     │                  │
+│    │   L'épée de Brume   │  Questionnaire ───── [⚙ Gérer les questions] │                  │
+│    │ ▸ 🗑 Corbeille (1)   │  Comment s'est passée son enfance ? [ … ]    │                  │
+│    │                     │  Champs personnalisés · Chronologie           │                  │
+│    │                     │  Relations ─ → Maëlle [frère de] ✕ [Relier…] │                  │
+│    │                     │  Notes                                        │                  │
+└────┴─────────────────────┴───────────────────────────────────────────┴──────────────────┘
+```
+
+- **Liste** : groupes par catégorie (✎ = modifier la catégorie, son questionnaire, la supprimer si vide) ; les lieux fils sont indentés sous leur lieu englobant ; le nombre à droite est le nombre de scènes. La recherche aplatit la liste. « Corbeille » : restaurer ou supprimer définitivement (confirmation).
+- **Fiche** : enregistrement automatique ; les groupes de champs dépendent de la catégorie (personnage : informations, description, psychologie ; lieu : description + « Fait partie de » ; objet : description, propriétaire, historique).
+
+Menu `@` dans l'éditeur (le focus reste dans le texte) :
+
+```
+   Le vent se levait sur Port-Brume. @Ald
+                                     ┌──────────────────────────────────┐
+                                     │ ● Aldéran de Brume    Personnage │
+                                     │ ● Port-Aldéran            Lieu   │
+                                     │ ↑↓ choisir · Entrée relier · Échap│
+                                     └──────────────────────────────────┘
+   → « Aldéran de Brume » est lié (fond doux) ; Ctrl+clic ouvre la fiche.
+```
+
+Inspecteur du Cartable, section « Dans cette scène » : une ligne par fiche repérée (● nom, « 1 lien @ · 2 mentions », ✕ pour une présence indiquée à la main) et « Indiquer une fiche présente… ».

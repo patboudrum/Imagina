@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelRight, ShieldCheck, X } from 'lucide-react'
 import { CartableStage } from '@renderer/features/cartable/CartableStage'
@@ -8,6 +9,10 @@ import { GrammarDialog } from '@renderer/features/editor/GrammarDialog'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
+import { EntityInspector } from '@renderer/features/world/EntityInspector'
+import { WorldNav } from '@renderer/features/world/WorldNav'
+import { WorldStage } from '@renderer/features/world/WorldStage'
+import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
 import { StatusBar } from './StatusBar'
@@ -50,6 +55,13 @@ export function Workspace(): React.JSX.Element {
   const Icon = SECTION_ICONS[section]
 
   const isCartable = section === 'cartable' && hasProject
+  const isWorld = section === 'monde' && hasProject
+  const loadWorld = useWorldStore((s) => s.load)
+
+  // Les décomptes de scènes dépendent du texte écrit entre-temps : relus en entrant dans le Monde.
+  useEffect(() => {
+    if (isWorld) void loadWorld()
+  }, [isWorld, loadWorld])
 
   return (
     <div className="workspace" data-testid="workspace">
@@ -57,7 +69,13 @@ export function Workspace(): React.JSX.Element {
 
       <aside className="nav-panel" aria-label={t(`sections.${section}.navTitle`)}>
         <h2 className="panel-title">{t(`sections.${section}.navTitle`)}</h2>
-        {isCartable ? <OutlinePanel /> : <p className="panel-empty">{t('panels.navEmpty')}</p>}
+        {isCartable ? (
+          <OutlinePanel />
+        ) : isWorld ? (
+          <WorldNav />
+        ) : (
+          <p className="panel-empty">{t('panels.navEmpty')}</p>
+        )}
       </aside>
 
       <main className="stage" aria-labelledby="section-title">
@@ -93,6 +111,8 @@ export function Workspace(): React.JSX.Element {
         <ErrorBanner />
         {isCartable ? (
           <CartableStage />
+        ) : isWorld ? (
+          <WorldStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
@@ -107,6 +127,8 @@ export function Workspace(): React.JSX.Element {
           <h2 className="panel-title">{t('panels.inspector')}</h2>
           {isCartable ? (
             <NodeInspector />
+          ) : isWorld ? (
+            <EntityInspector />
           ) : (
             <p className="panel-empty">{t('panels.inspectorEmpty')}</p>
           )}

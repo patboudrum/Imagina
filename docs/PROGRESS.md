@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 5 terminée, **en attente du feu vert** pour la phase 6 (Monde).
+- **Phase en cours : aucune.** Phase 6 terminée, **en attente du feu vert** pour la phase 7 (Recherche – documentation).
 
 ## Phases
 
@@ -16,7 +16,7 @@
 | 3 – Éditeur                | ✅ Terminée                                      |
 | 4 – Cartable               | ✅ Terminée                                      |
 | 5 – Correction française   | ✅ Terminée                                      |
-| 6 – Monde                  | ⏳                                               |
+| 6 – Monde                  | ✅ Terminée                                      |
 | 7 – Recherche (doc)        | ⏳                                               |
 | 8 – Recherche avancée      | ⏳                                               |
 | 9 – Sans distraction       | ⏳                                               |
@@ -137,7 +137,34 @@ Comment tester manuellement (`npm run dev`) :
 6. Décocher « Corriger dans ce projet » : plus aucun soulignement ; recocher : ils reviennent.
 7. Fermer puis rouvrir le projet : dictionnaire, règles ignorées et catégories sont conservés. `Ctrl+K` → « correction » : commandes de la palette.
 
-Hors périmètre (prévu plus tard) : alimentation automatique du dictionnaire par les fiches du Monde (phase 6 : la table accepte déjà `source = 'world'`), correction dans le manuscrit continu en lecture seule et dans les champs de fiche (synopsis, notes), thésaurus et conjugueur de Grammalecte, dictionnaire personnel global à tous les projets.
+Hors périmètre (prévu plus tard) : ~~alimentation automatique du dictionnaire par les fiches du Monde~~ (faite en phase 6), correction dans le manuscrit continu en lecture seule et dans les champs de fiche (synopsis, notes), thésaurus et conjugueur de Grammalecte, dictionnaire personnel global à tous les projets.
+
+## Phase 6 – Monde (terminée)
+
+Livré :
+
+- **Fiches** de trois catégories prédéfinies (**Personnages**, **Lieux**, **Objets**) et de **catégories de l'auteur** (créatures, organisations…, avec nom au pluriel/singulier et couleur ; une catégorie ne se supprime que vide, corbeille comprise). Chaque catégorie a un **modèle de fiche** : personnage (rôle, âge, physique, description générale, traits, qualités, défauts, peurs, désirs, motivations, conflits intérieurs, arc narratif), lieu (type, description, ambiance, **lieu englobant** pays → ville → bâtiment), objet (importance, description, propriétaire, historique), catégorie libre (résumé, description). Communs à toutes : **surnoms**, **image** (portrait, carte… copiée dans `assets/world/`, PNG/JPEG/GIF/WebP reconnus à leur signature, 8 Mo), **champs personnalisés** (titre + texte), **chronologie** (quand / quoi), **relations** avec les autres fiches (dans les deux sens, libellé modifiable), **notes libres**. Tout s'enregistre automatiquement (mêmes garanties que le texte : délai, réessai, vidage à la fermeture) ; une fiche illisible n'affiche jamais de champs vides modifiables.
+- **Questionnaire du personnage** : 12 questions prédéfinies, **modifiables par projet** (ajouter, renommer, réordonner, supprimer ; supprimer une question emporte ses réponses après confirmation et sauvegarde automatique).
+- **Mentions `@`** dans l'éditeur : taper `@` (début de texte, après une espace ou une ponctuation ouvrante) ouvre un menu des fiches dont le nom ou un surnom correspond (sans accents ni casse) ; ↑↓, Entrée/Tab ou clic relient, Échap ferme. Le lien est une **marque** sur du texte ordinaire (ADR-013) : le texte lié peut être « le vieux comte ». **Ctrl+clic** (ou palette : « Ouvrir la fiche du lien sous le curseur ») ouvre la fiche. Un lien vers une fiche supprimée ou à la corbeille est signalé (trait ondulé) sans toucher au texte.
+- **Détection automatique des occurrences** : le nom et les surnoms sont cherchés dans le texte de toutes les scènes (mot entier, casse respectée, élisions et apostrophes courbes reconnues) ; désactivable par fiche (« Repérer le nom dans le texte », utile pour un nom courant comme Rose). Les liens `@` sont comptés à part. Données dérivées recalculées à chaque enregistrement d'une scène et à chaque changement de nom, de surnom ou de restauration d'une fiche.
+- **Liens avec les scènes** : inspecteur du Monde « **Apparitions** » (scènes, fil d'Ariane, nombre de liens et de mentions, clic = ouvrir la scène) ; panneau « **Dans cette scène** » de l'inspecteur du Cartable (fiches repérées, ouvrir la fiche, **présence indiquée à la main** pour un personnage présent mais jamais nommé) ; point de vue et lieu proposent les noms des fiches de personnages et de lieux.
+- **Dictionnaire du correcteur alimenté** : noms et surnoms des fiches actives sont dans `dictionary_word` avec `source = 'world'` ; ils suivent les renommages, la corbeille, la restauration et la suppression ; un mot ajouté par l'auteur lui reste acquis. Le moteur relit son dictionnaire quand les noms changent.
+- **Navigation** : liste groupée par catégorie (lieux fils sous leur parent), **recherche** (nom, surnom, rôle ; sans accents), **filtre** par catégorie, création rapide (nom + catégorie), palette (`Ctrl+K`) : « Nouveau personnage/lieu/objet », « Fiche : <nom> » pour chaque fiche, « Ouvrir la fiche du lien sous le curseur ». **Corbeille** des fiches (restaurer, suppression définitive avec confirmation et sauvegarde préalable, vider).
+- Migration **v5** (`entity_category`, `entity`, `entity_relation`, `mention`) : une base v4 est migrée sans toucher à ses données (sauvegarde `pre-migration` d'abord) et reçoit les trois catégories.
+- Tests : 455 tests unitaires (dont 42 sur la couche de données du Monde, 16 sur la marque et le menu `@` dans un vrai éditeur TipTap, 28 sur l'interface) + 11 tests e2e (dont 2 parcours du Monde dans l'application construite, avec le vrai moteur de correction).
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir/créer un projet, section **Monde** : l'état vide propose de créer un personnage, un lieu ou un objet. Saisir `Aldéran` dans « Nom de la nouvelle fiche » (catégorie Personnage), Entrée.
+2. Remplir rôle (suggestions), âge, physique, peurs, une réponse du questionnaire, un surnom (`le comte` + Entrée), une image (« Choisir une image »). Créer un second personnage et un lieu ; sur la fiche de l'un, « Relier à une fiche… » + « sœur de » + Ajouter. Un lieu propose « Fait partie de ».
+3. Cartable → une scène : écrire `Le vent se levait. @Ald` : le menu propose la fiche ; Entrée relie. Écrire la suite avec `Port-Brume` et `le comte` sans `@`.
+4. Inspecteur → **Dans cette scène** : la fiche liée (« 1 lien @ · 2 mentions »), le lieu repéré dans le texte ; « Indiquer une fiche présente… » ajoute une présence à la main.
+5. **Ctrl+clic** sur le lien : la fiche s'ouvre ; inspecteur **Apparitions** : la scène, un clic y retourne.
+6. Taper un nom inventé (`Zarvolkien`) : souligné en rouge ; créer une fiche à ce nom : le soulignement disparaît (Inspecteur → Correction → dictionnaire : le mot, source Monde). Mettre la fiche à la corbeille : le soulignement revient.
+7. Renommer la fiche : le texte du manuscrit ne change pas. « Mettre à la corbeille » : le lien dans le texte est signalé ; Monde → « Corbeille (1) » → restaurer.
+8. « Gérer les questions » (fiche de personnage) ; « + Catégorie » : créer « Créatures », y créer une fiche.
+
+Hors périmètre (prévu plus tard ou non retenu) : **graphe** des relations (liste seulement), **import/export** des fiches (JSON), images multiples par fiche (une seule), création d'une fiche depuis le menu `@` (« créer Untel »), lien d'un passage sélectionné à une fiche, filtre « personnage présent » dans le plan du Cartable (le point de vue et le lieu se filtrent déjà), notes de bas de page et commentaires en marge, recherche plein texte dans les fiches (phase 8), sauvegarde des images dans les archives (phases 7 et 11).
 
 ## Problèmes connus / points d'attention
 
@@ -164,12 +191,17 @@ Hors périmètre (prévu plus tard) : alimentation automatique du dictionnaire p
 - Le glisser-déposer est testé en e2e avec les événements souris réels de Playwright ; non testé au doigt/stylet.
 - Bundle JavaScript du renderer ≈ 1,82 Mo (était 1,68 Mo) : toujours à examiner en phase 12.
 - **Correction (phase 5)** : les règles « graphe » de Grammalecte ignorent sa propre liste de règles ignorées ; le filtrage est donc refait dans `engine.ts` sur les résultats. « Ignorer cette règle » porte sur l'identifiant précis de la règle (ex. `g2__conj_je__b2_a1_1`), pas sur tout un groupe : une même erreur de nature voisine peut revenir avec une autre règle.
-- Grammalecte fait des **faux positifs** (dialogues, néologismes, langue populaire) : c'est le rôle de « Ignorer », du dictionnaire et des catégories (désactiver _Langage populaire_ pour un dialogue familier). Les noms propres inventés doivent être ajoutés un par un tant que la phase 6 n'alimente pas le dictionnaire ; les formes dérivées (pluriel, féminin) d'un mot inventé doivent aussi être ajoutées.
+- Grammalecte fait des **faux positifs** (dialogues, néologismes, langue populaire) : c'est le rôle de « Ignorer », du dictionnaire et des catégories (désactiver _Langage populaire_ pour un dialogue familier). Les noms des fiches du Monde sont ajoutés automatiquement (phase 6) ; les formes dérivées (pluriel, féminin, génitif) d'un nom inventé doivent être ajoutées à part (surnom de la fiche ou dictionnaire).
 - Le texte collé n'est vérifié qu'après la pause de frappe habituelle ; un paragraphe de plus de 20 000 caractères n'est pas vérifié (protection du moteur).
 - **Empaquetage (phase 13)** : `vendor/grammalecte/` (9 Mo, dont le dictionnaire de 4 Mo) doit être copié dans les ressources de l'application (`extraResources` → `resources/grammalecte`) ; `resolveGrammarVendorDir` le cherche déjà à cet endroit. Les notices de licence (GPL-3.0, MPL-2 pour `dawg.js`) et la vérification de la licence du dictionnaire figurent dans `vendor/grammalecte/SOURCE.md`.
 - ESLint et Prettier ignorent `vendor/` (code tiers non modifié, octet pour octet identique à l'extension officielle).
 - Les suggestions d'orthographe sont demandées au clic (premier appel après un long repos : quelques dizaines de ms) ; aucune mise en cache des suggestions.
+- **Monde (phase 6)** : un **lien `@` est une marque ProseMirror qui référence l'identifiant de la fiche** : un passage copié dans un autre projet garde son identifiant et pointerait vers une fiche sans rapport (ou rien, ce qui est signalé). Les liens vers une fiche supprimée définitivement restent comme texte ordinaire souligné.
+- **Détection des occurrences** : casse respectée, mot entier — « Aldéran » est reconnu dans « d'Aldéran » et « Aldéran-le-Grand » (l'apostrophe et le trait d'union séparent les mots), mais ni dans « aldéran » ni dans « Aldérans ». Pluriels et formes dérivées : ajouter un surnom. Un nom de moins de 2 caractères n'est pas cherché. Les homonymes entre fiches (deux « Marie ») sont permis et comptent chacun.
+- **Images du Monde** : stockées dans `assets/world/`, **hors de la base** : les sauvegardes automatiques (`VACUUM INTO`) ne les contiennent pas. Copier le dossier du projet les conserve ; l'archive ZIP complète (phase 11) et la gestion des assets (phase 7) régleront ce point. Aucune réduction de taille : une image de 8 Mo est relue en entier (URL `data:`) à chaque affichage de la fiche.
+- Les décomptes « scènes » de la liste du Monde sont relus à l'entrée dans la section ; ils peuvent retarder de quelques secondes sur la dernière frappe.
+- Une fiche à la corbeille n'est plus reliée aux scènes (ni dans le dictionnaire du correcteur) ; ses relations sont conservées et reviennent à la restauration.
 
-## Prochaine étape : Phase 6 (Monde)
+## Prochaine étape : Phase 7 (Recherche – documentation)
 
-Fiches de **personnages** (description, psychologie, questionnaire, relations), **lieux**, **objets** et catégories personnalisées ; **mentions `@`** dans l'éditeur (extension du schéma ProseMirror, jamais restriction) et détection des occurrences ; liens avec les scènes (point de vue, personnages présents). Les **noms des fiches alimentent le dictionnaire personnel** : `ProjectSession.addDictionaryWord(word, 'world')` et la table `dictionary_word` existent déjà (migration v4) ; il restera à retirer/renommer les mots quand une fiche change, et à gérer les migrations `entity_category` / `entity` / `entity_relation` / `mention` (v5).
+Espace de **notes de recherche** liées au roman : **URL** (lien, titre, extrait), **images** (aperçu, zoom, légende), **PDF** (visionneuse), **fichiers texte / Markdown / DOCX** (aperçu), notes écrites, citations, pièces jointes ; organisation par **dossiers et étiquettes**, glisser-déposer de fichiers, **liaison** d'un élément à une scène, un personnage ou un lieu (les fiches du Monde existent : `entity`), fichiers **copiés dans le projet** (`assets/`), **panneau de référence côte à côte** avec l'éditeur. Tables à créer par la migration v6 (`research_*`, `asset`) ; `assets/world/` (images du Monde) existe déjà et pourra être repris par la table `asset`. Réutiliser `Autosaver`, le registre de vidage, `ConfirmDialog`, le schéma « liste légère + détail à la demande » (Cartable, Monde). Ne pas oublier : les sauvegardes ne contiennent pas encore les fichiers de `assets/`.

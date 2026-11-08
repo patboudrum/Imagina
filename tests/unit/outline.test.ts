@@ -4,6 +4,7 @@ import {
   buildOutline,
   countDescendants,
   neighborAfterRemoval,
+  nextDefaultTitle,
   nextSibling,
   resolveCreateTarget,
   subtreeWords,
@@ -154,5 +155,62 @@ describe('où créer un nouvel élément', () => {
   it('ignore une sélection supprimée', () => {
     const trashed = nodes.map((n) => (n.id === 3 ? { ...n, trashed: true } : n))
     expect(resolveCreateTarget(trashed, 3, 'scene')).toEqual({ parentId: null })
+  })
+})
+
+describe('titres par défaut', () => {
+  const scene = (id: number, parentId: number | null, title: string, trashed = false) =>
+    makeNode(id, 'scene', parentId, id, { title, trashed })
+  const make = (n: number): string => `Scène ${n}`
+
+  it('les scènes sont numérotées dans leur chapitre : chaque chapitre recommence à 1', () => {
+    const nodes = [
+      makeNode(1, 'chapter', null, 0, { title: 'Chapitre 1' }),
+      makeNode(2, 'chapter', null, 1, { title: 'Chapitre 2' }),
+      scene(3, 1, 'Scène 1'),
+      scene(4, 1, 'Scène 2')
+    ]
+    expect(nextDefaultTitle(nodes, 'scene', 1, make)).toBe('Scène 3')
+    expect(nextDefaultTitle(nodes, 'scene', 2, make)).toBe('Scène 1')
+  })
+
+  it('ne crée pas de doublon après une suppression ou un renommage', () => {
+    const nodes = [
+      scene(1, null, 'Scène 1'),
+      scene(2, null, 'Scène 3'),
+      scene(3, null, 'Scène 2', true)
+    ]
+    expect(nextDefaultTitle(nodes, 'scene', null, make)).toBe('Scène 4')
+  })
+
+  it('chapitres et parties sont numérotés dans tout le manuscrit', () => {
+    const nodes = [
+      makeNode(1, 'part', null, 0),
+      makeNode(2, 'chapter', 1, 0, { title: 'Chapitre 1' }),
+      makeNode(3, 'part', null, 1),
+      makeNode(4, 'chapter', 3, 0, { title: 'Chapitre 2' })
+    ]
+    expect(nextDefaultTitle(nodes, 'chapter', 3, (n) => `Chapitre ${n}`)).toBe('Chapitre 3')
+  })
+})
+
+describe('titres par défaut avec des titres renommés', () => {
+  const chapter = (id: number, title: string, trashed = false) =>
+    makeNode(id, 'chapter', null, id, { title, trashed })
+  const make = (n: number): string => `Chapitre ${n}`
+
+  it('un prologue ne décale pas la numérotation', () => {
+    expect(nextDefaultTitle([chapter(1, 'Prologue')], 'chapter', null, make)).toBe('Chapitre 1')
+    const nodes = [chapter(1, 'Prologue'), chapter(2, 'Chapitre 1'), chapter(3, 'Chapitre 2')]
+    expect(nextDefaultTitle(nodes, 'chapter', null, make)).toBe('Chapitre 3')
+  })
+
+  it('ignore les titres qui ressemblent sans correspondre et les éléments à la corbeille', () => {
+    const nodes = [
+      chapter(1, 'Chapitre 4 : le retour'),
+      chapter(2, 'Chapitre 12', true),
+      chapter(3, 'Chapitre 2')
+    ]
+    expect(nextDefaultTitle(nodes, 'chapter', null, make)).toBe('Chapitre 3')
   })
 })

@@ -18,7 +18,8 @@
     "yes": "Oui",
     "no": "Non",
     "done": "Terminé",
-    "dragHandle": "Déplacer"
+    "dragHandle": "Déplacer",
+    "create": "Créer"
   },
   "theme": {
     "label": "Thème",
@@ -114,7 +115,8 @@
     "grammarOn": "Correction activée",
     "grammarOff": "Correction désactivée",
     "wordAdded": "Mot ajouté au dictionnaire",
-    "nothingToAdd": "Sélectionnez d'abord un mot à ajouter"
+    "nothingToAdd": "Sélectionnez d'abord un mot à ajouter",
+    "noMention": "Le curseur n’est pas dans un lien vers une fiche."
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -128,6 +130,9 @@
     "status-not-found": "Ce statut n'existe plus.",
     "tag-not-found": "Cette étiquette n'existe plus.",
     "snapshot-not-found": "Cet instantané n'existe plus.",
+    "category-not-found": "Cette catégorie n'existe plus.",
+    "category-not-empty": "Cette catégorie contient encore des fiches (corbeille comprise). Supprimez-les d'abord.",
+    "entity-not-found": "Cette fiche n'existe plus.",
     "label-exists": "Un élément portant ce nom existe déjà.",
     "nothing-to-merge": "Il n'y a pas d'élément suivant du même type à fusionner.",
     "limit-reached": "Le nombre maximal d'éléments est atteint.",
@@ -155,7 +160,7 @@
     "monde": {
       "title": "Monde",
       "emptyTitle": "Un univers à construire",
-      "emptyText": "Personnages, lieux et objets de votre histoire vivront ici.",
+      "emptyText": "Personnages, lieux et objets de votre histoire vivront ici. Écrivez @ dans le texte d’une scène pour les relier.",
       "navTitle": "Fiches du monde"
     },
     "recherche": {
@@ -234,7 +239,14 @@
     "nextIssue": "Aller à la remarque suivante du correcteur",
     "previousIssue": "Aller à la remarque précédente du correcteur",
     "grammarDictionary": "Dictionnaire personnel et règles de correction…",
-    "addSelectionToDictionary": "Ajouter la sélection au dictionnaire"
+    "addSelectionToDictionary": "Ajouter la sélection au dictionnaire",
+    "newEntity": {
+      "character": "Nouveau personnage",
+      "place": "Nouveau lieu",
+      "object": "Nouvel objet"
+    },
+    "openMention": "Ouvrir la fiche du lien sous le curseur",
+    "openEntity": "Fiche : {{name}}"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -538,6 +550,198 @@
       "reactivate": "Réactiver",
       "categories": "Catégories de contrôle",
       "categoriesHint": "Choisissez ce que le correcteur doit vérifier dans ce projet."
+    }
+  },
+  "world": {
+    "loading": "Chargement de la fiche…",
+    "loadFailed": "Impossible de lire cette fiche. Aucune modification n’a été faite.",
+    "name": "Nom",
+    "newName": {
+      "character": "Nouveau personnage",
+      "place": "Nouveau lieu",
+      "object": "Nouvel objet",
+      "custom": "Nouvelle fiche"
+    },
+    "quick": {
+      "character": "Créer un personnage",
+      "place": "Créer un lieu",
+      "object": "Créer un objet"
+    },
+    "empty": {
+      "text": "Créez la fiche d’un personnage, d’un lieu ou d’un objet. Leurs noms sont ajoutés au dictionnaire du correcteur, et vous pourrez les relier à vos scènes avec @.",
+      "pickTitle": "Choisissez une fiche",
+      "pickText": "Sélectionnez une fiche dans la liste, ou créez-en une nouvelle."
+    },
+    "nav": {
+      "newPlaceholder": "Nom de la nouvelle fiche",
+      "newCategory": "Type de la nouvelle fiche",
+      "create": "Créer la fiche",
+      "search": "Rechercher une fiche",
+      "filter": "Filtrer par catégorie",
+      "newCategoryBtn": "Catégorie",
+      "editCategory": "Modifier la catégorie {{name}}",
+      "emptyGroup": "Aucune fiche.",
+      "noResult": "Aucune fiche ne correspond.",
+      "scenes_one": "Présente dans {{count}} scène",
+      "scenes_other": "Présente dans {{count}} scènes"
+    },
+    "summary": {
+      "character": "Rôle",
+      "place": "Type de lieu",
+      "object": "Importance",
+      "custom": "Résumé"
+    },
+    "group": {
+      "details": "Informations",
+      "description": "Description",
+      "psychology": "Psychologie"
+    },
+    "field": {
+      "age": "Âge",
+      "appearance": "Physique",
+      "description": "Description",
+      "character": {
+        "description": "Description générale"
+      },
+      "traits": "Traits de caractère",
+      "qualities": "Qualités",
+      "flaws": "Défauts",
+      "fears": "Peurs",
+      "desires": "Désirs",
+      "motivations": "Motivations",
+      "innerConflicts": "Conflits intérieurs",
+      "arc": "Arc narratif",
+      "atmosphere": "Ambiance",
+      "owner": "Propriétaire",
+      "history": "Historique"
+    },
+    "aliases": {
+      "label": "Surnoms et autres noms",
+      "list": "Surnoms",
+      "remove": "Retirer le surnom {{alias}}",
+      "placeholder": "Ajouter un surnom, puis Entrée"
+    },
+    "detect": {
+      "label": "Repérer le nom dans le texte",
+      "hint": "Les scènes qui contiennent le nom ou un surnom (même casse) sont reliées à la fiche. Décochez pour un nom courant, comme Rose."
+    },
+    "parent": {
+      "label": "Fait partie de",
+      "none": "Aucun"
+    },
+    "trash": {
+      "move": "Mettre à la corbeille",
+      "title_one": "Corbeille ({{count}})",
+      "title_other": "Corbeille ({{count}})",
+      "restore": "Restaurer {{name}}",
+      "purge": "Supprimer définitivement {{name}}",
+      "empty": "Vider la corbeille",
+      "emptyTitle_one": "Supprimer définitivement {{count}} fiche ?",
+      "emptyTitle_other": "Supprimer définitivement {{count}} fiches ?",
+      "purgeTitle": "Supprimer définitivement « {{name}} » ?",
+      "purgeText": "La fiche, ses relations et son image seront effacées. Une sauvegarde du projet est faite juste avant. Les liens @ du texte restent, mais ne mèneront plus nulle part.",
+      "selectedTitle": "« {{name}} » est dans la corbeille",
+      "selectedText": "Restaurez la fiche pour la modifier."
+    },
+    "image": {
+      "alt": "Illustration de {{name}}",
+      "choose": "Choisir une image",
+      "replace": "Changer l’image",
+      "remove": "Retirer l’image",
+      "invalid": "Cette image n’est pas utilisable (PNG, JPEG, GIF ou WebP, 8 Mo au plus)."
+    },
+    "questionnaire": {
+      "title": "Questionnaire",
+      "manage": "Gérer les questions",
+      "empty": "Aucune question. Ajoutez-en avec « Gérer les questions »."
+    },
+    "questions": {
+      "title": "Questionnaire — {{category}}",
+      "hint": "Les mêmes questions apparaissent dans toutes les fiches de la catégorie.",
+      "edit": "Question : {{label}}",
+      "up": "Monter la question : {{label}}",
+      "down": "Descendre la question : {{label}}",
+      "delete": "Supprimer la question : {{label}}",
+      "newPlaceholder": "Nouvelle question",
+      "deleteTitle": "Supprimer cette question ?",
+      "deleteText": "« {{label}} » disparaîtra, ainsi que les réponses saisies dans toutes les fiches. Une sauvegarde du projet est faite juste avant."
+    },
+    "custom": {
+      "title": "Champs personnalisés",
+      "add": "Ajouter un champ",
+      "labelPlaceholder": "Titre du champ",
+      "labelOf": "Titre du champ {{n}}",
+      "valueOf": "Texte du champ {{n}}",
+      "remove": "Supprimer le champ {{n}}"
+    },
+    "timeline": {
+      "title": "Chronologie",
+      "add": "Ajouter un événement",
+      "whenPlaceholder": "Quand ? (année, âge…)",
+      "whatPlaceholder": "Que se passe-t-il ?",
+      "whenOf": "Date de l’événement {{n}}",
+      "whatOf": "Description de l’événement {{n}}",
+      "remove": "Supprimer l’événement {{n}}"
+    },
+    "relations": {
+      "title": "Relations",
+      "empty": "Aucune relation avec une autre fiche.",
+      "outgoing": "Relation partant de cette fiche",
+      "incoming": "Relation arrivant sur cette fiche",
+      "inTrash": "(corbeille)",
+      "labelOf": "Nature de la relation avec {{name}}",
+      "remove": "Retirer la relation avec {{name}}",
+      "target": "Fiche à relier",
+      "choose": "Relier à une fiche…",
+      "label": "Nature de la relation",
+      "labelPlaceholder": "sœur de, rival de, propriétaire de…"
+    },
+    "notes": {
+      "title": "Notes",
+      "label": "Notes libres"
+    },
+    "category": {
+      "newTitle": "Nouvelle catégorie",
+      "editTitle": "Catégorie « {{name}} »",
+      "hint": "Créatures, organisations, magie, événements… Chaque catégorie a ses fiches et peut avoir son questionnaire.",
+      "name": "Nom (pluriel)",
+      "namePlaceholder": "Créatures",
+      "singular": "Nom au singulier",
+      "singularPlaceholder": "Créature",
+      "color": "Couleur",
+      "questions_one": "Questionnaire ({{count}} question)",
+      "questions_other": "Questionnaire ({{count}} questions)",
+      "delete": "Supprimer la catégorie",
+      "deleteBlocked": "Une catégorie ne peut être supprimée que lorsqu’elle ne contient plus aucune fiche (corbeille comprise).",
+      "deleteTitle": "Supprimer la catégorie « {{name}} » ?",
+      "deleteText": "La catégorie est vide : seul son questionnaire sera perdu."
+    },
+    "mention": {
+      "menuLabel": "Fiches à relier",
+      "alias": "({{name}})",
+      "help": "↑↓ choisir · Entrée relier · Échap fermer",
+      "announce_one": "{{name}}, {{count}} fiche proposée",
+      "announce_other": "{{name}}, {{count}} fiches proposées",
+      "linkTitle": "Lien vers une fiche du Monde (Ctrl+clic pour l’ouvrir)"
+    },
+    "inspector": {
+      "none": "Sélectionnez une fiche pour voir où elle apparaît.",
+      "appearances": "Apparitions",
+      "noneYet": "Pas encore dans le texte. Écrivez son nom, ou @ pour la relier.",
+      "inTrash": "Cette fiche est dans la corbeille : elle n’est plus reliée aux scènes.",
+      "total_one": "{{count}} scène",
+      "total_other": "{{count}} scènes",
+      "linked_one": "{{count}} lien @",
+      "linked_other": "{{count}} liens @",
+      "found_one": "{{count}} mention",
+      "found_other": "{{count}} mentions",
+      "manual": "indiquée à la main"
+    },
+    "presence": {
+      "title": "Dans cette scène",
+      "empty": "Aucune fiche du Monde repérée dans cette scène.",
+      "add": "Indiquer une fiche présente…",
+      "remove": "Ne plus indiquer {{name}} comme présent"
     }
   }
 }

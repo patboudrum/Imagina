@@ -75,6 +75,29 @@ const api: ImaginaApi = {
     setOptions: (options) => ipcRenderer.invoke(IPC.grammarSetOptions, options)
   },
 
+  world: {
+    load: () => ipcRenderer.invoke(IPC.worldLoad),
+    get: (id) => ipcRenderer.invoke(IPC.worldGet, id),
+    createCategory: (input) => ipcRenderer.invoke(IPC.worldCategoryCreate, input),
+    updateCategory: (id, patch) => ipcRenderer.invoke(IPC.worldCategoryUpdate, id, patch),
+    removeCategory: (id) => ipcRenderer.invoke(IPC.worldCategoryDelete, id),
+    createEntity: (input) => ipcRenderer.invoke(IPC.worldEntityCreate, input),
+    updateEntity: (id, patch) => ipcRenderer.invoke(IPC.worldEntityUpdate, id, patch),
+    trashEntity: (id) => ipcRenderer.invoke(IPC.worldEntityTrash, id),
+    restoreEntity: (id) => ipcRenderer.invoke(IPC.worldEntityRestore, id),
+    purgeEntity: (id) => ipcRenderer.invoke(IPC.worldEntityPurge, id),
+    emptyTrash: () => ipcRenderer.invoke(IPC.worldEmptyTrash),
+    addRelation: (input) => ipcRenderer.invoke(IPC.worldRelationAdd, input),
+    updateRelation: (id, label) => ipcRenderer.invoke(IPC.worldRelationUpdate, id, label),
+    removeRelation: (id) => ipcRenderer.invoke(IPC.worldRelationRemove, id),
+    occurrences: (entityId) => ipcRenderer.invoke(IPC.worldOccurrences, entityId),
+    sceneEntities: (nodeId) => ipcRenderer.invoke(IPC.worldSceneEntities, nodeId),
+    setPresence: (input) => ipcRenderer.invoke(IPC.worldSetPresence, input),
+    chooseImage: (id) => ipcRenderer.invoke(IPC.worldChooseImage, id),
+    clearImage: (id) => ipcRenderer.invoke(IPC.worldClearImage, id),
+    image: (id) => ipcRenderer.invoke(IPC.worldImage, id)
+  },
+
   onFlushRequest: (handler) => {
     const listener = (): void => {
       // Quoi qu'il arrive, on répond : le processus principal ne doit pas attendre pour rien.
