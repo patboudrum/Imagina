@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 4 terminée, **en attente du feu vert** pour la phase 5 (Correction française).
+- **Phase en cours : aucune.** Phase 5 terminée, **en attente du feu vert** pour la phase 6 (Monde).
 
 ## Phases
 
@@ -15,7 +15,7 @@
 | 2 – Données et projets     | ✅ Terminée                                      |
 | 3 – Éditeur                | ✅ Terminée                                      |
 | 4 – Cartable               | ✅ Terminée                                      |
-| 5 – Correction française   | ⏳                                               |
+| 5 – Correction française   | ✅ Terminée                                      |
 | 6 – Monde                  | ⏳                                               |
 | 7 – Recherche (doc)        | ⏳                                               |
 | 8 – Recherche avancée      | ⏳                                               |
@@ -113,6 +113,32 @@ Comment tester manuellement (`npm run dev`) :
 
 Hors périmètre (prévu plus tard) : mentions `@` vers les fiches du Monde (phase 6), recherche plein texte dans l'interface (phase 8), statistiques (phase 10), instantanés automatiques périodiques (non prévus), thèmes Papier/Sépia (phase 12).
 
+## Phase 5 – Correction française (terminée)
+
+Livré :
+
+- **Grammalecte 2.3.0** (GPL-3.0, ADR-012) exécuté dans un **`worker_thread`** derrière l'interface abstraite `GrammarProvider` : la frappe n'est jamais ralentie (vérification asynchrone, après une pause de 0,7 s, uniquement pour les paragraphes **nouveaux ou modifiés**). Chargement paresseux (≈ 0,3 s), démarrage anticipé à l'ouverture du projet. Un plantage ou un blocage du moteur (délai de 30 s) ne touche jamais l'application : le moteur redémarre à la demande, et on renonce après 3 plantages en une minute.
+- **Soulignements dans l'éditeur** (décorations ProseMirror, jamais enregistrées dans le texte ni dans l'historique d'annulation) : **orthographe** (ondulé rouge), **grammaire** (ondulé bleu), **style et typographie** (pointillé ambre) — distingués par la couleur ET par la forme du trait. Les soulignements suivent le texte pendant la frappe et disparaissent dès que le mot signalé change.
+- **Menu d'une remarque** (clic droit, ou `Alt+Entrée` au clavier) : explication, suggestions (orthographe : chargées à la demande), « Ajouter au dictionnaire », « Ignorer cette remarque » (cette occurrence, jusqu'à la fermeture du projet), « Ignorer cette règle dans ce projet ». `F8` / `Maj+F8` : remarque suivante / précédente.
+- **Panneau « Correction »** dans l'inspecteur : réglage global et réglage du projet, liste des remarques de la scène (aller à, remplacer par la première suggestion), accès au dictionnaire.
+- **Dictionnaire personnel par projet** (migration **v4**, table `dictionary_word`, la casse compte ; une expression est découpée en mots), **règles ignorées par projet** (`ignored_rule`), **catégories de contrôle activables par projet** (35 catégories de Grammalecte, regroupées : typographie, majuscules, ponctuation, mots, grammaire, style — dont _Populaire_, _Pléonasmes_, _Répétitions_). Tout est dans la base du projet (sauvegardé, restauré, copié avec lui). Dialogue « Dictionnaire et règles… ».
+- **Activation globale** (réglage local, tous projets) **et par projet** ; palette (`Ctrl+K`) : activer/désactiver la correction (global ou projet), remarque suivante/précédente, dictionnaire et règles, « Ajouter la sélection au dictionnaire ».
+- **Époque des résultats** : tout changement de dictionnaire, de règles, de catégories ou redémarrage du moteur invalide les résultats ; un résultat calculé avant le changement est reconnu (époque relevée avant l'envoi) et écarté.
+- Le correcteur orthographique de Chromium reste désactivé : les soulignements sont ceux de Grammalecte.
+- Tests : 369 tests unitaires (dont le moteur réel, la préparation du texte, le fournisseur avec faux worker — plantage, redémarrage, blocage, échec de chargement —, le stockage, le service, la validation, le plugin de l'éditeur avec un faux vérificateur, le menu, le panneau, le dialogue) + 9 tests e2e (dont 2 parcours de correction dans l'application construite, avec le vrai worker).
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir/créer un projet, ajouter une scène, taper `Je suit content de voir Xyzqorn et du poisonn.` puis faire une pause : `suit` souligné en bleu, `Xyzqorn` et `poisonn` en rouge (la première fois, comptez moins d'une seconde pour le chargement du moteur).
+2. Clic droit sur `poisonn` : suggestions (« poisson »…) ; choisir « poisson » : le mot est remplacé. Clic droit sur `Xyzqorn` → « Ajouter au dictionnaire » : le soulignement disparaît.
+3. Clic droit sur `suit` → « suis ». Autre faute de grammaire → « Ignorer cette règle dans ce projet ».
+4. Inspecteur → section **Correction** : liste des remarques, cases à cocher, « Dictionnaire et règles… » (retirer un mot, réactiver une règle, activer _Répétitions dans le paragraphe_, couper _Langage populaire_).
+5. Clavier : `F8` va à la remarque suivante, `Alt+Entrée` ouvre son menu, `Échap` le ferme.
+6. Décocher « Corriger dans ce projet » : plus aucun soulignement ; recocher : ils reviennent.
+7. Fermer puis rouvrir le projet : dictionnaire, règles ignorées et catégories sont conservés. `Ctrl+K` → « correction » : commandes de la palette.
+
+Hors périmètre (prévu plus tard) : alimentation automatique du dictionnaire par les fiches du Monde (phase 6 : la table accepte déjà `source = 'world'`), correction dans le manuscrit continu en lecture seule et dans les champs de fiche (synopsis, notes), thésaurus et conjugueur de Grammalecte, dictionnaire personnel global à tous les projets.
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -123,7 +149,6 @@ Hors périmètre (prévu plus tard) : mentions `@` vers les fiches du Monde (pha
 - Aucun verrou inter-processus sur un projet : l'instance unique de l'application empêche l'ouverture simultanée ; un projet synchronisé via un cloud pendant qu'il est ouvert reste déconseillé (ADR-002).
 - Non testé sous Windows 11 (aucune machine disponible) ; vérifié sous Fedora (Wayland).
 - Le thème « Papier / Sépia » de l'éditeur (bonus) n'est pas encore présent.
-- Le correcteur orthographique de Chromium est désactivé dans l'éditeur (`spellcheck=false`) en attendant Grammalecte (phase 5).
 - L'historique d'annulation est propre à chaque scène ouverte : il est perdu au changement de scène (le texte, lui, est toujours enregistré).
 - Les réglages d'affichage et l'objectif de séance sont stockés dans le navigateur intégré (`localStorage`), communs à tous les projets ; ils seront déplacés dans la section Paramètres en phase 12.
 - La typographie ne s'applique qu'à la frappe ; le texte collé ou importé n'est pas corrigé (une commande « corriger la typographie de la scène » pourra venir plus tard).
@@ -138,7 +163,13 @@ Hors périmètre (prévu plus tard) : mentions `@` vers les fiches du Monde (pha
 - Les statuts et étiquettes sont propres à chaque projet (pas de modèle global).
 - Le glisser-déposer est testé en e2e avec les événements souris réels de Playwright ; non testé au doigt/stylet.
 - Bundle JavaScript du renderer ≈ 1,82 Mo (était 1,68 Mo) : toujours à examiner en phase 12.
+- **Correction (phase 5)** : les règles « graphe » de Grammalecte ignorent sa propre liste de règles ignorées ; le filtrage est donc refait dans `engine.ts` sur les résultats. « Ignorer cette règle » porte sur l'identifiant précis de la règle (ex. `g2__conj_je__b2_a1_1`), pas sur tout un groupe : une même erreur de nature voisine peut revenir avec une autre règle.
+- Grammalecte fait des **faux positifs** (dialogues, néologismes, langue populaire) : c'est le rôle de « Ignorer », du dictionnaire et des catégories (désactiver _Langage populaire_ pour un dialogue familier). Les noms propres inventés doivent être ajoutés un par un tant que la phase 6 n'alimente pas le dictionnaire ; les formes dérivées (pluriel, féminin) d'un mot inventé doivent aussi être ajoutées.
+- Le texte collé n'est vérifié qu'après la pause de frappe habituelle ; un paragraphe de plus de 20 000 caractères n'est pas vérifié (protection du moteur).
+- **Empaquetage (phase 13)** : `vendor/grammalecte/` (9 Mo, dont le dictionnaire de 4 Mo) doit être copié dans les ressources de l'application (`extraResources` → `resources/grammalecte`) ; `resolveGrammarVendorDir` le cherche déjà à cet endroit. Les notices de licence (GPL-3.0, MPL-2 pour `dawg.js`) et la vérification de la licence du dictionnaire figurent dans `vendor/grammalecte/SOURCE.md`.
+- ESLint et Prettier ignorent `vendor/` (code tiers non modifié, octet pour octet identique à l'extension officielle).
+- Les suggestions d'orthographe sont demandées au clic (premier appel après un long repos : quelques dizaines de ms) ; aucune mise en cache des suggestions.
 
-## Prochaine étape : Phase 5 (Correction française)
+## Prochaine étape : Phase 6 (Monde)
 
-Intégrer **Grammalecte** dans un `worker_thread` derrière l'interface abstraite `GrammarProvider` (ADR-003), soulignements dans l'éditeur (décorations ProseMirror), panneau de suggestions, **dictionnaire personnel** (migration `dictionary_word`), règles ignorées, activation par projet, remplacement du correcteur désactivé de Chromium. Le schéma de l'éditeur ne doit être qu'**étendu** (jamais restreint) ; les noms propres de la phase 6 (Monde) alimenteront le dictionnaire.
+Fiches de **personnages** (description, psychologie, questionnaire, relations), **lieux**, **objets** et catégories personnalisées ; **mentions `@`** dans l'éditeur (extension du schéma ProseMirror, jamais restriction) et détection des occurrences ; liens avec les scènes (point de vue, personnages présents). Les **noms des fiches alimentent le dictionnaire personnel** : `ProjectSession.addDictionaryWord(word, 'world')` et la table `dictionary_word` existent déjà (migration v4) ; il restera à retirer/renommer les mots quand une fiche change, et à gérer les migrations `entity_category` / `entity` / `entity_relation` / `mention` (v5).

@@ -16,11 +16,17 @@ export interface ProjectManagerOptions {
 export class ProjectManager {
   private session: ProjectSession | null = null
   private timer: NodeJS.Timeout | null = null
+  private listener: ((session: ProjectSession | null) => void) | null = null
 
   constructor(
     private readonly recentsFile: string,
     private readonly options: ProjectManagerOptions = {}
   ) {}
+
+  /** Notifié à chaque ouverture (session) et fermeture (null) de projet. */
+  onSessionChange(listener: (session: ProjectSession | null) => void): void {
+    this.listener = listener
+  }
 
   get current(): ProjectSession | null {
     return this.session
@@ -51,6 +57,16 @@ export class ProjectManager {
     const session = this.session
     this.session = null
     session?.close()
+    if (session) this.notify(null)
+  }
+
+  private notify(session: ProjectSession | null): void {
+    try {
+      this.listener?.(session)
+    } catch (error) {
+      // Un écouteur défaillant ne doit jamais empêcher d'ouvrir ou de fermer un projet.
+      console.error('[imagina] écouteur de session', error)
+    }
   }
 
   listRecent(): RecentProject[] {
@@ -71,6 +87,7 @@ export class ProjectManager {
 
   private adopt(session: ProjectSession): OpenedProject {
     this.session = session
+    this.notify(session)
     const opened = session.getOpenedProject()
     try {
       addRecent(this.recentsFile, {

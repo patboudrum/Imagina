@@ -4,6 +4,7 @@ import { CartableStage } from '@renderer/features/cartable/CartableStage'
 import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
 import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
 import { ViewSwitcher } from '@renderer/features/cartable/ViewSwitcher'
+import { GrammarDialog } from '@renderer/features/editor/GrammarDialog'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
@@ -113,6 +114,7 @@ export function Workspace(): React.JSX.Element {
       )}
 
       <StatusBar />
+      <GrammarDialog />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { LIMITS } from '@shared/validation'
 import { api, unwrap } from '@renderer/lib/api'
 import { distinctValues } from '@renderer/lib/node-filter'
 import { GoalsPanel } from '@renderer/features/editor/GoalsPanel'
+import { GrammarPanel } from '@renderer/features/editor/GrammarPanel'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { MetaField } from './MetaField'
@@ -219,6 +220,12 @@ export function NodeInspector(): React.JSX.Element {
         <summary className="panel-title">{t('goals.title')}</summary>
         <GoalsPanel />
       </details>
+      {selectedId !== null && isScene && (
+        <details open className="inspector-section">
+          <summary className="panel-title">{t('grammar.panel.title')}</summary>
+          <GrammarPanel />
+        </details>
+      )}
       {selectedId !== null && isScene && (
         <details open className="inspector-section">
           <summary className="panel-title">{t('snapshots.title')}</summary>

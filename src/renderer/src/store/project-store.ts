@@ -22,6 +22,7 @@ import type { SaveStatus } from '@renderer/lib/autosave'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { neighborAfterRemoval, resolveCreateTarget } from '@renderer/lib/outline'
 import { useCartableStore } from './cartable-store'
+import { useGrammarStore } from './grammar-store'
 import { useUiStore } from './ui-store'
 
 export interface ProjectState {
@@ -153,6 +154,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       errorCode: null
     })
     useUiStore.getState().enterWorkspace()
+    // Dictionnaire, règles et réglages de correction du projet (asynchrone : n'attend rien).
+    useGrammarStore.getState().reset()
+    void useGrammarStore.getState().load()
   }
 
   /**
@@ -254,6 +258,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       }
       set({ ...EMPTY })
       useCartableStore.getState().resetForProject()
+      useGrammarStore.getState().reset()
       useUiStore.getState().closeProject()
       await get().loadRecent()
     },

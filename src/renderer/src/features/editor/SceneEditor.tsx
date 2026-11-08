@@ -16,10 +16,13 @@ import { editorCssVars } from '@renderer/lib/editor-settings'
 import { registerFlush } from '@renderer/lib/flush-registry'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useEditorStore } from '@renderer/store/editor-store'
+import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { setCurrentEditor } from './editor-bridge'
 import { EditorToolbar } from './EditorToolbar'
 import { createEditorExtensions } from './extensions'
+import type { IssueMenuRequest } from './grammar-extension'
+import { GrammarIssueMenu } from './GrammarIssueMenu'
 import { loadSceneDoc, type LoadedSceneDoc } from './scene-doc'
 import { SceneStats } from './SceneStats'
 import './editor.css'
@@ -96,6 +99,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
   const settings = useEditorSettings()
   const [title, setTitle] = useState(node?.title ?? '')
   const [degraded, setDegraded] = useState(loaded.degraded)
+  const [issueMenu, setIssueMenu] = useState<IssueMenuRequest | null>(null)
 
   const saver = useRef<Autosaver | null>(null)
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -139,7 +143,17 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
   const editor = useEditor({
     extensions: createEditorExtensions({
       placeholder: t('editor.placeholder'),
-      isFrenchTypographyEnabled: () => useEditorSettings.getState().frenchTypography
+      isFrenchTypographyEnabled: () => useEditorSettings.getState().frenchTypography,
+      grammar: {
+        isActive: () => useGrammarStore.getState().isActive(),
+        check: async (items) => unwrap(await api().grammar.check(items)),
+        getEpoch: () => useGrammarStore.getState().state?.epoch ?? 0,
+        setEpoch: (epoch) => useGrammarStore.getState().setEpoch(epoch),
+        isIgnored: (issue) => useGrammarStore.getState().isIgnored(issue),
+        onIssues: (issues) => useGrammarStore.getState().setSceneIssues(issues),
+        onUnavailable: (unavailable) => useGrammarStore.getState().setUnavailable(unavailable),
+        onMenu: setIssueMenu
+      }
     }),
     content: loaded.doc,
     autofocus: 'end',
@@ -248,6 +262,9 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
         </div>
       </div>
       <SceneStats />
+      {issueMenu && (
+        <GrammarIssueMenu editor={editor} request={issueMenu} onClose={() => setIssueMenu(null)} />
+      )}
     </div>
   )
 }

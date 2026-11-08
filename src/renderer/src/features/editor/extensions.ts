@@ -3,11 +3,14 @@ import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import type { Schema } from '@tiptap/pm/model'
 import { FrenchTypography } from './french-typography-extension'
+import { GrammarCheck, type GrammarOptions } from './grammar-extension'
 import { SceneBreak } from './scene-break'
 
 export interface EditorExtensionsOptions {
   placeholder?: string
   isFrenchTypographyEnabled?: () => boolean
+  /** Correction française : absente, aucun soulignement (tests, calcul du schéma). */
+  grammar?: Partial<GrammarOptions>
 }
 
 /**
@@ -30,7 +33,8 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
     FrenchTypography.configure({
       isEnabled: options.isFrenchTypographyEnabled ?? ((): boolean => true)
     }),
-    Placeholder.configure({ placeholder: options.placeholder ?? '' })
+    Placeholder.configure({ placeholder: options.placeholder ?? '' }),
+    ...(options.grammar ? [GrammarCheck.configure(options.grammar)] : [])
   ]
 }
 

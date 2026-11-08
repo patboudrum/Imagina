@@ -6,7 +6,7 @@
 - Interface : **React 19**, **Vite** (via `electron-vite`), **Zustand** (état), **i18next** (i18n), **lucide-react** (icônes).
 - Éditeur (phase 3) : **TipTap 3 / ProseMirror**, contenu stocké en JSON ProseMirror.
 - Stockage (phase 2) : **dossier-projet SQLite** (`project.db` en WAL, `assets/`, `backups/`), module intégré **`node:sqlite`** (ADR-007), FTS5.
-- Correction (phase 5) : **Grammalecte** (JS, `worker_thread`), interface abstraite `GrammarProvider`.
+- Correction (phase 5) : **Grammalecte 2.3.0** (JS, `worker_thread`, contexte `vm` isolé), interface abstraite `GrammarProvider` (ADR-003, ADR-012).
 - Tests : Vitest + Testing Library (unitaires), Playwright (e2e Electron).
 
 ## Structure des dossiers
@@ -29,6 +29,16 @@ src/
       project-folder.ts  Nom de dossier valide Windows/Linux, chemin libre
       recents.ts         Projets récents (JSON validé à la lecture)
       atomic-file.ts     Écriture atomique (tmp + fsync + rename)
+      grammar-store.ts   Dictionnaire personnel et règles ignorées d'un projet (SQL)
+    grammar/           Correction française SANS dépendance à Electron (testable seule)
+      provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
+      engine.ts          Charge Grammalecte dans un contexte `vm` (même ordre que le worker officiel) ; check, suggest, dictionnaire, règles, catégories
+      text-prep.ts       NFC + suppression des traits d'union conditionnels, avec recalage des positions
+      protocol.ts        Messages main ↔ worker
+      worker.ts          Point d'entrée du worker_thread
+      worker-provider.ts Fournisseur : démarrage paresseux, rejeu de l'état, plantage/blocage/redémarrage, époque
+      grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
+      vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
   shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts
   renderer/
@@ -36,10 +46,12 @@ src/
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance), editor-store.ts (compteurs en direct)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées)
       lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
       features/       home/, workspace/, editor/, cartable/, commands/, project/ (une feature = un dossier)
+vendor/
+  grammalecte/  Code tiers non modifié (GPL-3.0), SOURCE.md : origine, empreinte, fichiers
 tests/
   unit/   Vitest (jsdom)
   e2e/    Playwright (lance l'app construite)
@@ -76,9 +88,11 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération       |
 | `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs  |
 | `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés        |
+| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet     |
+| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire      |
 | `features/commands`            | Palette de commandes (filtre insensible aux accents)                                   |
 
-## Modèle de données (schéma v3)
+## Modèle de données (schéma v4)
 
 | Table                   | Contenu                                                                                                                                                                                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,11 +103,15 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `setting`               | Clé/valeur ; `session.clean` (`true`/`false`) détecte une fermeture brutale                                                                                                                                                                                                             |
 | `tag` / `node_tag` (v3) | Étiquettes du projet (nom unique sans casse, couleur, ordre) et leur association aux éléments (suppression en cascade)                                                                                                                                                                  |
 | `snapshot` (v3)         | Instantanés d'une scène : texte JSON, mots, motif (`manual`, `before-restore`, `before-merge`, `before-split`), date ; supprimés avec leur scène                                                                                                                                        |
+| `dictionary_word` (v4)  | Dictionnaire personnel du projet : `word` (unique, la casse compte), `source` (`user`/`world`), date                                                                                                                                                                                    |
+| `ignored_rule` (v4)     | Règles de grammaire ignorées pour le projet (`rule_id`)                                                                                                                                                                                                                                 |
 | `node_fts` (FTS5)       | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                     |
 
 Hiérarchie : Projet → Partie (racine) → Chapitre (racine ou partie) → Scène (racine ou chapitre) ; contrôlée par `canBeChildOf`. Mots : séparation par espaces (insécables inclus), un « mot » contient une lettre ou un chiffre (tiret de dialogue seul exclu).
 
-Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `dictionary_word` (5) ; `entity_category`/`entity`/`entity_relation`/`mention` (6) ; `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
+Réglages de correction dans `setting` : `grammar.enabled` (absent = actif), `grammar.options` (JSON : seulement les écarts aux valeurs par défaut des catégories).
+
+Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `entity_category`/`entity`/`entity_relation`/`mention` (6) ; `research_*`/`asset` (7) ; `saved_search` (8) ; `session` (10).
 
 ## Éditeur (phase 3)
 
@@ -115,6 +133,16 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Modes d'affichage** (`cartable-store`) : Écrire / Cartes / Plan / Manuscrit. Seul le mode est mémorisé ; repli, filtres, regroupement repartent à zéro à l'ouverture d'un projet.
 - **Manuscrit continu** : `DocView` rend le JSON ProseMirror en lecture sans monter d'éditeur (des centaines de scènes). Chargé à l'ouverture de la vue après vidage des enregistrements en attente.
 - **Instantanés** : copie du JSON de la scène ; comparaison côté interface (`shared/text-diff.ts`, alignement par plus longue sous-suite sur les paragraphes puis sur les mots, avec garde-fou de taille).
+
+## Correction française (phase 5)
+
+- **Pile** : `SceneEditor` → plugin `GrammarCheck` (renderer) → IPC `grammar:*` → `GrammarService` (processus principal, lié au projet ouvert) → `WorkerGrammarProvider` → `worker.ts` (`worker_thread`) → `GrammalecteEngine` (contexte `vm`). Le processus principal ne fait que relayer ; aucun calcul linguistique hors du worker.
+- **Chargement du moteur** : les scripts de Grammalecte sont des modules « objectifiés » conçus pour `importScripts` ; `engine.ts` les exécute dans l'ordre du worker officiel, dans un contexte `vm` sans `process`, `require`, fichiers ni réseau (les données sont lues puis fournies). Le mode « Node » de ces fichiers n'est pas utilisé (partiellement maintenu).
+- **Plugin de l'éditeur** (`grammar-extension.ts`) : après 0,7 s sans frappe, le document est découpé en paragraphes (`collectTextBlocks`), seuls ceux dont le texte n'est pas en mémoire sont envoyés (mémoire par texte de paragraphe, 3 000 entrées), puis tous les soulignements sont reconstruits à partir de la mémoire et du document actuel. Position = `position du bloc + 1 + décalage` (chaque caractère du texte d'un bloc vaut une position ; saut de ligne = `\n`). Entre deux vérifications, les décorations suivent le texte (`map`) et sont retirées si le texte signalé a changé.
+- **Époque** : le fournisseur incrémente `epoch` à chaque changement de dictionnaire/règles/catégories et à chaque redémarrage ; `check` renvoie l'époque relevée **avant** l'envoi. L'interface écarte un résultat plus ancien que l'époque connue (et refait la demande), adopte une époque plus récente en vidant sa mémoire.
+- **Positions** : Grammalecte travaille en NFC sans trait d'union conditionnel ; `text-prep.ts` normalise unité par unité (caractère de base + signes combinants) et recale chaque position sur le texte d'origine.
+- **Données** : dictionnaire, règles ignorées et catégories sont dans la base du projet ; ils sont rechargés dans le moteur à chaque ouverture (`ProjectManager.onSessionChange` → `GrammarService.onSessionChange`). Le dictionnaire du moteur est reconstruit (graphe DAWG de Grammalecte) à chaque modification, en quelques millisecondes.
+- **Sécurité** : entrées validées (`shared/grammar-validation.ts` : nombre et taille des paragraphes, mots, règles) ; texte jamais exécuté ; sorties du moteur converties en objets simples avant d'être envoyées.
 
 ## Données et fiabilité
 

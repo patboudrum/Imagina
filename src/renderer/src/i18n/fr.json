@@ -110,7 +110,11 @@
     "snapshotCreated": "Instantané pris",
     "snapshotRestored": "Instantané restauré (l’ancien texte est conservé dans un nouvel instantané)",
     "snapshotDeleted": "Instantané supprimé",
-    "splitNeedsEditor": "Ouvrez la scène et placez le curseur à l’endroit où la scinder."
+    "splitNeedsEditor": "Ouvrez la scène et placez le curseur à l’endroit où la scinder.",
+    "grammarOn": "Correction activée",
+    "grammarOff": "Correction désactivée",
+    "wordAdded": "Mot ajouté au dictionnaire",
+    "nothingToAdd": "Sélectionnez d'abord un mot à ajouter"
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -128,6 +132,7 @@
     "nothing-to-merge": "Il n'y a pas d'élément suivant du même type à fusionner.",
     "limit-reached": "Le nombre maximal d'éléments est atteint.",
     "io-error": "Impossible d'accéder au disque. Vérifiez l'espace disponible et les droits d'accès.",
+    "grammar-unavailable": "Le correcteur n'est pas disponible pour le moment.",
     "unknown": "Une erreur inattendue s'est produite."
   },
   "nav": {
@@ -223,7 +228,13 @@
     "viewCards": "Afficher : cartes",
     "viewOutline": "Afficher : plan (tableau)",
     "viewManuscript": "Afficher : manuscrit continu",
-    "openTrash": "Ouvrir la corbeille"
+    "openTrash": "Ouvrir la corbeille",
+    "toggleGrammar": "Activer/désactiver la correction (tous les projets)",
+    "toggleGrammarProject": "Activer/désactiver la correction dans ce projet",
+    "nextIssue": "Aller à la remarque suivante du correcteur",
+    "previousIssue": "Aller à la remarque précédente du correcteur",
+    "grammarDictionary": "Dictionnaire personnel et règles de correction…",
+    "addSelectionToDictionary": "Ajouter la sélection au dictionnaire"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -437,5 +448,96 @@
     "moveDown": "Descendre « {{name}} »",
     "delete": "Supprimer « {{name}} »",
     "newColor": "Couleur du nouvel élément"
+  },
+  "grammar": {
+    "visual": {
+      "spelling": "Orthographe",
+      "grammar": "Grammaire",
+      "style": "Style"
+    },
+    "group": {
+      "typography": "Typographie",
+      "capitals": "Majuscules",
+      "punctuation": "Ponctuation",
+      "words": "Mots et traits d'union",
+      "grammar": "Grammaire",
+      "style": "Style"
+    },
+    "option": {
+      "typo": "Signes typographiques",
+      "apos": "Apostrophe typographique",
+      "eepi": "Écriture épicène",
+      "esp": "Espaces surnuméraires",
+      "tab": "Tabulations surnuméraires",
+      "nbsp": "Espaces insécables avant la ponctuation",
+      "num": "Nombres",
+      "unit": "Espaces insécables avant les unités de mesure",
+      "nf": "Normes françaises",
+      "chim": "Chimie",
+      "liga": "Ligatures typographiques",
+      "maj": "Majuscules et minuscules",
+      "minis": "Majuscules des ministères",
+      "virg": "Virgules",
+      "poncfin": "Ponctuation finale du paragraphe",
+      "tu": "Traits d'union et soudures",
+      "mc": "Mots composés",
+      "mapos": "Apostrophe manquante après une lettre isolée",
+      "ocr": "Erreurs de numérisation (OCR)",
+      "conf": "Confusions et faux-amis",
+      "loc": "Locutions",
+      "gn": "Accords (genre et nombre)",
+      "conj": "Conjugaisons",
+      "infi": "Infinitif",
+      "imp": "Impératif",
+      "inte": "Interrogatif",
+      "ppas": "Participes passés et adjectifs",
+      "vmode": "Modes verbaux",
+      "date": "Validité des dates",
+      "bs": "Langage populaire",
+      "pleo": "Pléonasmes",
+      "eleu": "Élisions et euphonies",
+      "neg": "Adverbe de négation",
+      "redon1": "Répétitions dans le paragraphe",
+      "redon2": "Répétitions dans la phrase"
+    },
+    "menu": {
+      "label": "Remarque du correcteur",
+      "unknownWord": "« {{word}} » est inconnu du dictionnaire.",
+      "genericMessage": "Le correcteur signale ce passage.",
+      "searching": "Recherche de suggestions…",
+      "noSuggestion": "Aucune suggestion",
+      "removeText": "(supprimer)",
+      "addWord": "Ajouter « {{word}} » au dictionnaire",
+      "ignoreOnce": "Ignorer cette remarque",
+      "ignoreRule": "Ignorer cette règle dans ce projet"
+    },
+    "panel": {
+      "loading": "Chargement…",
+      "global": "Corriger l'orthographe et la grammaire (tous les projets)",
+      "project": "Corriger dans ce projet",
+      "off": "La correction est désactivée.",
+      "none": "Aucune remarque dans cette scène.",
+      "count_one": "{{count}} remarque dans cette scène",
+      "count_other": "{{count}} remarques dans cette scène",
+      "more": "… et {{count}} autres remarques.",
+      "apply": "Remplacer par « {{suggestion}} »",
+      "dictionary": "Dictionnaire et règles…",
+      "unavailable": "Le correcteur ne répond pas. Il redémarrera à la prochaine modification.",
+      "title": "Correction"
+    },
+    "dialog": {
+      "title": "Correction : dictionnaire et règles",
+      "dictionary": "Dictionnaire personnel de ce projet",
+      "dictionaryHint": "Les mots ajoutés (noms de personnages, de lieux, mots inventés) ne seront plus signalés dans ce projet.",
+      "wordPlaceholder": "Ajouter un mot ou un nom",
+      "noWords": "Aucun mot ajouté.",
+      "fromWorld": "depuis le Monde",
+      "removeWord": "Retirer « {{word}} » du dictionnaire",
+      "rules": "Règles ignorées dans ce projet",
+      "noRules": "Aucune règle ignorée.",
+      "reactivate": "Réactiver",
+      "categories": "Catégories de contrôle",
+      "categoriesHint": "Choisissez ce que le correcteur doit vérifier dans ce projet."
+    }
   }
 }

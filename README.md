@@ -42,6 +42,10 @@ npm run check        # typecheck + lint + tests unitaires
 
 Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vérité), `assets/` (fichiers importés), `backups/` (sauvegardes rotatives). Pour sauvegarder un projet, copiez simplement le dossier **application fermée** (ou utilisez les copies de `backups/`).
 
+## Correction française
+
+Le correcteur est **Grammalecte** (GPL-3.0), copié tel quel dans `vendor/grammalecte/` (origine, empreinte et licences : `vendor/grammalecte/SOURCE.md`) ; il n'y a rien à installer. Il tourne dans un `worker_thread` : la frappe n'est jamais ralentie.
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

@@ -13,3 +13,8 @@ export function setCurrentEditor(editor: Editor | null): void {
 export function getCurrentEditor(): Editor | null {
   return current && !current.isDestroyed ? current : null
 }
+
+/** Relance la vérification de l'éditeur actuel (dictionnaire, règles ou réglages modifiés). */
+export function requestGrammarRecheck(): void {
+  getCurrentEditor()?.commands.recheckGrammar()
+}

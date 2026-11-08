@@ -12,6 +12,16 @@
   animation: menu-in var(--duration-fast) var(--ease-standard);
 }
 
+.context-menu__header {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
 .context-menu__item {
   width: 100%;
   display: flex;

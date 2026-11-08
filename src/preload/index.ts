@@ -63,6 +63,18 @@ const api: ImaginaApi = {
     list: () => ipcRenderer.invoke(IPC.backupList)
   },
 
+  grammar: {
+    state: () => ipcRenderer.invoke(IPC.grammarState),
+    check: (items) => ipcRenderer.invoke(IPC.grammarCheck, items),
+    suggest: (word) => ipcRenderer.invoke(IPC.grammarSuggest, word),
+    setEnabled: (enabled) => ipcRenderer.invoke(IPC.grammarSetEnabled, enabled),
+    addWord: (word) => ipcRenderer.invoke(IPC.grammarAddWord, word),
+    removeWord: (id) => ipcRenderer.invoke(IPC.grammarRemoveWord, id),
+    ignoreRule: (ruleId) => ipcRenderer.invoke(IPC.grammarIgnoreRule, ruleId),
+    reactivateRule: (ruleId) => ipcRenderer.invoke(IPC.grammarReactivateRule, ruleId),
+    setOptions: (options) => ipcRenderer.invoke(IPC.grammarSetOptions, options)
+  },
+
   onFlushRequest: (handler) => {
     const listener = (): void => {
       // Quoi qu'il arrive, on répond : le processus principal ne doit pas attendre pour rien.

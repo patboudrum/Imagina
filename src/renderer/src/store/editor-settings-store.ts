@@ -30,6 +30,7 @@ export const useEditorSettings = create<EditorSettingsState>()(
         set((s) => ({
           ...DEFAULT_EDITOR_SETTINGS,
           frenchTypography: s.frenchTypography,
+          grammarEnabled: s.grammarEnabled,
           sessionGoal: s.sessionGoal
         }))
     }),

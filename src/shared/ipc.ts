@@ -1,5 +1,6 @@
 /** Contrat IPC partagé entre le processus principal, le preload et l'interface. */
 import type { Result } from './errors'
+import type { CheckItem, CheckedItem, GrammarState } from './grammar'
 import type {
   BackupInfo,
   ManuscriptItem,
@@ -69,6 +70,15 @@ export const IPC = {
   projectSetDailyGoal: 'project:set-daily-goal',
   backupCreate: 'backup:create',
   backupList: 'backup:list',
+  grammarState: 'grammar:state',
+  grammarCheck: 'grammar:check',
+  grammarSuggest: 'grammar:suggest',
+  grammarSetEnabled: 'grammar:set-enabled',
+  grammarAddWord: 'grammar:add-word',
+  grammarRemoveWord: 'grammar:remove-word',
+  grammarIgnoreRule: 'grammar:ignore-rule',
+  grammarReactivateRule: 'grammar:reactivate-rule',
+  grammarSetOptions: 'grammar:set-options',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -193,6 +203,23 @@ export interface ImaginaApi {
   backups: {
     create(): Promise<Result<BackupInfo>>
     list(): Promise<Result<BackupInfo[]>>
+  }
+
+  grammar: {
+    /** État de la correction pour le projet ouvert (réglage, dictionnaire, règles ignorées). */
+    state(): Promise<Result<GrammarState>>
+    /** Vérifie des paragraphes ; `epoch` permet d'écarter les résultats devenus caducs. */
+    check(items: CheckItem[]): Promise<Result<{ epoch: number; results: CheckedItem[] }>>
+    /** Suggestions d'orthographe pour un mot. */
+    suggest(word: string): Promise<Result<string[]>>
+    /** Active ou coupe la correction pour ce projet. */
+    setEnabled(enabled: boolean): Promise<Result<GrammarState>>
+    addWord(word: string): Promise<Result<GrammarState>>
+    removeWord(id: number): Promise<Result<GrammarState>>
+    ignoreRule(ruleId: string): Promise<Result<GrammarState>>
+    reactivateRule(ruleId: string): Promise<Result<GrammarState>>
+    /** Écarts de catégories de contrôle par rapport aux valeurs par défaut. */
+    setOptions(options: Record<string, boolean>): Promise<Result<GrammarState>>
   }
 
   /**

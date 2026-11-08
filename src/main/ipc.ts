@@ -19,6 +19,15 @@ import {
 } from '@shared/validation'
 import { isDocJson } from '@shared/prosemirror-text'
 import type { OpenedProject } from '@shared/project'
+import {
+  parseBoolean,
+  parseCheckItems,
+  parseDictionaryWord,
+  parseOptions,
+  parseRuleId,
+  parseSuggestWord
+} from '@shared/grammar-validation'
+import type { GrammarService } from './grammar/grammar-service'
 import type { ProjectManager } from './project-manager'
 
 // Textes des boîtes de dialogue natives (processus principal, hors i18n de l'interface).
@@ -38,11 +47,22 @@ function toResult<T>(fn: () => T): Result<T> {
   }
 }
 
+/** Version asynchrone de `toResult` (le correcteur travaille dans un worker). */
+async function toResultAsync<T>(fn: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return ok(await fn())
+  } catch (error) {
+    if (error instanceof AppError) return fail(error.code)
+    console.error('[imagina] erreur inattendue', error)
+    return fail('unknown')
+  }
+}
+
 function windowOf(event: IpcMainInvokeEvent): BrowserWindow | null {
   return BrowserWindow.fromWebContents(event.sender)
 }
 
-export function registerIpc(manager: ProjectManager): void {
+export function registerIpc(manager: ProjectManager, grammar: GrammarService): void {
   ipcMain.handle(IPC.setThemeSource, (_event, source: unknown) => {
     if (!isThemeSource(source)) throw new Error('Thème invalide')
     nativeTheme.themeSource = source
@@ -283,4 +303,40 @@ export function registerIpc(manager: ProjectManager): void {
   )
 
   ipcMain.handle(IPC.backupList, () => toResult(() => manager.requireSession().listBackups()))
+
+  // ── Correction française ─────────────────────────────────────────────────
+
+  ipcMain.handle(IPC.grammarState, () => toResult(() => grammar.getState()))
+
+  ipcMain.handle(IPC.grammarCheck, (_event, items: unknown) =>
+    toResultAsync(() => grammar.check(parseCheckItems(items)))
+  )
+
+  ipcMain.handle(IPC.grammarSuggest, (_event, word: unknown) =>
+    toResultAsync(() => grammar.suggest(parseSuggestWord(word)))
+  )
+
+  ipcMain.handle(IPC.grammarSetEnabled, (_event, enabled: unknown) =>
+    toResultAsync(() => grammar.setEnabled(parseBoolean(enabled)))
+  )
+
+  ipcMain.handle(IPC.grammarAddWord, (_event, word: unknown) =>
+    toResultAsync(() => grammar.addWord(parseDictionaryWord(word)))
+  )
+
+  ipcMain.handle(IPC.grammarRemoveWord, (_event, id: unknown) =>
+    toResultAsync(() => grammar.removeWord(parseNodeId(id)))
+  )
+
+  ipcMain.handle(IPC.grammarIgnoreRule, (_event, ruleId: unknown) =>
+    toResultAsync(() => grammar.ignoreRule(parseRuleId(ruleId)))
+  )
+
+  ipcMain.handle(IPC.grammarSetOptions, (_event, options: unknown) =>
+    toResultAsync(() => grammar.setOptions(parseOptions(options)))
+  )
+
+  ipcMain.handle(IPC.grammarReactivateRule, (_event, ruleId: unknown) =>
+    toResultAsync(() => grammar.reactivateRule(parseRuleId(ruleId)))
+  )
 }

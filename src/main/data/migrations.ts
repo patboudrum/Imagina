@@ -151,6 +151,26 @@ export const MIGRATIONS: readonly Migration[] = [
       );
       CREATE INDEX snapshot_node ON snapshot (node_id, created_at);
     `
+  },
+  {
+    version: 4,
+    name: 'Correction française : dictionnaire personnel et règles ignorées',
+    sql: `
+      -- Dictionnaire personnel du projet (noms de personnages, de lieux, mots inventés).
+      -- La casse compte : « Aldéran » n'est pas « aldéran ».
+      CREATE TABLE dictionary_word (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        word        TEXT NOT NULL UNIQUE,
+        source      TEXT NOT NULL DEFAULT 'user' CHECK (source IN ('user', 'world')),
+        created_at  TEXT NOT NULL
+      );
+
+      -- Règles de grammaire que l'auteur ne veut plus voir signaler dans ce projet.
+      CREATE TABLE ignored_rule (
+        rule_id     TEXT PRIMARY KEY,
+        created_at  TEXT NOT NULL
+      );
+    `
   }
 ]
 

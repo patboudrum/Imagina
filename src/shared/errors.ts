@@ -16,6 +16,7 @@ export const ERROR_CODES = [
   'nothing-to-merge',
   'limit-reached',
   'io-error',
+  'grammar-unavailable',
   'unknown'
 ] as const
 

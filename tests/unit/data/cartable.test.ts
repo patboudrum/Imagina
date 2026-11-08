@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { AppError } from '@shared/errors'
 import type { NodeSummary } from '@shared/project'
 import { openDatabase } from '../../../src/main/data/database'
-import { getSchemaVersion, MIGRATIONS, migrate } from '../../../src/main/data/migrations'
+import {
+  getSchemaVersion,
+  LATEST_VERSION,
+  MIGRATIONS,
+  migrate
+} from '../../../src/main/data/migrations'
 import { ProjectSession } from '../../../src/main/data/project-session'
 import { docOf, registerTmpCleanup, SAMPLE_PROJECT, tmpDir } from './helpers'
 
@@ -64,7 +69,7 @@ describe('migration v3', () => {
        VALUES ('scene', 0, 'Ancienne', 'résumé', 'x', 'x')`
     )
     migrate(db)
-    expect(getSchemaVersion(db)).toBe(3)
+    expect(getSchemaVersion(db)).toBe(LATEST_VERSION)
     const row = db
       .prepare('SELECT title, synopsis, pov, location, story_date FROM node')
       .get() as Record<string, string>

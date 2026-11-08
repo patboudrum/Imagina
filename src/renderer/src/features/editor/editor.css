@@ -362,3 +362,29 @@
 .statusbar__goal .progress {
   width: 3.5rem;
 }
+
+/* Soulignements de la correction française. Les trois catégories se distinguent par la couleur
+   ET par la forme du trait (ondulé / double ondulé / pointillé), pas seulement par la couleur. */
+.tiptap .gc {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  text-decoration-skip-ink: none;
+}
+
+.tiptap .gc--spelling {
+  text-decoration-style: wavy;
+  text-decoration-color: var(--color-danger);
+}
+
+.tiptap .gc--grammar {
+  text-decoration-style: wavy;
+  text-decoration-color: var(--color-grammar);
+  text-underline-offset: 0.24em;
+}
+
+.tiptap .gc--style {
+  text-decoration-style: dotted;
+  text-decoration-color: var(--color-style);
+  text-decoration-thickness: 2px;
+}

@@ -44,6 +44,7 @@ describe('réglages d’affichage de l’éditeur', () => {
       columnWidth: 80,
       paragraphIndent: 1.5,
       frenchTypography: false,
+      grammarEnabled: false,
       sessionGoal: 500
     })
     expect(s).toEqual({
@@ -53,8 +54,15 @@ describe('réglages d’affichage de l’éditeur', () => {
       columnWidth: 80,
       paragraphIndent: 1.5,
       frenchTypography: false,
+      grammarEnabled: false,
       sessionGoal: 500
     })
+  })
+
+  it('la correction est active par défaut et une valeur invalide retombe sur le défaut', () => {
+    expect(DEFAULT_EDITOR_SETTINGS.grammarEnabled).toBe(true)
+    expect(sanitizeEditorSettings({ grammarEnabled: 'non' }).grammarEnabled).toBe(true)
+    expect(sanitizeEditorSettings({}).grammarEnabled).toBe(true)
   })
 
   it('produit des variables CSS', () => {

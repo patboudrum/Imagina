@@ -21,6 +21,8 @@ interface Props {
   x: number
   y: number
   label: string
+  /** Texte explicatif affiché en tête du menu (non interactif). */
+  header?: string
   items: readonly MenuItem[]
   onClose: () => void
 }
@@ -31,7 +33,7 @@ const EDGE = 8
  * Menu contextuel : s'ouvre à un point de l'écran, se garde dans la fenêtre, se parcourt aux
  * flèches, se ferme avec Échap ou un clic à l'extérieur (le focus revient où il était).
  */
-export function ContextMenu({ x, y, label, items, onClose }: Props): React.JSX.Element {
+export function ContextMenu({ x, y, label, header, items, onClose }: Props): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ left: x, top: y })
   const previousFocus = useRef<Element | null>(document.activeElement)
@@ -46,9 +48,20 @@ export function ContextMenu({ x, y, label, items, onClose }: Props): React.JSX.E
     })
   }, [x, y, items.length])
 
+  // Le focus va au premier élément actif. Si le menu n'en a pas encore (suggestions en cours de
+  // chargement), il prend le focus lui-même (Échap fonctionne) puis le donne au premier élément
+  // actif dès qu'il apparaît.
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')
-    first?.focus()
+    const menu = ref.current
+    if (!menu) return
+    const inside = menu.contains(document.activeElement) && document.activeElement !== menu
+    if (inside) return
+    const first = menu.querySelector<HTMLButtonElement>('button:not(:disabled)')
+    if (first) first.focus()
+    else menu.focus()
+  }, [items])
+
+  useEffect(() => {
     const outside = (e: MouseEvent): void => {
       if (ref.current && !ref.current.contains(e.target as Node)) onClose()
     }
@@ -90,11 +103,17 @@ export function ContextMenu({ x, y, label, items, onClose }: Props): React.JSX.E
       className="context-menu"
       role="menu"
       aria-label={label}
+      tabIndex={-1}
       style={position}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
       data-testid="context-menu"
     >
+      {header && (
+        <p className="context-menu__header" data-testid="context-menu-header">
+          {header}
+        </p>
+      )}
       {items.map((item) => (
         <div key={item.id} role="none">
           {item.separatorBefore && <div className="context-menu__sep" role="separator" />}

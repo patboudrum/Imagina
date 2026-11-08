@@ -23,10 +23,12 @@ import {
   type StatusChange,
   type TagChange
 } from '@shared/project'
+import { sanitizeGrammarOptions, type DictionaryWord, type IgnoredRule } from '@shared/grammar'
 import { isDocJson } from '@shared/prosemirror-text'
 import { parseNodeTitle } from '@shared/validation'
 import { createBackup, healthyBackupsNewestFirst, listBackups } from './backups'
 import { isIntegrityOk, openDatabase } from './database'
+import * as grammarStore from './grammar-store'
 import * as labels from './labels'
 import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './migrations'
 import { getRow, getSummary, listNodes, localDay, writeContent } from './node-store'
@@ -36,6 +38,8 @@ import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-fo
 
 const SETTING_CLEAN = 'session.clean'
 const SETTING_DAILY_GOAL = 'goal.daily'
+const SETTING_GRAMMAR_ENABLED = 'grammar.enabled'
+const SETTING_GRAMMAR_OPTIONS = 'grammar.options'
 /** Taille maximale d'un document enregistré (protège contre une entrée aberrante). */
 const MAX_CONTENT_BYTES = 20 * 1024 * 1024
 /** À l'ouverture, une sauvegarde est faite si la dernière date de plus d'une heure. */
@@ -635,6 +639,86 @@ export class ProjectSession {
       )
       .all(match) as { id: number }[]
     return rows.map((r) => r.id)
+  }
+
+  // ───────────────────────── Correction française ─────────────────────────
+
+  /** La correction est active par défaut ; l'auteur peut la couper pour ce projet. */
+  isGrammarEnabled(): boolean {
+    this.assertOpen()
+    return getSetting(this.db, SETTING_GRAMMAR_ENABLED) !== 'false'
+  }
+
+  setGrammarEnabled(enabled: boolean): boolean {
+    return this.transaction(() => {
+      setSetting(this.db, SETTING_GRAMMAR_ENABLED, enabled ? 'true' : 'false')
+      this.dirtySinceBackup = true
+      return enabled
+    })
+  }
+
+  /** Écarts du projet par rapport aux réglages par défaut des catégories de contrôle. */
+  getGrammarOptions(): Record<string, boolean> {
+    this.assertOpen()
+    const raw = getSetting(this.db, SETTING_GRAMMAR_OPTIONS)
+    if (raw === null) return {}
+    try {
+      return sanitizeGrammarOptions(JSON.parse(raw))
+    } catch {
+      return {} // réglage illisible : on repart des valeurs par défaut
+    }
+  }
+
+  /** Remplace les écarts (les valeurs égales au défaut et les catégories inconnues sont écartées). */
+  setGrammarOptions(options: Record<string, boolean>): Record<string, boolean> {
+    return this.transaction(() => {
+      const clean = sanitizeGrammarOptions(options)
+      setSetting(this.db, SETTING_GRAMMAR_OPTIONS, JSON.stringify(clean))
+      this.dirtySinceBackup = true
+      return clean
+    })
+  }
+
+  listDictionaryWords(): DictionaryWord[] {
+    this.assertOpen()
+    return grammarStore.listWords(this.db)
+  }
+
+  addDictionaryWord(word: string, source: 'user' | 'world' = 'user'): DictionaryWord[] {
+    return this.transaction(() => {
+      grammarStore.addWord(this.db, word, this.now(), source)
+      this.dirtySinceBackup = true
+      return grammarStore.listWords(this.db)
+    })
+  }
+
+  removeDictionaryWord(id: number): DictionaryWord[] {
+    return this.transaction(() => {
+      grammarStore.removeWord(this.db, id)
+      this.dirtySinceBackup = true
+      return grammarStore.listWords(this.db)
+    })
+  }
+
+  listIgnoredRules(): IgnoredRule[] {
+    this.assertOpen()
+    return grammarStore.listIgnoredRules(this.db)
+  }
+
+  ignoreGrammarRule(ruleId: string): IgnoredRule[] {
+    return this.transaction(() => {
+      grammarStore.ignoreRule(this.db, ruleId, this.now())
+      this.dirtySinceBackup = true
+      return grammarStore.listIgnoredRules(this.db)
+    })
+  }
+
+  reactivateGrammarRule(ruleId: string): IgnoredRule[] {
+    return this.transaction(() => {
+      grammarStore.reactivateRule(this.db, ruleId)
+      this.dirtySinceBackup = true
+      return grammarStore.listIgnoredRules(this.db)
+    })
   }
 
   // ───────────────────────── Sauvegardes ─────────────────────────

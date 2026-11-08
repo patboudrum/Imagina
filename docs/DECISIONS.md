@@ -12,6 +12,8 @@ Choix d'Electron plutôt que Tauri 2, Qt ou Flutter : rendu identique sur Window
 
 Léger, hors ligne, JS dans un `worker_thread`. Licence GPL v3 : sans conséquence en usage personnel ; à reconsidérer (isolation en processus séparé, ou LanguageTool LGPL) avant toute distribution. Interface `GrammarProvider` abstraite pour pouvoir changer.
 
+_Mise à jour (phase 5, voir ADR-012)_ : l'auteur a décidé que l'application ne deviendra jamais payante et que toute distribution se ferait sous licence **open source** ; la GPL de Grammalecte n'est donc plus un obstacle et l'option « processus séparé » ou LanguageTool n'est plus nécessaire pour des raisons de licence.
+
 ## ADR-004 – Éditeur WYSIWYG en JSON ProseMirror (validé, phase 0)
 
 Les commentaires, notes de bas de page, mentions `@` et décorations de correction se représentent mal en Markdown. Markdown conservé en import/export.
@@ -71,6 +73,20 @@ Le schéma v1 ne contient que ce que la phase 2 utilise, plus `writing_log` et F
 - **Champs de fiche non rognés** côté processus principal (enregistrement pendant la frappe) ; filtres insensibles à la casse et aux accents.
 - **Pas d'annulation des opérations de structure** pour l'instant (corbeille, instantanés et sauvegardes suffisent comme filet) ; à reconsidérer si le besoin se confirme.
 
+## ADR-012 – Correction française : Grammalecte JS vendorisé dans un worker (phase 5)
+
+- **Moteur** : Grammalecte 2.3.0, JavaScript, `worker_thread` (choix confirmé après comparaison avec la version Python — interpréteur à embarquer, serveur local — et LanguageTool — Java, 300 à 500 Mo de mémoire). Aucune dépendance d'exécution supplémentaire, aucun port réseau. Licence : GPL-3.0 ; l'application sera, si elle est distribuée, open source (voir ADR-003).
+- **Source du code** : Grammalecte n'est pas sur npm. Les modules du moteur sont extraits de l'extension Firefox officielle (addons.mozilla.org) et **copiés sans modification** dans `vendor/grammalecte/` avec leur licence, l'empreinte SHA-256 de l'archive d'origine et la liste des fichiers conservés (`SOURCE.md`). Seul le dictionnaire `fr-allvars.json` (orthographes classique et rectifiée) est gardé.
+- **Chargement** : contexte `vm` isolé reproduisant le chargement du worker officiel, plutôt que le mode `require` de ces fichiers (partiellement maintenu : `self`/`option` non définis, exports incomplets). Le moteur ne voit ni `process`, ni `require`, ni le disque, ni le réseau.
+- **Jamais bloquant** : vérification asynchrone après une pause, par paragraphe nouveau ou modifié ; le processus principal relaie sans calculer. Un plantage ou un blocage (30 s) fait redémarrer le moteur à la demande ; abandon après 3 plantages par minute.
+- **Soulignements = décorations** ProseMirror : ils ne font pas partie du document (aucune persistance, aucun pas d'historique). Le schéma de l'éditeur n'est pas modifié.
+- **Données par projet** (migration v4) : dictionnaire personnel, règles ignorées et catégories de contrôle sont dans `project.db` : un projet reste autonome (sauvegardes, copie, autre machine). Pas de dictionnaire global pour l'instant ; la section Monde (phase 6) alimentera la table (`source = 'world'`).
+- **Ignorer** à trois niveaux : cette occurrence (mémoire de session), cette règle (projet), ce mot (dictionnaire du projet). Le moteur ne filtre que ses règles regex : le filtrage des règles ignorées est donc refait sur les résultats.
+- **Résultats périmés** : un compteur d'époque (dictionnaire, règles, catégories, redémarrage) relevé avant chaque envoi permet à l'interface d'écarter un résultat calculé avant un changement.
+- **Catégories** : les 35 catégories utiles sont listées dans `shared/grammar.ts` avec leur valeur par défaut ; un test les compare aux valeurs du moteur pour détecter une mise à jour qui les changerait. Seuls les écarts sont enregistrés. Quelques catégories ajoutées par Grammalecte mais techniques (`html`, `latex`, `md`, `idrule`) ne sont pas proposées.
+- **Accessibilité** : alternative clavier à chaque action de souris (`F8`, `Maj+F8`, `Alt+Entrée`, panneau de remarques) ; trois apparences distinctes par la forme du trait et pas seulement par la couleur.
+- **ESLint et Prettier ignorent `vendor/`** (code tiers non modifié).
+
 ## Licences des dépendances principales
 
-Electron, React, Vite, Zustand, i18next, TipTap, ProseMirror, Vitest, Playwright, electron-builder : MIT / Apache-2. `lucide-react` : ISC. Polices Inter et Literata : SIL OFL 1.1. Aucune dépendance copyleft à ce stade. Grammalecte (GPL v3) sera ajouté en phase 5 (voir ADR-003).
+Electron, React, Vite, Zustand, i18next, TipTap, ProseMirror, Vitest, Playwright, electron-builder : MIT / Apache-2. `lucide-react` : ISC. Polices Inter et Literata : SIL OFL 1.1. Aucune dépendance copyleft à ce stade. Grammalecte 2.3.0 (GPL v3, `graphspell/dawg.js` en MPL 2) est vendorisé dans `vendor/grammalecte/` depuis la phase 5 (voir ADR-003 et ADR-012) ; la licence du dictionnaire reste à vérifier avant distribution.

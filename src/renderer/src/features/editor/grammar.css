@@ -1,0 +1,195 @@
+/* Panneau « Correction » (inspecteur) et dialogue du dictionnaire. */
+.grammar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.grammar-panel__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.grammar-panel__toggle input {
+  margin-top: 0.2em;
+}
+
+.grammar-panel__warning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.grammar-panel__count {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.grammar-panel__dictionary {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.grammar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.grammar-list__row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.grammar-list__go {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+}
+
+.grammar-list__go:hover {
+  background: var(--color-hover);
+}
+
+.grammar-list__text {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grammar-list__msg {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.grammar-list__fix {
+  flex: none;
+  max-width: 7rem;
+  align-self: center;
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+}
+
+.grammar-badge {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+
+.grammar-badge--spelling {
+  color: var(--color-danger);
+}
+
+.grammar-badge--grammar {
+  color: var(--color-grammar);
+}
+
+.grammar-badge--style {
+  color: var(--color-style);
+}
+
+.grammar-dialog {
+  gap: var(--space-5);
+}
+
+.grammar-dialog__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.grammar-dialog__heading {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.grammar-dialog__add {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.grammar-dialog__add .field__input {
+  flex: 1;
+}
+
+.grammar-dialog__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.grammar-dialog__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.grammar-dialog__row:last-child {
+  border-bottom: 0;
+}
+
+.grammar-dialog__word {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.grammar-dialog__source {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.grammar-dialog__group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.grammar-dialog__group legend {
+  padding-right: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}

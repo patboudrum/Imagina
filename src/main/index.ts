@@ -1,6 +1,12 @@
 import { join } from 'node:path'
+import { Worker } from 'node:worker_threads'
 import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import { IPC } from '@shared/ipc'
+import { GrammarService } from './grammar/grammar-service'
+import type { WorkerData } from './grammar/protocol'
+import grammarWorkerPath from './grammar/worker?modulePath'
+import { resolveGrammarVendorDir } from './grammar/vendor-dir'
+import { WorkerGrammarProvider, type WorkerLike } from './grammar/worker-provider'
 import { registerIpc } from './ipc'
 import { ProjectManager } from './project-manager'
 
@@ -12,6 +18,25 @@ const isDev = !app.isPackaged
 const FLUSH_TIMEOUT_MS = 4000
 
 let manager: ProjectManager
+let grammarProvider: WorkerGrammarProvider
+
+/** Dossier de Grammalecte : `vendor/` en développement, ressources de l'application une fois empaquetée. */
+function grammarVendorDir(): string {
+  return resolveGrammarVendorDir({
+    startDir: __dirname,
+    resourcesPath: process.resourcesPath,
+    isPackaged: app.isPackaged
+  })
+}
+
+function createGrammarWorker(): WorkerLike {
+  const workerData: WorkerData = { vendorDir: grammarVendorDir() }
+  // Plafond mémoire : un moteur emballé ne doit jamais faire tomber l'application.
+  return new Worker(grammarWorkerPath, {
+    workerData,
+    resourceLimits: { maxOldGenerationSizeMb: 1024 }
+  }) as unknown as WorkerLike
+}
 
 /** Demande à l'interface d'enregistrer ce qui est en attente ; ne bloque jamais plus de 4 s. */
 function requestFlush(win: BrowserWindow): Promise<void> {
@@ -48,7 +73,7 @@ function createWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      spellcheck: false // la correction française viendra de Grammalecte (phase 5)
+      spellcheck: false // la correction française est assurée par Grammalecte (soulignements de l'éditeur)
     }
   })
 
@@ -112,7 +137,14 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     manager = new ProjectManager(join(app.getPath('userData'), 'recent-projects.json'))
-    registerIpc(manager)
+    grammarProvider = new WorkerGrammarProvider({ createWorker: createGrammarWorker })
+    const grammar = new GrammarService(grammarProvider, () => manager.current)
+    manager.onSessionChange((session) => {
+      void grammar.onSessionChange(session).catch((error) => {
+        console.error('[imagina] initialisation du correcteur', error)
+      })
+    })
+    registerIpc(manager, grammar)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -130,5 +162,6 @@ if (!app.requestSingleInstanceLock()) {
     } catch (error) {
       console.error('[imagina] erreur à la fermeture du projet', error)
     }
+    void grammarProvider?.dispose()
   })
 }

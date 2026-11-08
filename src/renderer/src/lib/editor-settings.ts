@@ -30,6 +30,8 @@ export interface EditorSettings {
   paragraphIndent: number
   /** Typographie française à la frappe (espaces insécables, guillemets…). */
   frenchTypography: boolean
+  /** Correction orthographique et grammaticale (réglage global ; chaque projet peut aussi la couper). */
+  grammarEnabled: boolean
   /** Objectif de mots pour la session d'écriture en cours (null = aucun). */
   sessionGoal: number | null
 }
@@ -41,6 +43,7 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   columnWidth: 70,
   paragraphIndent: 0,
   frenchTypography: true,
+  grammarEnabled: true,
   sessionGoal: null
 }
 
@@ -92,6 +95,8 @@ export function sanitizeEditorSettings(raw: unknown): EditorSettings {
     ),
     frenchTypography:
       typeof v['frenchTypography'] === 'boolean' ? v['frenchTypography'] : d.frenchTypography,
+    grammarEnabled:
+      typeof v['grammarEnabled'] === 'boolean' ? v['grammarEnabled'] : d.grammarEnabled,
     sessionGoal: sanitizeGoal(v['sessionGoal'])
   }
 }

@@ -7,6 +7,7 @@ import { flushAll } from '@renderer/lib/flush-registry'
 import { useCartableStore, type CartableView } from '@renderer/store/cartable-store'
 import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
+import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
 
@@ -52,6 +53,68 @@ export function buildCommands(t: TFunction): Command[] {
         project.showNotice(
           settings.frenchTypography ? 'notices.typographyOff' : 'notices.typographyOn'
         )
+      }
+    },
+    {
+      id: 'toggle-grammar',
+      label: t('palette.toggleGrammar'),
+      keywords: 'correction orthographe grammaire correcteur grammalecte soulignement',
+      run: () => {
+        const grammar = useGrammarStore.getState()
+        const next = !useEditorSettings.getState().grammarEnabled
+        grammar.setGlobalEnabled(next)
+        project.showNotice(next ? 'notices.grammarOn' : 'notices.grammarOff')
+      }
+    },
+    {
+      id: 'toggle-grammar-project',
+      label: t('palette.toggleGrammarProject'),
+      keywords: 'correction orthographe grammaire correcteur projet',
+      run: () => {
+        const grammar = useGrammarStore.getState()
+        if (!grammar.state) return
+        const next = !grammar.state.projectEnabled
+        void grammar.setProjectEnabled(next).then(() => {
+          project.showNotice(next ? 'notices.grammarOn' : 'notices.grammarOff')
+        })
+      }
+    },
+    {
+      id: 'next-grammar-issue',
+      label: t('palette.nextIssue'),
+      keywords: 'correction remarque suivante erreur faute',
+      run: () => void getCurrentEditor()?.commands.goToGrammarIssue(1)
+    },
+    {
+      id: 'previous-grammar-issue',
+      label: t('palette.previousIssue'),
+      keywords: 'correction remarque precedente erreur faute',
+      run: () => void getCurrentEditor()?.commands.goToGrammarIssue(-1)
+    },
+    {
+      id: 'grammar-dictionary',
+      label: t('palette.grammarDictionary'),
+      keywords: 'dictionnaire personnel mots regles ignorees correction categories',
+      run: () => useGrammarStore.getState().setDialogOpen(true)
+    },
+    {
+      id: 'add-selection-to-dictionary',
+      label: t('palette.addSelectionToDictionary'),
+      keywords: 'dictionnaire ajouter mot nom correction',
+      run: () => {
+        const editor = getCurrentEditor()
+        const { from, to } = editor?.state.selection ?? { from: 0, to: 0 }
+        const selected = editor?.state.doc.textBetween(from, to, ' ').trim() ?? ''
+        if (selected === '') {
+          project.showNotice('notices.nothingToAdd')
+          return
+        }
+        void useGrammarStore
+          .getState()
+          .addWord(selected)
+          .then((added) => {
+            if (added) project.showNotice('notices.wordAdded')
+          })
       }
     },
     {
