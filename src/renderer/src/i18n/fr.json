@@ -118,7 +118,10 @@
     "nothingToAdd": "Sélectionnez d'abord un mot à ajouter",
     "noMention": "Le curseur n’est pas dans un lien vers une fiche.",
     "nothingToSearch": "Sélectionnez d'abord un passage de texte à rechercher.",
-    "noSearchResults": "Aucun résultat de recherche : lancez d'abord une recherche."
+    "noSearchResults": "Aucun résultat de recherche : lancez d'abord une recherche.",
+    "focusNeedsScene": "Choisissez une scène dans le Cartable pour écrire sans distraction.",
+    "typewriterOn": "Mode machine à écrire activé",
+    "typewriterOff": "Mode machine à écrire désactivé"
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -269,7 +272,14 @@
     "searchSelection": "Rechercher le texte sélectionné",
     "searchNext": "Résultat de recherche suivant",
     "searchPrevious": "Résultat de recherche précédent",
-    "savedSearch": "Recherche enregistrée : {{name}}"
+    "savedSearch": "Recherche enregistrée : {{name}}",
+    "focusMode": "Écrire sans distraction (plein écran)",
+    "typewriter": "Activer/désactiver le mode machine à écrire",
+    "focusLevel": {
+      "off": "Focus : ne rien estomper",
+      "sentence": "Focus : phrase en cours",
+      "paragraph": "Focus : paragraphe en cours"
+    }
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -1045,6 +1055,44 @@
       "nameLabel": "Nom de la recherche à enregistrer",
       "save": "Enregistrer",
       "delete": "Supprimer la recherche « {{name}} »"
+    }
+  },
+  "focus": {
+    "enter": "Écrire sans distraction",
+    "exit": "Quitter le mode sans distraction",
+    "bar": {
+      "label": "Mode sans distraction",
+      "typewriter": "Mode machine à écrire (ligne courante centrée)",
+      "level": "Focus : {{level}} (cliquer pour changer)",
+      "settings": "Réglages du mode sans distraction"
+    },
+    "levels": {
+      "off": "Aucun",
+      "sentence": "Phrase",
+      "paragraph": "Paragraphe"
+    },
+    "backgrounds": {
+      "theme": "Celui du thème",
+      "sepia": "Sépia",
+      "slate": "Ardoise"
+    },
+    "settings": {
+      "title": "Mode sans distraction",
+      "typewriter": "Mode machine à écrire",
+      "typewriterHint": "La ligne en cours reste à hauteur fixe, le texte défile.",
+      "level": "Focus",
+      "theme": "Thème",
+      "background": "Fond",
+      "sessionGoal": "Objectif de séance",
+      "counter": "Afficher le compteur de mots",
+      "sounds": "Sons discrets",
+      "soundsHint": "Léger bruit de frappe et petit carillon quand l’objectif de séance est atteint.",
+      "fullscreen": "Mettre la fenêtre en plein écran",
+      "fullscreenHint": "Quitter le plein écran (F11) quitte aussi le mode.",
+      "reset": "Rétablir les réglages du mode"
+    },
+    "hud": {
+      "session": "Séance {{value}} / {{goal}}"
     }
   }
 }

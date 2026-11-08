@@ -15,6 +15,9 @@ import { useSearchStore } from '@renderer/store/search-store'
 import { stepHit } from '@renderer/features/search/search-actions'
 import { showInEditor } from '@renderer/features/research/reference-actions'
 import { useUiStore } from '@renderer/store/ui-store'
+import { useFocusSettings } from '@renderer/store/focus-settings-store'
+import { toggleFocusMode } from '@renderer/features/focus/focus-actions'
+import { FOCUS_LEVELS } from '@renderer/lib/focus-settings'
 import { useWorldStore } from '@renderer/store/world-store'
 import { mentionIdAt } from '@renderer/features/editor/mention-extension'
 
@@ -49,6 +52,28 @@ export function buildCommands(t: TFunction): Command[] {
       run: () => ui.setSection(id)
     })),
     { id: 'toggle-theme', label: t('palette.toggleTheme'), run: () => ui.cycleTheme() },
+    {
+      id: 'toggle-focus-mode',
+      label: t('palette.focusMode'),
+      keywords: 'sans distraction plein ecran ecriture zen concentration f11',
+      run: toggleFocusMode
+    },
+    {
+      id: 'toggle-typewriter',
+      label: t('palette.typewriter'),
+      keywords: 'machine a ecrire ligne centree sans distraction',
+      run: () => {
+        const focus = useFocusSettings.getState()
+        focus.update({ typewriter: !focus.typewriter })
+        project.showNotice(focus.typewriter ? 'notices.typewriterOff' : 'notices.typewriterOn')
+      }
+    },
+    ...FOCUS_LEVELS.map((level): Command => ({
+      id: `focus-level-${level}`,
+      label: t(`palette.focusLevel.${level}`),
+      keywords: 'focus estomper phrase paragraphe sans distraction',
+      run: () => useFocusSettings.getState().update({ focusLevel: level })
+    })),
     { id: 'toggle-inspector', label: t('panels.toggleInspector'), run: () => ui.toggleInspector() },
     {
       id: 'toggle-french-typography',

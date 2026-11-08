@@ -249,3 +249,45 @@ Volet non modal à droite : l'éditeur reste utilisable à gauche.
 - **Filtres** (repliés par défaut, compteur sur le bouton) : statut, étiquettes, point de vue, lieu, dates, portion, fiche présente, éléments exclus ; l'œil barré d'un résultat exclut l'élément.
 - **Remplacer** : champ, aperçu en ligne (~~ancien~~ nouveau), cases par occurrence et par élément, bouton avec le nombre exact → confirmation → avis avec « Annuler » ; liste des remplacements récents.
 - **Résultats** : groupes (scène, fiche, document) avec décompte, chemin, champ, extrait surligné ; le clic ouvre et sélectionne ; la ligne courante est marquée (`F3` pour la suivante).
+
+## 10. Mode sans distraction (phase 9, `F11`)
+
+Plein écran : seul le texte reste. Au repos :
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                                                                          │
+│                                                                          │
+│              Il pleut. Elle sort.  Le vent se lève sur la lande,         │  ← ligne courante
+│              ░░░░░░░░░░░░░░░░░░░░  et personne ne l'attend.              │    (≈ 45 % de la hauteur,
+│                                                                          │     autres phrases estompées)
+│                                                                          │
+│                                                           189 mots  Séance 120 / 500
+│▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│  ← trait de progression de la séance
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+Au mouvement de la souris (disparaît à la frappe ou après 2,5 s) :
+
+```
+          ┌─────────────────────────────────────────────────────────┐
+          │ Scène 1   [⌖ machine à écrire] [◎ focus] [☼ thème] [⚙] │ [⤡ quitter]
+          └─────────────────────────────────────────────────────────┘
+                                                        ┌ Mode sans distraction ───────┐
+                                                        │ ☑ Mode machine à écrire      │
+                                                        │ Focus        [Phrase       ▾]│
+                                                        │ Police       [Literata     ▾]│
+                                                        │ Taille       ──●────── 18 px │
+                                                        │ Largeur      ───●───── 70 car│
+                                                        │ Thème        [Système      ▾]│
+                                                        │ Fond         [Celui du thème▾]│
+                                                        │ Obj. séance  [ 500          ]│
+                                                        │ ☑ Compteur  ☐ Sons  ☑ Plein écran│
+                                                        │ [Rétablir les réglages du mode]│
+                                                        └──────────────────────────────┘
+```
+
+- **Entrer** : `F11`, bouton ⤢ de l'en-tête du Cartable, ou palette. **Sortir** : `Échap`, `F11`, bouton ⤡.
+- **Focus** : bouton ◎ = Aucun → Phrase → Paragraphe ; le reste du texte est estompé (32 % / 38 %).
+- **Fonds** : celui du thème, Sépia (clair), Ardoise (sombre).
+- Un échec d'enregistrement s'affiche en bas, au centre, même barre masquée.

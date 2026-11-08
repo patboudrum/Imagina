@@ -8,6 +8,8 @@ import { SceneEditor } from '@renderer/features/editor/SceneEditor'
 import { loadSceneDoc } from '@renderer/features/editor/scene-doc'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useEditorStore } from '@renderer/store/editor-store'
+import { useFocusSettings } from '@renderer/store/focus-settings-store'
+import { useUiStore } from '@renderer/store/ui-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { NNBSP, NBSP } from '@shared/french-typography'
 import { docToPlainText, textToDocJson } from '@shared/prosemirror-text'
@@ -256,6 +258,8 @@ describe('composant SceneEditor', () => {
 
   afterEach(() => {
     delete (window as { imagina?: unknown }).imagina
+    useUiStore.setState({ focusMode: false })
+    useFocusSettings.getState().reset()
   })
 
   it('charge la scène, affiche les compteurs et le texte', async () => {
@@ -267,6 +271,35 @@ describe('composant SceneEditor', () => {
     expect(screen.getByTestId('stat-chars')).toHaveTextContent('21 caractères')
     expect(screen.getByTestId('stat-chars-no-spaces')).toHaveTextContent('18 sans espaces')
     expect(screen.getByTestId('stat-reading')).toHaveTextContent('1 min')
+  })
+
+  it('en mode sans distraction : outils et compteurs masqués, texte et enregistrement intacts', async () => {
+    const { saveContent } = installApi(textToDocJson('Il pleut. Elle sort.'))
+    render(<SceneEditor nodeId={7} />)
+    await screen.findByTestId('editor-content')
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
+    expect(screen.getByTestId('scene-editor')).toHaveAttribute('data-focus', 'false')
+
+    useFocusSettings.getState().update({ focusLevel: 'sentence', typewriter: true })
+    act(() => useUiStore.getState().setFocusMode(true))
+    const surface = screen.getByTestId('scene-editor')
+    expect(surface).toHaveAttribute('data-focus', 'true')
+    expect(surface).toHaveAttribute('data-focus-level', 'sentence')
+    expect(surface).toHaveAttribute('data-typewriter', 'true')
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('scene-stats')).not.toBeInTheDocument()
+    // Le bloc courant est mis en avant ; changer de mode ne modifie ni n'enregistre le texte.
+    await waitFor(() =>
+      expect(screen.getByTestId('editor-content').querySelector('.focus-active')).not.toBeNull()
+    )
+    expect(screen.getByTestId('editor-content')).toHaveTextContent('Il pleut. Elle sort.')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(saveContent).not.toHaveBeenCalled()
+
+    act(() => useUiStore.getState().setFocusMode(false))
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
+    expect(screen.getByTestId('scene-editor')).not.toHaveAttribute('data-focus-level')
+    expect(screen.getByTestId('editor-content').querySelector('.focus-active')).toBeNull()
   })
 
   it('n’ouvre jamais une page vide modifiable si la lecture échoue', async () => {

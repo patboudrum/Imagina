@@ -1,11 +1,17 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PanelRight, Search, ShieldCheck, X } from 'lucide-react'
+import { Maximize2, PanelRight, Search, ShieldCheck, X } from 'lucide-react'
 import { CartableStage } from '@renderer/features/cartable/CartableStage'
 import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
 import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
 import { ViewSwitcher } from '@renderer/features/cartable/ViewSwitcher'
 import { GrammarDialog } from '@renderer/features/editor/GrammarDialog'
+import { toggleFocusMode } from '@renderer/features/focus/focus-actions'
+import { FocusBar } from '@renderer/features/focus/FocusBar'
+import { FocusController } from '@renderer/features/focus/FocusController'
+import { FocusHud } from '@renderer/features/focus/FocusHud'
+import '@renderer/features/focus/focus.css'
+import { useFocusSettings } from '@renderer/store/focus-settings-store'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
@@ -60,6 +66,8 @@ export function Workspace(): React.JSX.Element {
   const toggleInspector = useUiStore((s) => s.toggleInspector)
   const openPalette = useUiStore((s) => s.openPalette)
   const openSearch = useSearchStore((s) => s.openPanel)
+  const focusMode = useUiStore((s) => s.focusMode)
+  const focusBackground = useFocusSettings((s) => s.background)
   const hasProject = useProjectStore((s) => s.project !== null)
   const Icon = SECTION_ICONS[section]
 
@@ -89,7 +97,12 @@ export function Workspace(): React.JSX.Element {
   }, [isResearch, loadResearch])
 
   return (
-    <div className="workspace" data-testid="workspace">
+    <div
+      className="workspace"
+      data-testid="workspace"
+      data-focus={focusMode}
+      data-focus-bg={focusMode && focusBackground !== 'theme' ? focusBackground : undefined}
+    >
       <Sidebar />
 
       <aside className="nav-panel" aria-label={t(`sections.${section}.navTitle`)}>
@@ -113,6 +126,18 @@ export function Workspace(): React.JSX.Element {
           {isCartable && <ViewSwitcher />}
           <div className="stage__tools">
             {isCartable && cartableView === 'write' && <ReferenceToggle />}
+            {isCartable && cartableView === 'write' && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={toggleFocusMode}
+                aria-label={t('focus.enter')}
+                title={`${t('focus.enter')} (F11)`}
+                data-testid="enter-focus"
+              >
+                <Maximize2 size={18} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               className="btn btn--ghost"
@@ -179,7 +204,10 @@ export function Workspace(): React.JSX.Element {
 
       <StatusBar />
       <GrammarDialog />
-      <SearchPanel />
+      {!focusMode && <SearchPanel />}
+      <FocusController />
+      {focusMode && <FocusBar />}
+      {focusMode && <FocusHud />}
     </div>
   )
 }

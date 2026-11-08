@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 8 terminée, **en attente du feu vert** pour la phase 9 (Mode sans distraction).
+- **Phase en cours : aucune.** Phase 9 terminée, **en attente du feu vert** pour la phase 10 (Statistiques).
 
 ## Phases
 
@@ -19,7 +19,7 @@
 | 6 – Monde                  | ✅ Terminée                                      |
 | 7 – Recherche (doc)        | ✅ Terminée                                      |
 | 8 – Recherche avancée      | ✅ Terminée                                      |
-| 9 – Sans distraction       | ⏳                                               |
+| 9 – Sans distraction       | ✅ Terminée                                      |
 | 10 – Statistiques          | ⏳                                               |
 | 11 – Export                | ⏳                                               |
 | 12 – Finition              | ⏳                                               |
@@ -222,6 +222,32 @@ Comment tester :
 
 Hors périmètre (prévu plus tard ou non retenu) : **remplacer dans le Monde et les documents** (les résultats y sont en lecture seule — les champs de fiche sont des JSON, et renommer une fiche a des effets sur la détection et le dictionnaire), recherche dans le **texte des PDF** (demanderait PDF.js dans le processus principal), recherche **à cheval sur deux paragraphes** (la recherche se fait paragraphe par paragraphe), recherche dans le **synopsis du projet**, **index FTS5** pour la recherche avancée (voir ADR-015 : mesuré inutile à cette échelle), résultats « un par un » avec « Remplacer cette occurrence » (on décoche pour exclure), filtre « personnage présent » par texte (c'est la fiche qui est choisie), historique de recherche, **filtre de la liste de la section Recherche** : il ne porte toujours que sur le début des textes (la recherche globale couvre, elle, tout le texte).
 
+## Phase 9 – Mode sans distraction (terminée)
+
+Livré :
+
+- **Entrée / sortie** : `F11`, bouton « agrandir » de l'en-tête du Cartable (vue « Écrire »), palette (« Écrire sans distraction »), `Échap` ou bouton de la barre pour sortir. Il faut une **scène sélectionnée** (sinon un avis l'explique dans la barre d'état) ; le mode se coupe tout seul si la scène disparaît (corbeille…), si l'on change de vue ou de section, ou si l'on demande la recherche (son volet est masqué dans le mode). Jamais mémorisé : l'application démarre toujours en mode normal.
+- **Interface épurée** : seule la zone d'écriture reste (barre latérale, plan, inspecteur, barre d'état, en-tête, barre d'outils de l'éditeur, compteurs et panneau de référence masqués ; l'état du panneau de référence est conservé). **La même instance de l'éditeur reste montée** : curseur, historique d'annulation et enregistrement ne sont jamais interrompus.
+- **Plein écran** de la fenêtre (option, activée par défaut) ; si le système quitte le plein écran, le mode est quitté aussi.
+- **Barre discrète** (titre de la scène, machine à écrire, niveau de focus, thème, réglages, quitter) : invisible pendant l'écriture, elle réapparaît au **mouvement de la souris** (les mouvements nuls, causés par le défilement, sont ignorés), reste visible quand on la survole, quand les réglages sont ouverts ou qu'elle a le focus clavier (`Tab`), et se masque dès qu'on tape.
+- **Mode machine à écrire** : la ligne courante reste à ≈ 45 % de la hauteur ; le texte défile à la frappe et aux flèches (pas au clic).
+- **Focus** : « Aucun », « Phrase » ou « Paragraphe » — tout le reste est estompé (par décorations, le texte n'est jamais modifié). Phrases découpées par une heuristique française (`lib/sentences.ts`).
+- **Réglages** (panneau de la barre) : machine à écrire, focus, police, taille, largeur de colonne (ce sont les réglages d'affichage de l'éditeur, communs), thème clair/sombre/système, **fond** (celui du thème, Sépia, Ardoise), objectif de séance, compteur, sons, plein écran. Stockage local (`imagina-focus`), validé à la lecture.
+- **Compteur discret** (mots de la scène en direct, progression de la séance et trait fin en bas d'écran). L'**échec d'enregistrement** reste affiché, même interface masquée.
+- **Sons discrets** (désactivés par défaut), synthétisés — aucun fichier : léger bruit de frappe, « toc » pour Entrée, carillon quand l'objectif de séance est atteint.
+- Tests : 739 unitaires au total (Vitest) + 1 test e2e (`focus.spec.ts` : masquage, plein écran réel, réapparition de la barre, focus paragraphe et phrase, machine à écrire mesurée, `Échap` / `F11` / sortie par le système, texte intact).
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir un projet, sélectionner une scène (vue « Écrire »), appuyer sur **F11** : la fenêtre passe en plein écran, il ne reste que le texte. Une barre apparaît quelques secondes.
+2. Écrire : la barre disparaît. Bouger la souris : elle revient. Ses boutons : machine à écrire, focus (clic = Aucun → Phrase → Paragraphe), thème, réglages ⚙, quitter.
+3. **Focus** : mettre « Paragraphe » puis « Phrase » ; les autres paragraphes / phrases s'estompent et la mise en évidence suit le curseur (flèches, clic).
+4. **Machine à écrire** : écrire une page entière ; la ligne en cours ne descend plus, c'est le texte qui monte.
+5. Réglages ⚙ : largeur de colonne, police, taille, fond Sépia / Ardoise, objectif de séance (ex. 50 : un trait de progression grandit en bas ; à 50 mots, le compteur passe au vert), sons (cocher, écrire : léger « tac »).
+6. **Échap** (ou F11) : l'interface revient, le texte est intact et enregistré. Essayer aussi de mettre la scène à la corbeille depuis une autre fenêtre… (le mode se ferme) ou d'ouvrir la palette (`Ctrl+K`) : elle reste utilisable dans le mode, `Échap` la ferme sans quitter le mode.
+
+Reste / limites : voir « Problèmes connus » (phase 9).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -273,6 +299,15 @@ Hors périmètre (prévu plus tard ou non retenu) : **remplacer dans le Monde et
 - La **recherche et le remplacement lisent le texte enregistré** : le texte en cours de frappe est enregistré juste avant (comme pour les autres opérations), jamais l'inverse.
 - Les occurrences sont repérées par **numéro de paragraphe** : si on modifie la scène entre la recherche et le clic sur un résultat, le curseur peut tomber à côté (le texte n'est jamais modifié par un clic) ; relancer la recherche (elle l'est dès qu'on modifie la requête).
 
-## Prochaine étape : Phase 9 (Mode sans distraction)
+- **Mode sans distraction (phase 9)** : le **focus « phrase »** repose sur une heuristique (point, `!`, `?`, `…` suivis d'une espace puis d'une majuscule / d'un chiffre / d'un guillemet ou tiret ouvrant ; pas de coupure après `M.`, `Mme`, `etc.`, une initiale ni avant une minuscule). Elle se trompe sur certaines abréviations rares ; l'effet est seulement visuel. Le focus ne s'applique qu'aux paragraphes, titres et séparateurs de scène (pas de finesse dans les listes : chaque élément de liste est un « paragraphe »).
+- **Machine à écrire** : le défilement est instantané (pas d'animation) et recentre aussi à la reprise d'une scène ; une marge de ≈ 45 % / 55 % de la hauteur est ajoutée autour du texte pour pouvoir centrer la première et la dernière ligne (la barre de défilement paraît donc très longue).
+- **Plein écran** : testé sous Fedora (Wayland / X11 via Playwright) ; sous Windows 11, non testé. Si le gestionnaire de fenêtres refuse le plein écran, le mode fonctionne quand même dans la fenêtre ; décocher « Mettre la fenêtre en plein écran » pour ne jamais le demander. Si la fenêtre était déjà en plein écran avant d'entrer dans le mode, la sortie la rétablit en fenêtre.
+- **Échap** quitte le mode sauf quand il sert à fermer autre chose (palette, fenêtre, menu, suggestions `@`, réglages) : l'Échap d'un éditeur ProseMirror est toujours « empêché », l'application regarde donc ce qui est ouvert plutôt que `defaultPrevented`.
+- **Sons** : les sons sont générés (Web Audio) et nécessitent un geste de l'utilisateur ; ils ne jouent que dans le texte du mode. Pas de réglage de volume (volontairement bas) ; pas de son sans le mode.
+- Les réglages du mode sont, comme ceux de l'éditeur, dans le stockage local de l'interface ; ils rejoindront la section Paramètres en phase 12.
+- Le **fond** « Sépia / Ardoise » ne s'applique qu'au mode ; le thème clair / sombre choisi reste celui de l'application entière (le bouton thème de la barre agit sur lui).
+- Le panneau de **recherche** n'est pas disponible dans le mode (il le quitte) ; le panneau de **référence** non plus (il revient à la sortie, ouvert comme avant).
 
-Plein écran épuré (seul le texte est visible, interface masquée, réapparition au survol / mouvement de la souris), **mode machine à écrire** (ligne courante centrée), **focus sur la phrase ou le paragraphe** (le reste est estompé), réglage de la largeur de colonne, police, thème, fond, sons discrets optionnels, compteur de mots discret et objectif de séance optionnel. Réutiliser : les réglages d'affichage de l'éditeur (`editor-settings-store`, `DisplaySettings`), `use-goal-progress`, `StatusBar`, le mode « Écrire » du Cartable, la palette (`commands.ts`). Attention : le panneau de recherche (`position: fixed`, volet de droite) et le panneau de référence devront se masquer en plein écran.
+## Prochaine étape : Phase 10 (Statistiques)
+
+Suivi quotidien des mots / caractères écrits (delta réel, avec gestion des suppressions : `writing_log` existe depuis la phase 2), graphiques (barres par jour, courbe cumulative, calendrier de chaleur, séries / _streak_, moyennes, meilleur jour), progression vers l'objectif du projet et la date limite (estimation de fin), statistiques par chapitre / scène / statut, temps d'écriture par session et vitesse, statistiques du texte (phrases, longueur moyenne, mots les plus fréquents, répétitions), filtres de période et export CSV. Réutiliser : `writing_log`, `use-goal-progress`, `lib/sentences.ts` (nombre de phrases), `lib/goals.ts`, `shared/prosemirror-text.ts`, la section « Statistiques » (déjà dans la barre latérale, vide). Lire d'abord le skill `dataviz` pour les graphiques ; il faudra une maquette (`docs/WIREFRAMES.md`) avant l'interface.

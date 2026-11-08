@@ -3,6 +3,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import type { Schema } from '@tiptap/pm/model'
 import { FrenchTypography } from './french-typography-extension'
+import { Focus, type FocusOptions } from './focus-extension'
 import { GrammarCheck, type GrammarOptions } from './grammar-extension'
 import { Mention, type MentionOptions } from './mention-extension'
 import { SceneBreak } from './scene-break'
@@ -14,6 +15,8 @@ export interface EditorExtensionsOptions {
   grammar?: Partial<GrammarOptions>
   /** Liens vers les fiches du Monde. La marque est TOUJOURS dans le schéma (un texte qui en contient ne doit jamais être mal lu) ; sans options, elle est inerte. */
   mention?: Partial<MentionOptions>
+  /** Mode sans distraction (focus et machine à écrire) : absent, l'éditeur n'a aucun effet de ce genre. */
+  focus?: Partial<FocusOptions>
 }
 
 /**
@@ -38,7 +41,8 @@ export function createEditorExtensions(options: EditorExtensionsOptions = {}): E
       isEnabled: options.isFrenchTypographyEnabled ?? ((): boolean => true)
     }),
     Placeholder.configure({ placeholder: options.placeholder ?? '' }),
-    ...(options.grammar ? [GrammarCheck.configure(options.grammar)] : [])
+    ...(options.grammar ? [GrammarCheck.configure(options.grammar)] : []),
+    ...(options.focus ? [Focus.configure(options.focus)] : [])
   ]
 }
 

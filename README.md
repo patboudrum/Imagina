@@ -50,6 +50,10 @@ Le correcteur est **Grammalecte** (GPL-3.0), copié tel quel dans `vendor/gramma
 
 `Ctrl+Maj+F` (ou la loupe de l'en-tête, ou la palette `Ctrl+K`) ouvre le panneau de recherche : texte des scènes, plan, Monde et documents ; options casse / mot entier / expression régulière / accents ; filtres ; **remplacer** avec aperçu, confirmation, sauvegarde préalable et **annulation** ; recherches enregistrées. `F3` / `Maj+F3` : occurrence suivante / précédente.
 
+## Écrire sans distraction
+
+`F11` (ou le bouton ⤢ de l'en-tête du Cartable, ou la palette) : plein écran, seul le texte reste. Une barre discrète réapparaît quand on bouge la souris : **mode machine à écrire** (ligne courante centrée), **focus** sur la phrase ou le paragraphe, thème, fond (sépia, ardoise), largeur de colonne, police, objectif de séance, compteur de mots, sons de frappe (désactivés par défaut). `Échap` ou `F11` pour sortir ; le texte est enregistré comme d'habitude.
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

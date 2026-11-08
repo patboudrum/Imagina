@@ -12,6 +12,8 @@ export interface UiState {
   themeSource: ThemeSource
   inspectorOpen: boolean
   paletteOpen: boolean
+  /** Mode sans distraction actif (jamais mémorisé : l'application démarre toujours en mode normal). */
+  focusMode: boolean
 
   enterWorkspace: () => void
   closeProject: () => void
@@ -21,6 +23,7 @@ export interface UiState {
   toggleInspector: () => void
   openPalette: () => void
   closePalette: () => void
+  setFocusMode: (active: boolean) => void
 }
 
 export const useUiStore = create<UiState>()(
@@ -31,16 +34,18 @@ export const useUiStore = create<UiState>()(
       themeSource: 'system',
       inspectorOpen: true,
       paletteOpen: false,
+      focusMode: false,
 
       enterWorkspace: () => set({ view: 'workspace' }),
-      closeProject: () => set({ view: 'home', paletteOpen: false }),
+      closeProject: () => set({ view: 'home', paletteOpen: false, focusMode: false }),
       // La section est mémorisée : revenir à une section retrouve son état (positions futures).
       setSection: (section) => set({ section, paletteOpen: false }),
       setThemeSource: (themeSource) => set({ themeSource }),
       cycleTheme: () => set((s) => ({ themeSource: nextThemeSource(s.themeSource) })),
       toggleInspector: () => set((s) => ({ inspectorOpen: !s.inspectorOpen })),
       openPalette: () => set({ paletteOpen: true }),
-      closePalette: () => set({ paletteOpen: false })
+      closePalette: () => set({ paletteOpen: false }),
+      setFocusMode: (focusMode) => set({ focusMode })
     }),
     {
       name: 'imagina-ui',

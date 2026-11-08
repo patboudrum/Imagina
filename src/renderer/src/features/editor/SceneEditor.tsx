@@ -15,6 +15,8 @@ import { Autosaver } from '@renderer/lib/autosave'
 import { editorCssVars } from '@renderer/lib/editor-settings'
 import { registerFlush } from '@renderer/lib/flush-registry'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
+import { useFocusSettings } from '@renderer/store/focus-settings-store'
+import { useUiStore } from '@renderer/store/ui-store'
 import { useEditorStore } from '@renderer/store/editor-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
@@ -112,6 +114,9 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
   const renameNode = useProjectStore((s) => s.renameNode)
   const setStats = useEditorStore((s) => s.setStats)
   const settings = useEditorSettings()
+  const focusMode = useUiStore((s) => s.focusMode)
+  const focusLevel = useFocusSettings((s) => s.focusLevel)
+  const typewriter = useFocusSettings((s) => s.typewriter)
   const [title, setTitle] = useState(node?.title ?? '')
   const [degraded, setDegraded] = useState(loaded.degraded)
   const [issueMenu, setIssueMenu] = useState<IssueMenuRequest | null>(null)
@@ -177,6 +182,12 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
         onOpen: (entityId) => useWorldStore.getState().openEntity(entityId),
         onSuggest: setSuggestion,
         linkTitle: t('world.mention.linkTitle')
+      },
+      focus: {
+        getLevel: () =>
+          useUiStore.getState().focusMode ? useFocusSettings.getState().focusLevel : 'off',
+        isTypewriter: () =>
+          useUiStore.getState().focusMode && useFocusSettings.getState().typewriter
       }
     }),
     content: loaded.doc,
@@ -213,6 +224,17 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
   useEffect(() => {
     if (editor && !editor.isDestroyed && editor.isInitialized) revealSearchHit(editor, nodeId)
   }, [editor, reveal, nodeId])
+
+  // Entrée / sortie du mode sans distraction ou changement de focus : l'éditeur redessine ses
+  // estompages (transaction sans modification du texte, donc sans enregistrement) et, en mode
+  // machine à écrire, recentre la ligne courante. Le curseur reste là où il était.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !editor.isInitialized) return
+    const tr = editor.state.tr
+    if (focusMode && typewriter) tr.scrollIntoView()
+    editor.view.dispatch(tr)
+    if (focusMode && !editor.isFocused) editor.commands.focus()
+  }, [editor, focusMode, focusLevel, typewriter])
 
   // Enregistrement automatique de CETTE scène (même mécanique qu'en phase 2).
   useEffect(() => {
@@ -254,9 +276,12 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       className="scene-editor"
       style={editorCssVars(settings)}
       data-indent={settings.paragraphIndent > 0}
+      data-focus={focusMode}
+      data-focus-level={focusMode && focusLevel !== 'off' ? focusLevel : undefined}
+      data-typewriter={focusMode && typewriter}
       data-testid="scene-editor"
     >
-      <EditorToolbar editor={editor} />
+      {!focusMode && <EditorToolbar editor={editor} />}
       <div
         className="scene-editor__scroll"
         onMouseDown={(e) => {
@@ -294,7 +319,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
           <EditorContent editor={editor} className="scene-editor__content" />
         </div>
       </div>
-      <SceneStats />
+      {!focusMode && <SceneStats />}
       {suggestion && <MentionMenu suggestion={suggestion} />}
       {issueMenu && (
         <GrammarIssueMenu editor={editor} request={issueMenu} onClose={() => setIssueMenu(null)} />

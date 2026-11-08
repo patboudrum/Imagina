@@ -68,6 +68,11 @@ export function registerIpc(manager: ProjectManager, grammar: GrammarService): v
     nativeTheme.themeSource = source
   })
 
+  ipcMain.handle(IPC.setFullScreen, (event, fullScreen: unknown) => {
+    if (typeof fullScreen !== 'boolean') throw new Error('Plein écran invalide')
+    windowOf(event)?.setFullScreen(fullScreen)
+  })
+
   ipcMain.handle(IPC.getAppInfo, (): AppInfo => ({
     name: app.getName(),
     version: app.getVersion(),

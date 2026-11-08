@@ -2,43 +2,10 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EDITOR_FONTS, EDITOR_LIMITS, type EditorFont } from '@renderer/lib/editor-settings'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
+import { RangeField } from './RangeField'
 
 interface Props {
   onClose: () => void
-}
-
-interface RangeProps {
-  id: string
-  label: string
-  value: number
-  display: string
-  limits: { min: number; max: number; step: number }
-  onChange: (value: number) => void
-}
-
-function RangeField({
-  id,
-  label,
-  value,
-  display,
-  limits,
-  onChange
-}: RangeProps): React.JSX.Element {
-  return (
-    <div className="field-row">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="range"
-        min={limits.min}
-        max={limits.max}
-        step={limits.step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-      <output htmlFor={id}>{display}</output>
-    </div>
-  )
 }
 
 /** Panneau « Affichage » : police, taille, interligne, largeur de colonne, retrait, typographie. */

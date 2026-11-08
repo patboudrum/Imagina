@@ -1,0 +1,185 @@
+/* Mode sans distraction : seul le texte reste ; la barre discrète réapparaît au mouvement de la souris. */
+
+/* ── Mise en page : tout est masqué sauf la zone d'écriture ── */
+.workspace[data-focus='true'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'stage';
+}
+
+.workspace[data-focus='true'] :is(.sidebar, .nav-panel, .inspector, .statusbar, .stage__header),
+.workspace[data-focus='true'] .stage > .banner--info {
+  display: none;
+}
+
+.workspace[data-focus='true'] .stage {
+  animation: fade-in var(--duration-slow) var(--ease-standard);
+}
+
+.workspace[data-focus='true'] .scene-editor__scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+/* ── Fonds propres au mode (les jetons sémantiques sont redéfinis : tout l'écran suit) ── */
+/* La couleur du texte hérite de `body` déjà résolue : on la redéclare ici pour qu'elle suive les jetons. */
+.workspace[data-focus-bg] {
+  color: var(--color-text);
+}
+
+.workspace[data-focus-bg='sepia'] {
+  color-scheme: light;
+  --color-bg: #f3ead6;
+  --color-surface: #f8f1e0;
+  --color-surface-raised: #fbf6ea;
+  --color-border: #ddd0b3;
+  --color-text: #3d2f1e;
+  --color-text-muted: #665641;
+  --color-text-faint: #75634b;
+  --color-accent: #8a4b2a;
+  --color-accent-hover: #73391c;
+  --color-accent-soft: #ecdcc0;
+  --color-hover: rgb(61 47 30 / 7%);
+  --color-active: rgb(61 47 30 / 12%);
+}
+
+.workspace[data-focus-bg='slate'] {
+  color-scheme: dark;
+  --color-bg: #1b2128;
+  --color-surface: #212830;
+  --color-surface-raised: #2a323c;
+  --color-border: #36404b;
+  --color-text: #dde3ea;
+  --color-text-muted: #a3adb9;
+  --color-text-faint: #8a95a1;
+  --color-accent: #8fb8e8;
+  --color-accent-hover: #a9caf0;
+  --color-accent-soft: #26364a;
+  --color-hover: rgb(221 227 234 / 7%);
+  --color-active: rgb(221 227 234 / 12%);
+}
+
+/* ── Focus : tout est estompé sauf le bloc courant (et la phrase courante) ── */
+.scene-editor[data-focus-level] .tiptap :is(p, h1, h2, h3, [data-scene-break]):not(.focus-active) {
+  opacity: 0.32;
+}
+
+.scene-editor[data-focus-level] .tiptap :is(p, h1, h2, h3, [data-scene-break]),
+.scene-editor[data-focus-level] .tiptap .focus-dim {
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.scene-editor[data-focus-level] .tiptap .focus-dim {
+  opacity: 0.38;
+}
+
+/* ── Machine à écrire : de la marge au-dessus et au-dessous pour pouvoir centrer toute ligne ── */
+.scene-editor[data-typewriter='true'] .scene-editor__column {
+  padding-block: 45vh 55vh;
+}
+
+.scene-editor[data-typewriter='true'] .scene-editor__content > .tiptap {
+  min-height: 0;
+}
+
+.scene-editor[data-focus='true'] .scene-editor__title {
+  border-bottom-color: transparent;
+  color: var(--color-text-muted);
+}
+
+/* ── Barre discrète ── */
+.focus-bar {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -6px);
+  transition:
+    opacity var(--duration-base) var(--ease-standard),
+    transform var(--duration-base) var(--ease-standard);
+}
+
+/* Visible : au mouvement de la souris, ou dès que le clavier (Tab) y entre. */
+.focus-bar[data-visible='true'],
+.focus-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.focus-bar__title {
+  max-width: 16rem;
+  margin: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.focus-settings {
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+
+/* ── Compteur et progression de la séance ── */
+.focus-hud {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-3);
+  z-index: 30;
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  pointer-events: none;
+  user-select: none;
+}
+
+.focus-hud [data-reached='true'] {
+  color: var(--color-success);
+}
+
+.focus-progress {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 30;
+  height: 2px;
+  background: var(--color-accent);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: width var(--duration-slow) var(--ease-standard);
+}
+
+.focus-progress[data-reached='true'] {
+  background: var(--color-success);
+}
+
+/* Le seul message jamais masqué : le texte n'est plus enregistré. */
+.focus-hud__alert {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-4);
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-md);
+}

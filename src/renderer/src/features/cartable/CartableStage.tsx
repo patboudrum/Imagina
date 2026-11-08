@@ -3,6 +3,7 @@ import { SceneEditor } from '@renderer/features/editor/SceneEditor'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
+import { useUiStore } from '@renderer/store/ui-store'
 import { ReferencePanel } from '@renderer/features/research/ReferencePanel'
 import { Corkboard } from './Corkboard'
 import { LabelManagers } from './LabelManagers'
@@ -19,7 +20,9 @@ export function CartableStage(): React.JSX.Element {
     s.nodes.find((n) => n.id === s.selectedNodeId && !n.trashed)
   )
   const revision = useProjectStore((s) => s.editorRevision)
-  const referenceOpen = useReferenceStore((s) => s.open) && view === 'write'
+  const focusMode = useUiStore((s) => s.focusMode)
+  // Le panneau de référence se masque en mode sans distraction (son état est conservé).
+  const referenceOpen = useReferenceStore((s) => s.open) && view === 'write' && !focusMode
   const Icon = SECTION_ICONS.cartable
 
   let content: React.JSX.Element

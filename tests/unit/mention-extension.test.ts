@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { matchMentionCandidates, type EntitySummary } from '@shared/world'
 import { createEditorExtensions } from '@renderer/features/editor/extensions'
@@ -13,6 +13,10 @@ beforeEach(() => {
   Range.prototype.getClientRects = () => rects as unknown as DOMRectList
   document.elementFromPoint = () => null
 })
+
+// Un éditeur resté vivant laisse un minuteur de ProseMirror tourner après la fin du fichier de test.
+const created: Editor[] = []
+afterEach(() => created.splice(0).forEach((editor) => editor.destroy()))
 
 function entity(id: number, name: string, aliases: string[] = [], trashed = false): EntitySummary {
   return {
@@ -53,6 +57,7 @@ function setup(text: string, entities: EntitySummary[], known = true): Harness {
     }),
     content: `<p>${text}</p>`
   })
+  created.push(editor)
   // Le curseur à la fin du texte, comme après une frappe.
   editor.commands.setTextSelection(editor.state.doc.content.size - 1)
   return { editor, suggestions, last: () => suggestions[suggestions.length - 1] ?? null, opened }

@@ -61,6 +61,8 @@ export function isThemeSource(value: unknown): value is ThemeSource {
 export const IPC = {
   setThemeSource: 'theme:set-source',
   getAppInfo: 'app:get-info',
+  setFullScreen: 'window:set-full-screen',
+  fullScreenChanged: 'window:full-screen-changed',
   projectCreate: 'project:create',
   projectOpen: 'project:open',
   projectClose: 'project:close',
@@ -211,6 +213,10 @@ export interface ImaginaApi {
   /** Synchronise le thème natif (barre de titre, menus) avec le thème choisi. */
   setThemeSource(source: ThemeSource): Promise<void>
   getAppInfo(): Promise<AppInfo>
+  /** Met la fenêtre en plein écran ou la rétablit (mode sans distraction). */
+  setFullScreen(fullScreen: boolean): Promise<void>
+  /** Appelé quand la fenêtre entre ou sort du plein écran (y compris par le système). Retourne la désinscription. */
+  onFullScreenChange(handler: (fullScreen: boolean) => void): () => void
 
   projects: {
     /** Choix du dossier parent par une boîte de dialogue native ; `null` si annulé. */
