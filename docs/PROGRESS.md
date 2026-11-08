@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 7 terminée, **en attente du feu vert** pour la phase 8 (Recherche avancée).
+- **Phase en cours : aucune.** Phase 8 terminée, **en attente du feu vert** pour la phase 9 (Mode sans distraction).
 
 ## Phases
 
@@ -18,7 +18,7 @@
 | 5 – Correction française   | ✅ Terminée                                      |
 | 6 – Monde                  | ✅ Terminée                                      |
 | 7 – Recherche (doc)        | ✅ Terminée                                      |
-| 8 – Recherche avancée      | ⏳                                               |
+| 8 – Recherche avancée      | ✅ Terminée                                      |
 | 9 – Sans distraction       | ⏳                                               |
 | 10 – Statistiques          | ⏳                                               |
 | 11 – Export                | ⏳                                               |
@@ -194,6 +194,34 @@ Comment tester manuellement (`npm run dev`) :
 
 Hors périmètre (prévu plus tard ou non retenu) : **archivage hors ligne d'une page web** et récupération automatique du titre / de l'extrait d'une adresse (l'application ne fait aucune requête réseau — ADR-014 ; on peut importer une page enregistrée par le navigateur comme « fichier »), **fichiers en lien externe** (non copiés), **annotations sur PDF**, dossiers imbriqués, ordre manuel des documents, lecture audio/vidéo intégrée, redimensionnement du panneau de référence (largeur fixe d'environ 42 %), recherche plein texte **dans le corps** des documents (phase 8 ; la recherche de la liste ne porte que sur le début du texte), archive ZIP du projet avec ses fichiers (phase 11).
 
+## Phase 8 – Recherche avancée (terminée)
+
+Livré :
+
+- **Panneau de recherche** (`Ctrl+Maj+F`, bouton loupe de l'en-tête, palette) : volet à droite qui **ne bloque pas l'éditeur** ; la recherche est lancée 0,25 s après la dernière frappe (le texte en cours de frappe est enregistré d'abord). `Entrée` / `Maj+Entrée` dans le champ, **`F3` / `Maj+F3`** n'importe où : occurrence suivante / précédente, en boucle. Sélectionner du texte avant `Ctrl+Maj+F` le reprend comme recherche.
+- **Zones** : texte des scènes, plan (titres, synopsis, notes), Monde (nom, surnoms, résumé, champs, questionnaire, champs libres, chronologie, notes), documents de recherche (titre, légende, source, adresse, notes **et contenu des fichiers texte, Markdown et Word**, extrait à l'import et reconstruit tout seul pour les projets plus anciens). Non cherché : le texte des PDF, la corbeille.
+- **Options** : respecter la casse, **mot entier**, **expression régulière** (JavaScript, mode `m` : `^` et `$` valent pour chaque ligne), **respecter les accents** (par défaut « é » = « e » = « É », et « œ » = « oe »). Hors mode regex, le texte est cherché tel quel : apostrophes droite et courbe équivalentes, espaces souples (insécables comprises).
+- **Filtres** : statut, étiquette, point de vue et lieu (« contient », sans accents), **scènes où apparaît une fiche** (personnage, lieu…), modifié entre deux dates, **portion** (une partie, un chapitre, une scène), **exclusion** d'éléments du plan (bouton œil barré sur un résultat ; exclure un chapitre exclut ses scènes). Les filtres du plan écartent le Monde et les documents (qui n'ont pas de statut ni de place dans le plan) ; le panneau le dit.
+- **Résultats** groupés par scène / fiche / document, avec **contexte surligné**, nom du champ, décompte exact (au plus 100 occurrences détaillées par élément, 2 000 au total — message « résultats tronqués » ; un élément n'est jamais coupé en deux). Un clic ouvre la scène **avec l'occurrence sélectionnée** dans l'éditeur (numéro de paragraphe + position, même numérotation que ProseMirror), la fiche, ou le document.
+- **Rechercher / remplacer** (bouton « Remplacer ») : texte des scènes **et** titres, synopsis et notes du plan (pas le Monde ni les documents : lecture seule). **Aperçu** en ligne (ancien texte barré, nouveau surligné), case à cocher par occurrence et par élément, groupes `$1`, `$<nom>`, `$&` en mode regex, **confirmation** avec le nombre exact, **sauvegarde `auto` d'abord**, puis une transaction. Les marques sont conservées (gras, italique, **liens `@` vers les fiches** quand l'occurrence est entièrement dans le lien). Seuls les éléments **vus dans l'aperçu et inchangés depuis** sont modifiés (les autres sont comptés et laissés tels quels). Le journal d'écriture et l'objectif du jour ne bougent pas.
+- **Annulation** : les 10 derniers remplacements sont listés (« Annuler ») ; chaque élément retrouve son état d'avant, **sauf s'il a été modifié depuis** (compté, laissé tel quel : aucun texte écrit après le remplacement n'est perdu).
+- **Recherches enregistrées** (migration **v7**, table `saved_search`) : enregistrer la recherche actuelle (options, zones, filtres), la relancer, la supprimer ; chacune est une commande de la palette (« Recherche enregistrée : … »).
+- **Palette** : Rechercher dans le projet, Rechercher et remplacer, Rechercher le texte sélectionné, résultat suivant / précédent, une commande par recherche enregistrée.
+- **Sécurité des expressions régulières** : toute recherche et tout remplacement s'exécutent avec un **délai de 4 s** (`vm` + `timeout`) ; une expression à retour arrière catastrophique (`^(a+)+$`) est interrompue (message d'erreur), l'application ne gèle pas (testé en e2e dans Electron).
+- **Performance mesurée** (test unitaire, 300 scènes, 360 000 mots) : **≈ 100 ms** sans aucun résultat (tout le texte est parcouru), ≈ 20 ms avec résultats tronqués.
+
+Comment tester :
+
+1. Créer deux scènes contenant « forêt », « Forêt » et « foret ». `Ctrl+Maj+F`, taper `foret` : 3 occurrences ; le bouton « é » (respecter les accents) n'en garde qu'une.
+2. Cliquer une occurrence : la scène s'ouvre, le mot est sélectionné ; `F3` passe à la suivante (même dans l'autre scène).
+3. Activer `.*` et taper `(` : message « expression régulière non valide ». Taper `^(a+)+$` sur une scène de `aaaa…b` : message « trop de temps », l'application répond.
+4. « Remplacer » : saisir `bois`, décocher une occurrence, « Remplacer 2 occurrences », confirmer. Rouvrir les scènes : texte remplacé, mise en forme et liens `@` intacts. « Annuler » dans « Remplacements récents » : tout est remis.
+5. Éditer une scène après un remplacement puis annuler : cette scène est laissée telle quelle (message).
+6. Filtres : choisir « Dans : Chapitre 2 », un statut, une fiche ; exclure une scène avec l'œil.
+7. « Enregistrées » : nommer et enregistrer ; fermer le panneau ; `Ctrl+K` → « Recherche enregistrée : … ».
+
+Hors périmètre (prévu plus tard ou non retenu) : **remplacer dans le Monde et les documents** (les résultats y sont en lecture seule — les champs de fiche sont des JSON, et renommer une fiche a des effets sur la détection et le dictionnaire), recherche dans le **texte des PDF** (demanderait PDF.js dans le processus principal), recherche **à cheval sur deux paragraphes** (la recherche se fait paragraphe par paragraphe), recherche dans le **synopsis du projet**, **index FTS5** pour la recherche avancée (voir ADR-015 : mesuré inutile à cette échelle), résultats « un par un » avec « Remplacer cette occurrence » (on décoche pour exclure), filtre « personnage présent » par texte (c'est la fiche qui est choisie), historique de recherche, **filtre de la liste de la section Recherche** : il ne porte toujours que sur le début des textes (la recherche globale couvre, elle, tout le texte).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -238,6 +266,13 @@ Hors périmètre (prévu plus tard ou non retenu) : **archivage hors ligne d'une
 - **Liste de la Recherche** : le filtre texte ne porte que sur le titre, l'adresse, la source, la légende, le nom du fichier et les **300 premiers caractères** du texte ; la recherche dans tout le texte viendra avec l'index plein texte de la phase 8.
 - L'état des liens « document ↔ scène / fiche » est relu en entrant dans la section Recherche ; la suppression définitive d'une scène ou d'une fiche retire ses liens en base (cascade), l'interface les reprend à ce moment-là.
 
-## Prochaine étape : Phase 8 (Recherche avancée)
+- **Recherche avancée (phase 8)** : la recherche lit **le JSON de chaque scène** à chaque requête (pas d'index maintenu) : ≈ 100 ms pour 360 000 mots, mais proportionnel à la taille du texte (≈ 1 s attendue vers 3,5 millions de mots). Si un jour c'est trop, préfiltrer avec FTS5 pour les recherches littérales (ADR-015).
+- **Expressions régulières** : syntaxe JavaScript (`u`, `m`), donc `\p{L}` est disponible. Limite de JavaScript : `\b` ne considère comme lettres que `A-Z a-z 0-9 _` ; avec « respecter les accents », `\bété\b` ne trouve donc rien — utiliser l'option « mot entier » (qui, elle, connaît toutes les lettres) ou `(?<![\p{L}])été(?![\p{L}])`. Avec « ignorer les accents » (par défaut), le texte **et le motif** sont dépouillés de leurs accents : `\b` fonctionne, mais `[à-ü]` devient `[a-u]` ; activer « respecter les accents » pour des classes de caractères accentués.
+- **Remplacement** : un titre qui deviendrait vide ou dépasserait 300 caractères, un synopsis > 5 000 ou des notes > 200 000 caractères ne sont **pas** modifiés (l'occurrence est ignorée, non comptée). Un remplacement qui contient un saut de ligne crée un saut de ligne dans le paragraphe. L'historique d'annulation de l'éditeur (`Ctrl+Z`) est perdu pour la scène ouverte (elle est rechargée) : l'annulation du remplacement se fait par « Annuler » dans le panneau.
+- **Contenu des fichiers** : indexé jusqu'à 2 000 000 de caractères par fichier (le début seulement au-delà) ; stocké dans la table dérivée `research_text` (comptée dans la taille de la base et des sauvegardes).
+- La **recherche et le remplacement lisent le texte enregistré** : le texte en cours de frappe est enregistré juste avant (comme pour les autres opérations), jamais l'inverse.
+- Les occurrences sont repérées par **numéro de paragraphe** : si on modifie la scène entre la recherche et le clic sur un résultat, le curseur peut tomber à côté (le texte n'est jamais modifié par un clic) ; relancer la recherche (elle l'est dès qu'on modifie la requête).
 
-**Recherche plein texte globale** (scènes, notes, synopsis, fiches du Monde, **documents de recherche**), instantanée : l'index FTS5 `node_fts` existe déjà pour les scènes ; à étendre aux fiches (`entity`, JSON de champs à aplatir) et aux documents (`research_item.body`, titre, source, légende ; le texte des DOCX / fichiers texte pourrait être indexé à l'import — non fait en phase 7). Options : casse, mot entier, **expressions régulières**, accents, **filtres** (section, statut, étiquette, personnage, lieu, dates), **rechercher/remplacer** dans une scène / un chapitre / le projet avec aperçu et annulation, résultats avec contexte surligné et navigation directe (scène, fiche, **document de recherche** : `useResearchStore.openItem`, `showInEditor`), **recherches enregistrées** (table `saved_search`, migration v7), raccourci `Ctrl+Maj+F` et palette. Réutiliser : `normalize` (accents), `goToScene`, `openEntity`, `openItem`, le schéma « liste légère + détail à la demande », `ConfirmDialog`, la sauvegarde `auto` avant toute opération destructrice (le remplacement global doit en faire une). Les liens `@` sont des marques ProseMirror : un remplacement qui touche du texte lié doit conserver la marque.
+## Prochaine étape : Phase 9 (Mode sans distraction)
+
+Plein écran épuré (seul le texte est visible, interface masquée, réapparition au survol / mouvement de la souris), **mode machine à écrire** (ligne courante centrée), **focus sur la phrase ou le paragraphe** (le reste est estompé), réglage de la largeur de colonne, police, thème, fond, sons discrets optionnels, compteur de mots discret et objectif de séance optionnel. Réutiliser : les réglages d'affichage de l'éditeur (`editor-settings-store`, `DisplaySettings`), `use-goal-progress`, `StatusBar`, le mode « Écrire » du Cartable, la palette (`commands.ts`). Attention : le panneau de recherche (`position: fixed`, volet de droite) et le panneau de référence devront se masquer en plein écran.

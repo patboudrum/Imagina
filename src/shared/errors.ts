@@ -20,6 +20,10 @@ export const ERROR_CODES = [
   'label-exists',
   'nothing-to-merge',
   'limit-reached',
+  'search-invalid-pattern',
+  'search-timeout',
+  'saved-search-not-found',
+  'replace-batch-not-found',
   'io-error',
   'grammar-unavailable',
   'unknown'

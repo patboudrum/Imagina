@@ -9,9 +9,10 @@ const MAX_DOCX_XML_BYTES = 30 * 1024 * 1024
 /** Début d'un fichier texte : au plus `previewChars` caractères. */
 export function readTextPreview(
   fullPath: string,
-  name: string
+  name: string,
+  maxChars: number = RESEARCH_LIMITS.previewChars
 ): { text: string; truncated: boolean; markdown: boolean } {
-  const wanted = RESEARCH_LIMITS.previewChars * 4 + 4
+  const wanted = maxChars * 4 + 4
   const fd = openSync(fullPath, 'r')
   let buffer: Buffer
   let bytesRead: number
@@ -25,8 +26,8 @@ export function readTextPreview(
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1)
   let truncated = bytesRead === wanted
   const chars = Array.from(text)
-  if (chars.length > RESEARCH_LIMITS.previewChars) {
-    text = chars.slice(0, RESEARCH_LIMITS.previewChars).join('')
+  if (chars.length > maxChars) {
+    text = chars.slice(0, maxChars).join('')
     truncated = true
   } else if (truncated) {
     text = text.replace(/�+$/u, '')
@@ -84,7 +85,10 @@ function paragraphText(paragraphXml: string): string {
 }
 
 /** Paragraphes d'un document DOCX (texte seul, titres et listes repérés). */
-export function readDocxPreview(data: Buffer): {
+export function readDocxPreview(
+  data: Buffer,
+  maxChars: number = RESEARCH_LIMITS.previewChars
+): {
   paragraphs: PreviewParagraph[]
   truncated: boolean
 } {
@@ -100,7 +104,7 @@ export function readDocxPreview(data: Buffer): {
     const inner = m[1] ?? ''
     const text = paragraphText(inner)
     if (text === '' && paragraphs.at(-1)?.text === '') continue // pas de lignes vides en série
-    if (total + text.length > RESEARCH_LIMITS.previewChars) {
+    if (total + text.length > maxChars) {
       truncated = true
       break
     }

@@ -550,6 +550,11 @@ describe('Recherche – persistance', () => {
     session.close()
     const db = openDatabase(join(dir, 'project.db'))
     for (const table of [
+      // Tables de la phase 8 (migration 7), qui dépendent des précédentes.
+      'replace_change',
+      'replace_batch',
+      'saved_search',
+      'research_text',
       'research_link',
       'research_item_tag',
       'research_item',

@@ -121,6 +121,17 @@ const api: ImaginaApi = {
     openUrl: (id) => ipcRenderer.invoke(IPC.researchOpenUrl, id)
   },
 
+  search: {
+    run: (query, replacement) => ipcRenderer.invoke(IPC.searchRun, query, replacement),
+    replace: (request) => ipcRenderer.invoke(IPC.searchReplace, request),
+    batches: () => ipcRenderer.invoke(IPC.searchBatches),
+    undo: (batchId) => ipcRenderer.invoke(IPC.searchUndo, batchId),
+    savedList: () => ipcRenderer.invoke(IPC.searchSavedList),
+    savedCreate: (name, query) => ipcRenderer.invoke(IPC.searchSavedCreate, name, query),
+    savedUpdate: (id, patch) => ipcRenderer.invoke(IPC.searchSavedUpdate, id, patch),
+    savedDelete: (id) => ipcRenderer.invoke(IPC.searchSavedDelete, id)
+  },
+
   onFlushRequest: (handler) => {
     const listener = (): void => {
       // Quoi qu'il arrive, on répond : le processus principal ne doit pas attendre pour rien.

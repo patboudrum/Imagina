@@ -10,6 +10,7 @@ import { resolveGrammarVendorDir } from './grammar/vendor-dir'
 import { WorkerGrammarProvider, type WorkerLike } from './grammar/worker-provider'
 import { registerIpc } from './ipc'
 import { registerResearchIpc } from './research-ipc'
+import { registerSearchIpc } from './search-ipc'
 import { registerWorldIpc } from './world-ipc'
 import { ProjectManager } from './project-manager'
 
@@ -150,6 +151,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc(manager, grammar)
     registerWorldIpc(manager, grammar)
     registerResearchIpc(manager)
+    registerSearchIpc(manager)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

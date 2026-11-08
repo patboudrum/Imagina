@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PanelRight, ShieldCheck, X } from 'lucide-react'
+import { PanelRight, Search, ShieldCheck, X } from 'lucide-react'
 import { CartableStage } from '@renderer/features/cartable/CartableStage'
 import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
 import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
@@ -12,12 +12,14 @@ import { useUiStore } from '@renderer/store/ui-store'
 import { EntityInspector } from '@renderer/features/world/EntityInspector'
 import { WorldNav } from '@renderer/features/world/WorldNav'
 import { WorldStage } from '@renderer/features/world/WorldStage'
+import { SearchPanel } from '@renderer/features/search/SearchPanel'
 import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
 import { ResearchInspector } from '@renderer/features/research/ResearchInspector'
 import { ResearchNav } from '@renderer/features/research/ResearchNav'
 import { ResearchStage } from '@renderer/features/research/ResearchStage'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
+import { useSearchStore } from '@renderer/store/search-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
@@ -57,6 +59,7 @@ export function Workspace(): React.JSX.Element {
   const inspectorOpen = useUiStore((s) => s.inspectorOpen)
   const toggleInspector = useUiStore((s) => s.toggleInspector)
   const openPalette = useUiStore((s) => s.openPalette)
+  const openSearch = useSearchStore((s) => s.openPanel)
   const hasProject = useProjectStore((s) => s.project !== null)
   const Icon = SECTION_ICONS[section]
 
@@ -66,6 +69,14 @@ export function Workspace(): React.JSX.Element {
   const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
   const loadResearch = useResearchStore((s) => s.load)
+
+  // Recherches enregistrées du projet ; la recherche en cours ne survit pas à la fermeture du projet.
+  const projectPath = useProjectStore((s) => s.project?.path)
+  useEffect(() => {
+    if (!projectPath) return
+    void useSearchStore.getState().loadSaved()
+    return () => useSearchStore.getState().reset()
+  }, [projectPath])
 
   // Les décomptes de scènes dépendent du texte écrit entre-temps : relus en entrant dans le Monde.
   useEffect(() => {
@@ -102,6 +113,16 @@ export function Workspace(): React.JSX.Element {
           {isCartable && <ViewSwitcher />}
           <div className="stage__tools">
             {isCartable && cartableView === 'write' && <ReferenceToggle />}
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => openSearch()}
+              aria-label={t('search.open')}
+              title={`${t('search.open')} (Ctrl+Maj+F)`}
+              data-testid="open-search"
+            >
+              <Search size={18} aria-hidden="true" />
+            </button>
             <button
               type="button"
               className="btn btn--ghost"
@@ -158,6 +179,7 @@ export function Workspace(): React.JSX.Element {
 
       <StatusBar />
       <GrammarDialog />
+      <SearchPanel />
     </div>
   )
 }

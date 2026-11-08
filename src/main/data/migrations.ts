@@ -6,8 +6,8 @@ import { AppError } from '@shared/errors'
  * - ne jamais modifier une migration déjà publiée : en ajouter une nouvelle ;
  * - chaque migration s'exécute dans une transaction (tout ou rien).
  *
- * Les tables des phases futures (recherches enregistrées, statistiques de session…)
- * seront ajoutées par de nouvelles migrations, au fil des phases concernées.
+ * Les tables des phases futures (statistiques de session…) seront ajoutées par de nouvelles
+ * migrations, au fil des phases concernées.
  */
 export interface Migration {
   version: number
@@ -335,6 +335,49 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE UNIQUE INDEX research_link_entity ON research_link (item_id, entity_id) WHERE entity_id IS NOT NULL;
       CREATE INDEX research_link_node_idx ON research_link (node_id);
       CREATE INDEX research_link_entity_idx ON research_link (entity_id);
+    `
+  },
+  {
+    version: 7,
+    name: 'Recherche avancée : recherches enregistrées, texte des fichiers, remplacements annulables',
+    sql: `
+      -- Recherches enregistrées : la requête (JSON validé à la lecture) et l'ordre d'affichage.
+      CREATE TABLE saved_search (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        query       TEXT NOT NULL,
+        position    INTEGER NOT NULL,
+        created_at  TEXT NOT NULL
+      );
+
+      -- Texte extrait des fichiers de recherche (texte, Markdown, Word) pour les retrouver
+      -- par leur contenu. Donnée DÉRIVÉE du fichier : recalculable, jamais une saisie.
+      CREATE TABLE research_text (
+        item_id  INTEGER PRIMARY KEY REFERENCES research_item(id) ON DELETE CASCADE,
+        text     TEXT NOT NULL
+      );
+
+      -- Remplacements globaux annulables : le contenu d'avant, par élément du plan.
+      -- 'after_updated_at' permet de refuser l'annulation d'un élément modifié depuis.
+      CREATE TABLE replace_batch (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        search       TEXT NOT NULL,
+        replacement  TEXT NOT NULL,
+        hits         INTEGER NOT NULL,
+        created_at   TEXT NOT NULL,
+        undone_at    TEXT
+      );
+
+      CREATE TABLE replace_change (
+        batch_id          INTEGER NOT NULL REFERENCES replace_batch(id) ON DELETE CASCADE,
+        node_id           INTEGER NOT NULL REFERENCES node(id) ON DELETE CASCADE,
+        before_title      TEXT,
+        before_synopsis   TEXT,
+        before_notes      TEXT,
+        before_content    TEXT,
+        after_updated_at  TEXT NOT NULL,
+        PRIMARY KEY (batch_id, node_id)
+      );
     `
   }
 ]

@@ -11,6 +11,8 @@ import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
 import { useResearchStore } from '@renderer/store/research-store'
+import { useSearchStore } from '@renderer/store/search-store'
+import { stepHit } from '@renderer/features/search/search-actions'
 import { showInEditor } from '@renderer/features/research/reference-actions'
 import { useUiStore } from '@renderer/store/ui-store'
 import { useWorldStore } from '@renderer/store/world-store'
@@ -301,6 +303,53 @@ export function buildCommands(t: TFunction): Command[] {
           }
         ]
       }),
+    {
+      id: 'search-project',
+      label: t('palette.search'),
+      keywords: 'rechercher recherche chercher trouver texte projet global ctrl maj f',
+      run: () => useSearchStore.getState().openPanel()
+    },
+    {
+      id: 'search-replace',
+      label: t('palette.searchReplace'),
+      keywords: 'rechercher remplacer remplacement global regex expression reguliere',
+      run: () => useSearchStore.getState().openPanel({ replace: true })
+    },
+    {
+      id: 'search-selection',
+      label: t('palette.searchSelection'),
+      keywords: 'rechercher selection texte selectionne chercher',
+      run: () => {
+        const editor = getCurrentEditor()
+        const { from, to } = editor?.state.selection ?? { from: 0, to: 0 }
+        const selected = editor?.state.doc.textBetween(from, to, ' ').trim() ?? ''
+        if (selected === '' || selected.length > 200) project.showNotice('notices.nothingToSearch')
+        else useSearchStore.getState().openPanel({ text: selected })
+      }
+    },
+    {
+      id: 'search-next',
+      label: t('palette.searchNext'),
+      keywords: 'recherche resultat occurrence suivant suivante f3',
+      run: () => {
+        if (!stepHit(1)) project.showNotice('notices.noSearchResults')
+      }
+    },
+    {
+      id: 'search-previous',
+      label: t('palette.searchPrevious'),
+      keywords: 'recherche resultat occurrence precedent precedente maj f3',
+      run: () => {
+        if (!stepHit(-1)) project.showNotice('notices.noSearchResults')
+      }
+    },
+    // Une commande par recherche enregistrée : « Recherche enregistrée : Dialogues ».
+    ...useSearchStore.getState().saved.map((saved): Command => ({
+      id: `saved-search-${saved.id}`,
+      label: t('palette.savedSearch', { name: saved.name }),
+      keywords: `rechercher recherche enregistree ${saved.query.text}`,
+      run: () => useSearchStore.getState().loadQuery(saved.query)
+    })),
     { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]
 }

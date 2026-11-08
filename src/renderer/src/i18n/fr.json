@@ -116,7 +116,9 @@
     "grammarOff": "Correction désactivée",
     "wordAdded": "Mot ajouté au dictionnaire",
     "nothingToAdd": "Sélectionnez d'abord un mot à ajouter",
-    "noMention": "Le curseur n’est pas dans un lien vers une fiche."
+    "noMention": "Le curseur n’est pas dans un lien vers une fiche.",
+    "nothingToSearch": "Sélectionnez d'abord un passage de texte à rechercher.",
+    "noSearchResults": "Aucun résultat de recherche : lancez d'abord une recherche."
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -140,7 +142,11 @@
     "limit-reached": "Le nombre maximal d'éléments est atteint.",
     "io-error": "Impossible d'accéder au disque. Vérifiez l'espace disponible et les droits d'accès.",
     "grammar-unavailable": "Le correcteur n'est pas disponible pour le moment.",
-    "unknown": "Une erreur inattendue s'est produite."
+    "unknown": "Une erreur inattendue s'est produite.",
+    "search-invalid-pattern": "Cette expression régulière n'est pas valide.",
+    "search-timeout": "La recherche a pris trop de temps et a été interrompue. Simplifiez l'expression régulière ou limitez la zone de recherche.",
+    "saved-search-not-found": "Cette recherche enregistrée n'existe plus.",
+    "replace-batch-not-found": "Ce remplacement n'existe plus ou a déjà été annulé."
   },
   "nav": {
     "label": "Navigation principale",
@@ -257,7 +263,13 @@
     "importResearch": "Importer des documents de recherche…",
     "toggleReference": "Afficher/masquer le panneau de référence",
     "openResearch": "Recherche : {{title}}",
-    "pinResearch": "Afficher à côté de l'éditeur : {{title}}"
+    "pinResearch": "Afficher à côté de l'éditeur : {{title}}",
+    "search": "Rechercher dans le projet…",
+    "searchReplace": "Rechercher et remplacer…",
+    "searchSelection": "Rechercher le texte sélectionné",
+    "searchNext": "Résultat de recherche suivant",
+    "searchPrevious": "Résultat de recherche précédent",
+    "savedSearch": "Recherche enregistrée : {{name}}"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -918,6 +930,121 @@
       "openInResearch": "Ouvrir dans la Recherche",
       "emptyNote": "Cette note est vide.",
       "noUrl": "Aucune adresse enregistrée."
+    }
+  },
+  "search": {
+    "title": "Recherche",
+    "open": "Rechercher dans le projet",
+    "placeholder": "Rechercher dans le projet",
+    "options": {
+      "title": "Options de recherche",
+      "case": "Respecter la casse",
+      "word": "Mot entier",
+      "regex": "Expression régulière",
+      "accents": "Respecter les accents"
+    },
+    "sources": {
+      "title": "Zones de recherche",
+      "manuscript": "Texte",
+      "outline": "Plan",
+      "world": "Monde",
+      "research": "Documents"
+    },
+    "fields": {
+      "text": "Texte",
+      "title": "Titre",
+      "synopsis": "Synopsis",
+      "notes": "Notes",
+      "name": "Nom",
+      "alias": "Surnom",
+      "summary": "Résumé",
+      "field": "Fiche",
+      "answer": "Questionnaire",
+      "custom": "Champ libre",
+      "timeline": "Chronologie",
+      "body": "Contenu",
+      "url": "Adresse",
+      "source": "Source",
+      "caption": "Légende",
+      "file": "Fichier"
+    },
+    "timeline": {
+      "when": "Quand",
+      "what": "Événement"
+    },
+    "fileParts": {
+      "name": "nom",
+      "content": "contenu"
+    },
+    "status": {
+      "idle": "Saisissez un mot, une expression ou un motif.",
+      "noSource": "Cochez au moins une zone de recherche.",
+      "searching": "Recherche en cours…",
+      "none": "Aucun résultat.",
+      "found_one": "{{count}} occurrence dans {{items}}.",
+      "found_other": "{{count}} occurrences dans {{items}}.",
+      "truncated": "Résultats tronqués : affinez la recherche (filtres, zones) pour tout voir. Seuls les éléments listés sont concernés par un remplacement.",
+      "itemCount_one": "{{count}} élément",
+      "itemCount_other": "{{count}} éléments"
+    },
+    "filters": {
+      "title": "Filtres",
+      "status": "Statut",
+      "tags": "Étiquettes",
+      "pov": "Point de vue",
+      "location": "Lieu",
+      "contains": "contient…",
+      "modifiedFrom": "Modifié depuis le",
+      "modifiedTo": "Modifié jusqu'au",
+      "under": "Dans",
+      "wholeProject": "Tout le projet",
+      "entity": "Scènes où apparaît",
+      "addEntity": "Ajouter une fiche…",
+      "remove": "Retirer",
+      "excluded": "Éléments exclus",
+      "include": "Réinclure « {{title}} »",
+      "clear": "Effacer les filtres",
+      "planHint": "Les filtres du plan (statut, point de vue, lieu, fiche, portion, exclusions) écartent le Monde et les documents."
+    },
+    "results": {
+      "includeHit": "Remplacer cette occurrence",
+      "includeGroup": "Remplacer dans « {{title}} »",
+      "excludeNode": "Exclure de la recherche",
+      "excludeNodeNamed": "Exclure « {{title}} » de la recherche",
+      "more_one": "+ {{count}} autre occurrence (non détaillée)",
+      "more_other": "+ {{count}} autres occurrences (non détaillées)"
+    },
+    "replace": {
+      "toggle": "Remplacer",
+      "label": "Remplacer par",
+      "hint": "Le texte est inséré tel quel. Le remplacement touche le texte des scènes, les titres, synopsis et notes du plan — pas le Monde ni les documents.",
+      "regexHint": "Groupes : $1, $2… ou $<nom> ; $& pour toute l'occurrence ; $$ pour un « $ ».",
+      "all_one": "Remplacer {{count}} occurrence",
+      "all_other": "Remplacer {{count}} occurrences",
+      "confirmTitle_one": "Remplacer {{count}} occurrence ?",
+      "confirmTitle_other": "Remplacer {{count}} occurrences ?",
+      "confirmText": "Dans {{nodes}} élément(s) du plan. Une sauvegarde est faite avant, et vous pourrez annuler ce remplacement.",
+      "confirmTruncated": "Les résultats sont tronqués : seuls les éléments listés seront modifiés.",
+      "confirm": "Remplacer",
+      "done": "{{hits}} occurrence(s) remplacée(s) dans {{nodes}} élément(s).",
+      "undone": "Remplacement annulé dans {{nodes}} élément(s).",
+      "stale_one": "{{count}} élément modifié depuis l'aperçu a été laissé tel quel.",
+      "stale_other": "{{count}} éléments modifiés depuis l'aperçu ont été laissés tels quels.",
+      "skipped_one": "{{count}} élément modifié depuis le remplacement a été laissé tel quel.",
+      "skipped_other": "{{count}} éléments modifiés depuis le remplacement ont été laissés tels quels.",
+      "history": "Remplacements récents",
+      "historyDetail": "{{hits}} occurrence(s), {{nodes}} élément(s)",
+      "nothing": "(rien)",
+      "undo": "Annuler",
+      "alreadyUndone": "Annulé"
+    },
+    "saved": {
+      "title": "Enregistrées",
+      "empty": "Aucune recherche enregistrée. Saisissez une recherche, donnez-lui un nom, puis enregistrez-la.",
+      "namePlaceholder": "Nom de la recherche",
+      "nameLabel": "Nom de la recherche à enregistrer",
+      "save": "Enregistrer",
+      "delete": "Supprimer la recherche « {{name}} »"
     }
   }
 }

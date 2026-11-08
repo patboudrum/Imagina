@@ -222,3 +222,30 @@ Panneau de référence (Cartable, mode « Écrire », bouton **Références**) �
 ```
 
 Inspecteur du Cartable (scène) et du Monde (fiche), section « Documents de recherche » : titre (ouvre la Recherche), icône « à côté de l'éditeur », ✕ retirer le lien, « Lier un document… ».
+
+## 9. Recherche avancée (phase 8, `Ctrl+Maj+F`)
+
+Volet non modal à droite : l'éditeur reste utilisable à gauche.
+
+```
+┌────┬─────────────┬─────────────────────────────────────────┬────────────────────────┐
+│    │ Plan        │  Scène 1                                │ RECHERCHE            ✕ │
+│    │ ▾ Chapitre 1│  La forêt dort sous la lune. Une Forêt  │ [ forêt        ][Aa][ab][.*][é]│
+│    │   Scène 1 ◀ │  sombre, la ░foret░ profonde.           │ ☑ Texte ☑ Plan ☑ Monde ☑ Docs │
+│    │             │  Le chevalier traverse la forêt…        │ ▸ Filtres   ⇄ Remplacer  🔖 Enreg.│
+│    │             │                                         │ ┌ Remplacer par ───────┐│
+│    │             │                                         │ │ [ bois             ] ││
+│    │             │                                         │ │ [Remplacer 4 occurr.]││
+│    │             │                                         │ └──────────────────────┘│
+│    │             │                                         │ 4 occurrences dans 1 él.│
+│    │             │                                         │ ☑ 📄 Scène 1          4 │
+│    │             │                                         │   Chapitre 1            │
+│    │             │                                         │   ☑ Texte               │
+│    │             │                                         │   La ~~forêt~~bois dort…│
+└────┴─────────────┴─────────────────────────────────────────┴────────────────────────┘
+```
+
+- **Champ + 4 bascules** : casse, mot entier, expression régulière, respecter les accents. Zones (Texte / Plan / Monde / Documents) en cases à cocher.
+- **Filtres** (repliés par défaut, compteur sur le bouton) : statut, étiquettes, point de vue, lieu, dates, portion, fiche présente, éléments exclus ; l'œil barré d'un résultat exclut l'élément.
+- **Remplacer** : champ, aperçu en ligne (~~ancien~~ nouveau), cases par occurrence et par élément, bouton avec le nombre exact → confirmation → avis avec « Annuler » ; liste des remplacements récents.
+- **Résultats** : groupes (scène, fiche, document) avec décompte, chemin, champ, extrait surligné ; le clic ouvre et sélectionne ; la ligne courante est marquée (`F3` pour la suivante).

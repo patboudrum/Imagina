@@ -31,6 +31,15 @@ import type {
   ResearchPreview
 } from './research'
 import type {
+  ReplaceBatch,
+  ReplaceOutcome,
+  ReplaceRequest,
+  SavedSearch,
+  SearchQuery,
+  SearchResults,
+  UndoOutcome
+} from './search'
+import type {
   CategoryPatch,
   EntityDetail,
   EntityPatch,
@@ -140,6 +149,14 @@ export const IPC = {
   researchPreview: 'research:preview',
   researchReveal: 'research:reveal',
   researchOpenUrl: 'research:open-url',
+  searchRun: 'search:run',
+  searchReplace: 'search:replace',
+  searchBatches: 'search:batches',
+  searchUndo: 'search:undo',
+  searchSavedList: 'search:saved-list',
+  searchSavedCreate: 'search:saved-create',
+  searchSavedUpdate: 'search:saved-update',
+  searchSavedDelete: 'search:saved-delete',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -376,6 +393,22 @@ export interface ImaginaApi {
     reveal(id: number): Promise<Result<null>>
     /** Ouvre l'adresse du document dans le navigateur du système. */
     openUrl(id: number): Promise<Result<null>>
+  }
+
+  search: {
+    /** Recherche ; avec `replacement`, chaque occurrence indique le texte qui la remplacerait. */
+    run(query: SearchQuery, replacement: string | null): Promise<Result<SearchResults>>
+    /** Remplace dans les éléments montrés par l'aperçu (sauvegarde préalable, annulable). */
+    replace(request: ReplaceRequest): Promise<Result<ReplaceOutcome>>
+    batches(): Promise<Result<ReplaceBatch[]>>
+    undo(batchId: number): Promise<Result<UndoOutcome>>
+    savedList(): Promise<Result<SavedSearch[]>>
+    savedCreate(name: string, query: SearchQuery): Promise<Result<SavedSearch[]>>
+    savedUpdate(
+      id: number,
+      patch: { name?: string; query?: SearchQuery }
+    ): Promise<Result<SavedSearch[]>>
+    savedDelete(id: number): Promise<Result<SavedSearch[]>>
   }
 
   /**

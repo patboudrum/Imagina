@@ -23,6 +23,15 @@ import {
   type StatusChange,
   type TagChange
 } from '@shared/project'
+import type {
+  ReplaceBatch,
+  ReplaceOutcome,
+  ReplaceRequest,
+  SavedSearch,
+  SearchQuery,
+  SearchResults,
+  UndoOutcome
+} from '@shared/search'
 import { sanitizeGrammarOptions, type DictionaryWord, type IgnoredRule } from '@shared/grammar'
 import { isDocJson } from '@shared/prosemirror-text'
 import { parseNodeTitle } from '@shared/validation'
@@ -69,6 +78,9 @@ import {
   storeFile
 } from './research-files'
 import { readDocxPreview, readTextPreview } from './research-preview'
+import { ensureResearchIndex, indexResearchItem } from './research-text'
+import { runGuarded } from './search-guard'
+import * as searchStore from './search-store'
 import * as world from './world-store'
 import { importImage, readImageDataUrl, removeImage } from './world-images'
 import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-folder'
@@ -677,24 +689,6 @@ export class ProjectSession {
     }
   }
 
-  /** Recherche plein texte minimale (identifiants) ; la recherche avancée viendra en phase 8. */
-  searchNodeIds(query: string): number[] {
-    this.assertOpen()
-    const terms = query
-      .split(/\s+/u)
-      .map((t) => t.replace(/"/g, '').trim())
-      .filter((t) => t.length > 0)
-    if (terms.length === 0) return []
-    const match = terms.map((t) => `"${t}"*`).join(' ')
-    const rows = this.db
-      .prepare(
-        `SELECT node.id AS id FROM node_fts JOIN node ON node.id = node_fts.rowid
-         WHERE node_fts MATCH ? AND node.trashed_at IS NULL ORDER BY rank`
-      )
-      .all(match) as { id: number }[]
-    return rows.map((r) => r.id)
-  }
-
   // ───────────────────────── Correction française ─────────────────────────
 
   /** La correction est active par défaut ; l'auteur peut la couper pour ce projet. */
@@ -1073,6 +1067,8 @@ export class ProjectSession {
             })
           )
           imported++
+          // Le contenu des fichiers texte et Word devient cherchable (non fatal en cas d'échec).
+          if (focusId !== null) indexResearchItem(this.db, this.dir, focusId)
         } catch (error) {
           removeStoredFile(this.dir, stored.path) // la base n'a pas changé : pas d'orphelin
           throw error
@@ -1211,6 +1207,115 @@ export class ProjectSession {
       { url: string } | undefined
     if (!row) throw new AppError('research-not-found')
     return row.url
+  }
+
+  // ───────────────────────── Recherche avancée (phase 8) ─────────────────────────
+
+  /**
+   * Recherche rapide par préfixe de mots dans l'index plein texte FTS5 (`node_fts`), du plus
+   * pertinent au moins pertinent. La recherche avancée (`search`) ne s'en sert pas : elle doit
+   * offrir des règles exactes (expressions régulières, mot entier, accents) que FTS5 n'a pas.
+   * Ce chemin sert aussi de contrôle que l'index reste synchronisé avec les nœuds.
+   */
+  searchNodeIds(query: string): number[] {
+    this.assertOpen()
+    const terms = query
+      .split(/\s+/u)
+      .map((t) => t.replace(/"/g, '').trim())
+      .filter((t) => t.length > 0)
+    if (terms.length === 0) return []
+    const match = terms.map((t) => `"${t}"*`).join(' ')
+    const rows = this.db
+      .prepare(
+        `SELECT node.id AS id FROM node_fts JOIN node ON node.id = node_fts.rowid
+         WHERE node_fts MATCH ? AND node.trashed_at IS NULL ORDER BY rank`
+      )
+      .all(match) as { id: number }[]
+    return rows.map((r) => r.id)
+  }
+
+  /**
+   * Recherche dans le projet. `replacement` ajoute l'aperçu du texte de remplacement à chaque
+   * occurrence. Exécutée avec un délai : une expression régulière catastrophique est interrompue.
+   */
+  search(query: SearchQuery, replacement: string | null = null): SearchResults {
+    this.assertOpen()
+    if (query.sources.includes('research')) {
+      this.transaction(() => ensureResearchIndex(this.db, this.dir))
+    }
+    return runGuarded(() => searchStore.runSearch(this.db, query, replacement))
+  }
+
+  /**
+   * Remplacement dans le plan et le texte des scènes, seulement pour les éléments que l'aperçu
+   * a montrés et qui n'ont pas changé depuis. Sauvegarde `auto` d'abord ; l'état d'avant est
+   * conservé pour pouvoir annuler (`undoReplace`).
+   */
+  replaceAll(request: ReplaceRequest): ReplaceOutcome {
+    this.assertOpen()
+    const plan = runGuarded(() => searchStore.planReplacement(this.db, request))
+    if (plan.changes.length === 0) {
+      return {
+        batchId: null,
+        hits: 0,
+        nodes: 0,
+        stale: plan.stale,
+        change: this.change(null)
+      }
+    }
+    this.createBackup('auto')
+    const batchId = this.transaction(() =>
+      searchStore.applyReplacement(this.db, plan, request, this.now())
+    )
+    return {
+      batchId,
+      hits: plan.hits,
+      nodes: plan.changes.length,
+      stale: plan.stale,
+      change: this.change(null, true)
+    }
+  }
+
+  listReplaceBatches(): ReplaceBatch[] {
+    this.assertOpen()
+    return searchStore.listReplaceBatches(this.db)
+  }
+
+  undoReplace(batchId: number): UndoOutcome {
+    this.assertOpen()
+    const { restored, skipped } = this.transaction(() =>
+      searchStore.undoReplacement(this.db, batchId, this.now())
+    )
+    return { restored, skipped, change: this.change(null, true) }
+  }
+
+  listSavedSearches(): SavedSearch[] {
+    this.assertOpen()
+    return searchStore.listSavedSearches(this.db)
+  }
+
+  createSavedSearch(name: string, query: SearchQuery): SavedSearch[] {
+    return this.transaction(() => {
+      searchStore.createSavedSearch(this.db, name, query, this.now())
+      this.dirtySinceBackup = true
+      return searchStore.listSavedSearches(this.db)
+    })
+  }
+
+  updateSavedSearch(id: number, patch: { name?: string; query?: SearchQuery }): SavedSearch[] {
+    return this.transaction(() => {
+      searchStore.updateSavedSearch(this.db, id, patch)
+      this.dirtySinceBackup = true
+      return searchStore.listSavedSearches(this.db)
+    })
+  }
+
+  deleteSavedSearch(id: number): SavedSearch[] {
+    return this.transaction(() => {
+      searchStore.deleteSavedSearch(this.db, id)
+      this.dirtySinceBackup = true
+      return searchStore.listSavedSearches(this.db)
+    })
   }
 
   // ───────────────────────── Sauvegardes ─────────────────────────

@@ -88,6 +88,8 @@ export interface ProjectState {
   setProjectWordGoal: (goal: number | null) => Promise<void>
   setDailyGoal: (goal: number | null) => Promise<void>
   selectNode: (id: number | null) => void
+  /** Applique un plan modifié hors de l'éditeur (remplacement global) : l'éditeur se recharge. */
+  applyPlanChange: (change: PlanChange) => void
   applySaved: (result: SaveContentResult) => void
   setSaveStatus: (status: SaveStatus) => void
   createBackup: () => Promise<void>
@@ -440,6 +442,18 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
 
     selectNode: (id) => set({ selectedNodeId: id }),
+
+    applyPlanChange: (change) =>
+      set((s) => ({
+        nodes: change.nodes,
+        projectWordCount: change.projectWordCount,
+        selectedNodeId:
+          s.selectedNodeId !== null &&
+          change.nodes.some((n) => n.id === s.selectedNodeId && !n.trashed)
+            ? s.selectedNodeId
+            : null,
+        editorRevision: change.contentChanged ? s.editorRevision + 1 : s.editorRevision
+      })),
 
     applySaved: (result) =>
       set((s) => {

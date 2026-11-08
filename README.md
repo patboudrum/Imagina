@@ -46,6 +46,10 @@ Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vér
 
 Le correcteur est **Grammalecte** (GPL-3.0), copié tel quel dans `vendor/grammalecte/` (origine, empreinte et licences : `vendor/grammalecte/SOURCE.md`) ; il n'y a rien à installer. Il tourne dans un `worker_thread` : la frappe n'est jamais ralentie.
 
+## Recherche
+
+`Ctrl+Maj+F` (ou la loupe de l'en-tête, ou la palette `Ctrl+K`) ouvre le panneau de recherche : texte des scènes, plan, Monde et documents ; options casse / mot entier / expression régulière / accents ; filtres ; **remplacer** avec aperçu, confirmation, sauvegarde préalable et **annulation** ; recherches enregistrées. `F3` / `Maj+F3` : occurrence suivante / précédente.
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

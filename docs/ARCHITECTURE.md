@@ -19,6 +19,7 @@ src/
     ipc.ts             Handlers IPC (validation, dialogues natifs, erreurs → Result)
     world-ipc.ts       Handlers IPC du Monde (relit le dictionnaire du correcteur quand les noms changent)
     research-ipc.ts    Handlers IPC de la Recherche (dialogue d'import, « afficher dans le dossier », ouverture d'une adresse http(s) dans le navigateur)
+    search-ipc.ts      Handlers IPC de la recherche avancée (recherche, remplacement, annulation, recherches enregistrées)
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
@@ -38,6 +39,9 @@ src/
       research-store.ts  Recherche : dossiers, documents (liste légère, détail), étiquettes, liens, corbeille (SQL seulement)
       research-files.ts  Fichiers des documents : reconnaissance du type au contenu, copie atomique dans `assets/research/`, mise de côté dans `assets/trash/` (30 jours), restauration d'un fichier manquant
       research-preview.ts Aperçus : texte / Markdown (début borné) et DOCX (paragraphes, titres, listes)
+      search-store.ts    Recherche avancée : chargement des éléments, filtres, groupes de résultats, plan et écriture d'un remplacement, annulation, recherches enregistrées (SQL)
+      search-guard.ts    Délai de garde d'un calcul de recherche (`vm` + `timeout`) : une regex catastrophique est interrompue
+      research-text.ts   Texte extrait des fichiers texte / Markdown / Word (table dérivée `research_text`), indexation à l'import et rattrapage
       zip-reader.ts      Lecture minimale d'un ZIP en mémoire (répertoire central, stocké/deflate, taille décompressée bornée)
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
@@ -49,16 +53,16 @@ src/
       grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
       vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts
+  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts, search.ts (types, limites, clés d'occurrence), search-engine.ts (moteur PUR : correspondance, accents, remplacement dans le JSON ProseMirror), search-validation.ts
   renderer/
     index.html
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché), search-store.ts (requête, résultats, exclusions, remplacement, historique, recherches enregistrées, demande d'affichage dans l'éditeur)
       lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts, markdown.ts (Markdown → arbre de données)
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
-      features/       home/, workspace/, editor/, cartable/, world/, commands/, project/ (une feature = un dossier)
+      features/       home/, workspace/, editor/, cartable/, world/, research/, search/, commands/, project/ (une feature = un dossier)
 vendor/
   grammalecte/  Code tiers non modifié (GPL-3.0), SOURCE.md : origine, empreinte, fichiers
 tests/
@@ -81,30 +85,31 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 
 ## Modules actuels
 
-| Module                         | Responsabilité                                                                                 |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                         |
-| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes         |
-| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                          |
-| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                                    |
-| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)                 |
-| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                      |
-| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                           |
-| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                            |
-| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                         |
-| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                                 |
-| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                                   |
-| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération               |
-| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs          |
-| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés                |
-| `features/world`               | Liste, fiche, relations, questionnaire, catégories, inspecteur « Apparitions », présence       |
-| `features/editor/mention-*`    | Marque « lien vers une fiche », menu `@`, Ctrl+clic, liens orphelins signalés                  |
-| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet             |
-| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire              |
-| `features/research`            | Liste, document, visionneuses (image, PDF, texte, Word), dossiers, liens, panneau de référence |
-| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                           |
+| Module                         | Responsabilité                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `main/index.ts`                | Fenêtre, instance unique, thème natif, Wayland (ozone), fermeture sûre                             |
+| `main/ipc.ts`                  | Canaux IPC : validation des entrées, dialogues natifs, conversion des erreurs en codes             |
+| `main/project-manager.ts`      | Projet ouvert, projets récents, sauvegarde périodique                                              |
+| `main/data/project-session.ts` | Toutes les opérations de données d'un projet (transactions)                                        |
+| `preload/index.ts`             | Expose `window.imagina` (thème, projets, nœuds, sauvegardes, `onFlushRequest`)                     |
+| `store/ui-store.ts`            | État d'interface ; persiste thème et inspecteur (validation à la lecture)                          |
+| `store/project-store.ts`       | Projet ouvert, plan, sélection, état d'enregistrement, erreurs, avis                               |
+| `lib/autosave.ts`              | Enregistrement automatique (anti-rebond, délai max, réessai, flush)                                |
+| `lib/flush-registry.ts`        | Enregistrements en attente à vider avant fermeture (projet ou fenêtre)                             |
+| `lib/theme.ts`, `use-theme.ts` | Résolution clair/sombre/système, application et synchro native                                     |
+| `features/home`                | Accueil : nouveau projet (dialogue), ouvrir, projets récents                                       |
+| `features/workspace`           | Barre latérale, mise en page, barre d'état (objectifs), bannière de récupération                   |
+| `features/editor`              | Éditeur de scène TipTap : extensions, barre d'outils, affichage, compteurs, objectifs              |
+| `features/cartable`            | Arborescence, corbeille, cartes, tableau du plan, manuscrit, fiche, instantanés                    |
+| `features/world`               | Liste, fiche, relations, questionnaire, catégories, inspecteur « Apparitions », présence           |
+| `features/editor/mention-*`    | Marque « lien vers une fiche », menu `@`, Ctrl+clic, liens orphelins signalés                      |
+| `main/grammar/*`               | Correction : moteur Grammalecte dans un worker, fournisseur, service lié au projet                 |
+| `features/editor/grammar-*`    | Plugin de soulignements, menu d'une remarque, panneau et dialogue du dictionnaire                  |
+| `features/research`            | Liste, document, visionneuses (image, PDF, texte, Word), dossiers, liens, panneau de référence     |
+| `features/search`              | Panneau de recherche : requête, options, filtres, résultats, remplacement, recherches enregistrées |
+| `features/commands`            | Palette de commandes (filtre insensible aux accents)                                               |
 
-## Modèle de données (schéma v6)
+## Modèle de données (schéma v7)
 
 | Table                    | Contenu                                                                                                                                                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -126,13 +131,17 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `research_item` (v6)     | Document : `kind` (`note`/`url`/`quote`/`image`/`pdf`/`text`/`docx`/`file`), dossier (`ON DELETE SET NULL`), titre, `body` (texte, extrait, notes), `url`, `source`, `caption`, `asset_id` (fichiers), `trashed_at`                                                                               |
 | `research_item_tag` (v6) | Étiquettes d'un document : **les étiquettes du projet** (table `tag`, communes au Cartable) ; supprimées en cascade                                                                                                                                                                               |
 | `research_link` (v6)     | Lien document → élément du plan (`node_id`) **ou** fiche (`entity_id`) (un seul des deux, `CHECK`) ; unique par couple ; supprimé en cascade avec le document, l'élément ou la fiche                                                                                                              |
+| `saved_search` (v7)      | Recherche enregistrée : nom (unique sans casse), requête (JSON validé à la lecture ; une requête illisible est ignorée), ordre                                                                                                                                                                    |
+| `research_text` (v7)     | **Dérivée** : texte extrait des fichiers texte / Markdown / Word (≤ 2 000 000 caractères), supprimé avec son document                                                                                                                                                                             |
+| `replace_batch` (v7)     | Remplacement global annulable : recherche, remplacement, nombre d'occurrences, date, `undone_at` ; on garde les 10 derniers                                                                                                                                                                       |
+| `replace_change` (v7)    | Par élément du plan modifié : titre / synopsis / notes / contenu **d'avant** (NULL si inchangé) et `after_updated_at` (refuse l'annulation d'un élément modifié depuis)                                                                                                                           |
 | `node_fts` (FTS5)        | Index plein texte externe sur `node` (titre, synopsis, notes, texte), `unicode61 remove_diacritics 2`, tenu à jour par déclencheurs                                                                                                                                                               |
 
 Hiérarchie : Projet → Partie (racine) → Chapitre (racine ou partie) → Scène (racine ou chapitre) ; contrôlée par `canBeChildOf`. Mots : séparation par espaces (insécables inclus), un « mot » contient une lettre ou un chiffre (tiret de dialogue seul exclu).
 
 Réglages de correction dans `setting` : `grammar.enabled` (absent = actif), `grammar.options` (JSON : seulement les écarts aux valeurs par défaut des catégories).
 
-Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `saved_search` (8) ; `session` (10).
+Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) : `session` (10).
 
 ## Éditeur (phase 3)
 
@@ -188,6 +197,17 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Panneau de référence** : `reference-store` (ouvert, document) ; `CartableStage` enveloppe toujours son contenu dans `.cartable-split` > `.cartable-split__main` pour qu'ouvrir le panneau **ne remonte pas** l'éditeur (curseur, historique conservés). Le panneau ne lit que : la note / la citation / l'extrait en texte, les fichiers par `ResearchViewer`.
 - **Glisser-déposer de fichiers** : `use-file-drop` (compte les entrées/sorties, ne réagit qu'à `Files`), contenu lu par `File.arrayBuffer()` et envoyé **un fichier à la fois** (borne mémoire) ; hors zone prévue, les `dragover`/`drop` de la fenêtre sont neutralisés (`main.tsx`) et `will-navigate` n'autorise que la page de l'application. Un document glissé depuis la liste vers un dossier utilise un type de données propre (`application/x-imagina-research`), distinct des fichiers.
 - **Adresses** (`normalizeWebUrl`) : schéma `http(s)` seulement ; ajouté (`https://`) s'il manque ; vérifiée à la saisie (champ enregistré à la sortie, pas à la frappe), dans la validation du processus principal, et **une troisième fois** à l'ouverture (`openUrl`). Jamais de requête réseau.
+
+## Recherche avancée (phase 8)
+
+- **Moteur pur** (`shared/search-engine.ts`) : `compileMatcher` produit une expression JavaScript (`gu` + `i` + `m` en mode regex + `d` si le remplacement utilise des groupes) ; `findAll(texte)` renvoie des positions **dans le texte d'origine**. « Ignorer les accents » = on dépouille texte **et** motif de leurs signes diacritiques (`fold`, avec la table `origin` qui rend chaque position au texte d'origine ; chemin rapide sans copie pour du texte sans caractère ≥ U+00C0) ; en mode littéral « œ » devient « oe ». La même fonction sert à la recherche (aperçu) et au remplacement : les positions concordent par construction.
+- **Paragraphes** : `docBlocks(doc)` énumère les blocs de texte du JSON ProseMirror (paragraphes, titres, blocs de code, y compris vides et imbriqués) dans l'ordre du document — **même numérotation que `isTextblock` dans l'éditeur** : une occurrence = (numéro de paragraphe, début, fin). L'éditeur la retrouve avec `findRevealRange` (`position = bloc.pos + 1 + décalage`, comme le correcteur). Pas de correspondance à cheval sur deux paragraphes ; un saut de ligne dans un paragraphe vaut `\n`.
+- **Recherche** (`search-store.ts`) : lit les éléments (plan avec JSON, fiches, documents + `research_text`), filtre (`candidateNodes` : parcours en profondeur du plan pour l'ordre, portion, exclusions héritées), balaie chaque texte et regroupe. Plafonds : 500 occurrences par paragraphe, 100 détaillées par élément, 2 000 au total ; on s'arrête **entre deux éléments** (jamais au milieu), donc tout groupe listé est complet. Les filtres du plan (statut, point de vue, lieu, fiche, portion, exclusions) écartent Monde et documents.
+- **Délai de garde** (`search-guard.ts`) : `vm.runInNewContext('run()', { run }, { timeout })` — le chien de garde de V8 interrompt une expression régulière à retour arrière catastrophique, **y compris** le code hôte appelé depuis le contexte ; l'erreur devient `search-timeout`. Appliqué à la recherche et au calcul d'un remplacement.
+- **Remplacement en deux temps** : `planReplacement` calcule tout **sans écrire** (réécriture du JSON : `rewriteBlock` coupe les nœuds de texte aux bornes de l'occurrence, le texte de remplacement reprend les marques du début de l'occurrence — le lien `@` n'est gardé que si toute l'occurrence est dans le lien —, puis fusionne les nœuds voisins aux marques identiques) ; puis `ProjectSession.replaceAll` fait la sauvegarde `auto` **hors transaction** et `applyReplacement` écrit **en une transaction** (état d'avant dans `replace_change`, `writeContent(…, log = false)` donc index FTS, compteurs et liens du Monde suivent, journal d'écriture intact). Un élément n'est touché que si la requête le désigne (`revisions`, issu de l'aperçu) **et** que sa date de modification n'a pas changé (sinon `stale`). Tout se fait de façon synchrone, sans `await` entre le calcul et l'écriture : aucune écriture ne peut s'intercaler.
+- **Annulation** (`undoReplacement`) : un élément est restauré seulement si `updated_at = after_updated_at`, c'est-à-dire pas modifié depuis ; les autres sont laissés tels quels et comptés. L'interface reçoit un `PlanChange` avec `contentChanged`, qui remonte l'éditeur (`editorRevision`).
+- **Index du contenu des fichiers** : `indexResearchItem` à l'import (hors transaction de création, non fatal) et `ensureResearchIndex` avant toute recherche qui inclut les documents (rattrapage des projets d'avant la phase 8) ; un fichier illisible a un texte vide, sans nouvel essai. `node_fts` n'est **pas** utilisé par la recherche avancée (voir ADR-015) ; `searchNodeIds` le garde et sert de contrôle de synchronisation.
+- **Interface** : `search-store` (Zustand) orchestre : champ → minuterie 250 ms → `flushAll()` → `search.run` ; un compteur de requêtes écarte une réponse périmée. Une occurrence cliquée devient une `RevealRequest` (traitée une seule fois, dans `SceneEditor` : dans `onCreate` pour un éditeur qui vient d'être monté — TipTap place le curseur en fin de texte juste avant —, dans un effet sinon). Le panneau est un volet `position: fixed` non modal (`role="dialog"`, `aria-modal="false"`), l'état est réinitialisé à la fermeture du projet (`Workspace`).
 
 ## Données et fiabilité
 

@@ -18,6 +18,7 @@ import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useEditorStore } from '@renderer/store/editor-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
+import { useSearchStore } from '@renderer/store/search-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { matchMentionCandidates } from '@shared/world'
 import { setCurrentEditor } from './editor-bridge'
@@ -28,6 +29,7 @@ import { GrammarIssueMenu } from './GrammarIssueMenu'
 import type { MentionSuggestion } from './mention-extension'
 import { MentionMenu } from './MentionMenu'
 import { loadSceneDoc, type LoadedSceneDoc } from './scene-doc'
+import { findRevealRange } from './reveal-range'
 import { SceneStats } from './SceneStats'
 import './editor.css'
 
@@ -88,6 +90,15 @@ export function SceneEditor({ nodeId }: Props): React.JSX.Element {
     )
   }
   return <EditorSurface key={nodeId} nodeId={nodeId} loaded={loaded} />
+}
+
+/** Sélectionne l'occurrence demandée par la recherche, si elle concerne cette scène (traitée une fois). */
+function revealSearchHit(editor: Editor, nodeId: number): void {
+  const request = useSearchStore.getState().reveal
+  if (!request || request.nodeId !== nodeId) return
+  const range = findRevealRange(editor.state.doc, request.block, request.start, request.end)
+  if (range) editor.chain().focus().setTextSelection(range).scrollIntoView().run()
+  useSearchStore.getState().clearReveal(request.nonce)
 }
 
 interface SurfaceProps {
@@ -184,6 +195,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       editorRef.current = created
       setCurrentEditor(created)
       publishStats(JSON.stringify(created.getJSON()))
+      revealSearchHit(created, nodeId)
     },
     onUpdate: ({ editor: updated }) => {
       editorRef.current = updated
@@ -193,6 +205,14 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       }, EMIT_INTERVAL_MS)
     }
   })
+
+  // Un résultat de recherche demande d'afficher une occurrence : on la sélectionne. Un éditeur qui
+  // vient d'être monté se positionne lui-même en fin de texte juste après sa création : la demande
+  // est alors traitée dans `onCreate`, qui passe après.
+  const reveal = useSearchStore((s) => s.reveal)
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && editor.isInitialized) revealSearchHit(editor, nodeId)
+  }, [editor, reveal, nodeId])
 
   // Enregistrement automatique de CETTE scène (même mécanique qu'en phase 2).
   useEffect(() => {
