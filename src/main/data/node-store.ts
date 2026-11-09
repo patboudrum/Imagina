@@ -3,6 +3,7 @@ import { AppError } from '@shared/errors'
 import type { TreeNode } from '@shared/outline-ops'
 import type { NodeKind, NodeSummary } from '@shared/project'
 import { countChars, countWords, docToPlainText } from '@shared/prosemirror-text'
+import { recordSession } from './stats-store'
 import { refreshNodeMentions } from './world-store'
 
 /** Accès bas niveau aux nœuds du plan (lecture, ordre, contenu). Sans état, sans Electron. */
@@ -202,6 +203,12 @@ export function writeContent(
       Math.max(-dc, 0),
       now.toISOString()
     )
+    // Séance d'écriture : donnée dérivée, qui ne doit JAMAIS faire échouer l'enregistrement.
+    try {
+      recordSession(db, now, localDay(now), dw, dc)
+    } catch (error) {
+      console.error('[imagina] séance d’écriture non mise à jour', error)
+    }
   }
   return { wordCount: words, charCount: chars, changed: true }
 }

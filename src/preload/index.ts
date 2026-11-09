@@ -142,6 +142,13 @@ const api: ImaginaApi = {
     savedDelete: (id) => ipcRenderer.invoke(IPC.searchSavedDelete, id)
   },
 
+  stats: {
+    overview: () => ipcRenderer.invoke(IPC.statsOverview),
+    text: (scope) => ipcRenderer.invoke(IPC.statsText, scope),
+    setDeadline: (day) => ipcRenderer.invoke(IPC.statsSetDeadline, day),
+    exportCsv: (input) => ipcRenderer.invoke(IPC.statsExportCsv, input)
+  },
+
   onFlushRequest: (handler) => {
     const listener = (): void => {
       // Quoi qu'il arrive, on répond : le processus principal ne doit pas attendre pour rien.

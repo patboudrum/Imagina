@@ -54,6 +54,10 @@ Le correcteur est **Grammalecte** (GPL-3.0), copié tel quel dans `vendor/gramma
 
 `F11` (ou le bouton ⤢ de l'en-tête du Cartable, ou la palette) : plein écran, seul le texte reste. Une barre discrète réapparaît quand on bouge la souris : **mode machine à écrire** (ligne courante centrée), **focus** sur la phrase ou le paragraphe, thème, fond (sépia, ardoise), largeur de colonne, police, objectif de séance, compteur de mots, sons de frappe (désactivés par défaut). `Échap` ou `F11` pour sortir ; le texte est enregistré comme d'habitude.
 
+## Statistiques
+
+Section **Statistiques** de la barre latérale, trois vues. **Écriture** : mots (ou signes) écrits **par jour** — le net : les suppressions sont déduites —, objectif du projet avec **fin estimée** au rythme des 30 derniers jours et **date limite**, série de jours consécutifs, moyennes, meilleur jour, barres, courbe cumulative, calendrier de chaleur, séances (temps d'écriture et vitesse). Filtres : 7 jours, 30 jours, année, tout, période personnalisée. **Plan** : mots par chapitre et scène, objectifs, répartition par statut. **Texte** : phrases, longueur moyenne, vocabulaire, mots les plus fréquents, et, sur demande, échos et expressions répétées (manuscrit entier ou un élément). Chaque graphique a son **tableau** ; **Exporter** produit un CSV (séparateur `;`, ouvrable directement dans Excel / LibreOffice).
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

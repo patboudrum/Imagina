@@ -553,7 +553,13 @@ describe('migration', () => {
     const path = s.dir
     s.close()
     const db = openDatabase(join(path, 'project.db'))
-    for (const table of ['replace_change', 'replace_batch', 'saved_search', 'research_text']) {
+    for (const table of [
+      'writing_session',
+      'replace_change',
+      'replace_batch',
+      'saved_search',
+      'research_text'
+    ]) {
       db.exec(`DROP TABLE ${table}`)
     }
     db.exec('PRAGMA user_version = 6')

@@ -291,3 +291,68 @@ Au mouvement de la souris (disparaît à la frappe ou après 2,5 s) :
 - **Focus** : bouton ◎ = Aucun → Phrase → Paragraphe ; le reste du texte est estompé (32 % / 38 %).
 - **Fonds** : celui du thème, Sépia (clair), Ardoise (sombre).
 - Un échec d'enregistrement s'affiche en bas, au centre, même barre masquée.
+
+## 11. Statistiques (phase 10)
+
+Trois vues, choisies dans le panneau de gauche ; une **seule ligne de filtres** au-dessus des graphiques, qui valent pour tout ce qui est dessous.
+
+```
+┌────┬──────────────┬───────────────────────────────────────────────────────────────────┐
+│ ▤  │ Indicateurs  │ Statistiques                                         Ctrl+K  ▢    │
+│ ◍  │              ├───────────────────────────────────────────────────────────────────┤
+│ ⌕  │ ● Écriture   │ Période [7 j][30 j][Année][Tout][Perso ▾]  Unité [Mots|Signes]  [Exporter ▾]
+│ ▥  │ ○ Plan       ├───────────────────────────────────────────────────────────────────┤
+│    │ ○ Texte      │ ┌ Objectif ─────────────────────────────────────────────────────┐ │
+│    │              │ │ 41 200 / 80 000 mots      ▓▓▓▓▓▓░░░░░░░  51 %                 │ │
+│    │              │ │ Fin estimée : 14 mars 2027 (≈ 220 mots/j)  · Date limite [31/12/2026] ✕│
+│    │              │ │ ⚠ En retard : il faudrait 430 mots/j pour finir à temps        │ │
+│    │              │ └───────────────────────────────────────────────────────────────┘ │
+│    │              │  Aujourd'hui   Série en cours   Moyenne / jour   Meilleur jour    │
+│    │              │  412 / 500     6 jours          318 (sem. 2 226)  1 540 · 3 oct.   │
+│    │              │                (record : 21)    (mois 9 680)                      │
+│    │              │ ┌ Écrit par jour ───────────────────────── [Graphique|Tableau] ─┐ │
+│    │              │ │ ▂▅▇▃ ▁▆█▄  ▂▃▅▇▅  (barres ; ── ligne = objectif quotidien)     │ │
+│    │              │ └───────────────────────────────────────────────────────────────┘ │
+│    │              │ ┌ Cumul ────────────────────────────────── [Graphique|Tableau] ─┐ │
+│    │              │ │          ╭────── courbe cumulée, repère au survol            │ │
+│    │              │ └───────────────────────────────────────────────────────────────┘ │
+│    │              │ ┌ Régularité ─────────────────────────────────────────────────┐   │
+│    │              │ │ lun ▢▢▣▣▢▣▢▢▣▣▣▢ …  (une colonne par semaine, 5 niveaux)       │ │
+│    │              │ │                                   Moins ▢▢▢▢▢ Plus            │ │
+│    │              │ └───────────────────────────────────────────────────────────────┘ │
+│    │              │ ┌ Séances ───────────────────────────────────────────────────────┐ │
+│    │              │ │ 14 séances · 9 h 20 · 760 mots/h                                │ │
+│    │              │ │ 9 nov. 09:02 · 42 min · +610 mots · 870 mots/h  …               │ │
+└────┴──────────────┴───────────────────────────────────────────────────────────────────┘
+```
+
+- **Barres** : au jour (≤ 3 mois), à la semaine (≤ 13 mois), au mois au-delà. Un jour de coupes (net négatif) descend sous la ligne de base, en gris ; le survol donne ajoutés / supprimés / net. Une ligne pleine marque l'objectif quotidien (barres au jour seulement).
+- **Cumul** : somme de l'écrit net sur la période ; un repère vertical suit le pointeur.
+- **Calendrier** : semaines du lundi au dimanche, au moins 12 et au plus 53 semaines ; niveaux = quartiles des jours écrits ; les jours avant la période sont estompés.
+- **Chaque graphique a son tableau** (bascule « Graphique | Tableau ») : toute valeur lisible sans survol.
+- **Estimation** : rythme des 30 derniers jours (moins si l'historique est plus court). Sans objectif : invitation à en définir un (champs sur place). Sans rythme : « pas assez d'écriture récente ».
+
+**Vue Plan** :
+
+```
+│ ┌ Répartition par statut (mots, scènes) ────────────────────────────────────────────┐ │
+│ │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░▒▒▒▒▒▒▒▒                                       │ │
+│ │ ■ Premier jet 18 400 mots (12 sc.)  ■ Révisé 9 200 (6)  ■ Sans statut 2 000 (3)     │ │
+│ └─────────────────────────────────────────────────────────────────────────────────────┘ │
+│  Élément                          Mots    Part   ▓ barre  Objectif   Statut             │
+│  ▾ Chapitre 1                    6 200   15 %   ▓▓▓▓▓▓   6 200/8 000                    │
+│      Scène 1                     2 100    5 %   ▓▓                  ● Révisé            │
+```
+
+**Vue Texte** :
+
+```
+│ Périmètre [Tout le manuscrit ▾]        ☐ Afficher les répétitions                        │
+│  41 200 mots · 233 100 signes (190 400 sans espaces) · 2 810 phrases · 960 paragraphes   │
+│  Phrase moyenne 14,7 mots · plus longue 71 · vocabulaire 19 % · lecture ≈ 3 h            │
+│ ┌ Mots les plus fréquents ─────────────┐ ┌ Répétitions (si cochée) ─────────────────────┐│
+│ │ chevalier ▓▓▓▓▓▓▓▓ 214               │ │ Échos : « silence » (9 rapprochements, 31×)  ││
+│ │ forêt     ▓▓▓▓▓▓ 160                 │ │ Expressions : « au bout du » 7×               ││
+```
+
+- **Exporter** : journal quotidien, séances, plan (CSV à `;`, UTF-8 avec BOM, ouvert directement par Excel / LibreOffice en français).

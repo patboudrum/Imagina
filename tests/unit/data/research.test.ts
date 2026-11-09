@@ -557,6 +557,7 @@ describe('Recherche – persistance', () => {
       'research_text',
       'research_link',
       'research_item_tag',
+      'writing_session',
       'research_item',
       'research_folder',
       'asset'

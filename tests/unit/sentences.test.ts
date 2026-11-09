@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sentenceAt, splitSentences } from '@renderer/lib/sentences'
+import { sentenceAt, splitSentences } from '@shared/sentences'
 
 /** Phrases découpées, espaces finales comprises. */
 const split = (text: string): string[] =>

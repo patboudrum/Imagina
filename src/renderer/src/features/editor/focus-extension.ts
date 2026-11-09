@@ -3,7 +3,7 @@ import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import type { FocusLevel } from '@renderer/lib/focus-settings'
-import { sentenceAt, splitSentences } from '@renderer/lib/sentences'
+import { sentenceAt, splitSentences } from '@shared/sentences'
 
 export interface FocusOptions {
   /** Ce qui reste net autour du curseur (« off » hors mode sans distraction). */

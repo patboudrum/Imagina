@@ -1094,5 +1094,199 @@
     "hud": {
       "session": "Séance {{value}} / {{goal}}"
     }
+  },
+  "stats": {
+    "views": {
+      "writing": "Écriture",
+      "plan": "Plan",
+      "text": "Texte",
+      "writingHint": "Mots par jour, séries, objectif",
+      "planHint": "Chapitres, scènes et statuts",
+      "textHint": "Phrases, vocabulaire, répétitions"
+    },
+    "filters": {
+      "label": "Filtres des statistiques",
+      "period": "Période",
+      "unit": "Unité",
+      "p7d": "7 jours",
+      "p30d": "30 jours",
+      "p365d": "Année",
+      "pall": "Tout",
+      "pcustom": "Personnalisée",
+      "from": "Du",
+      "to": "Au",
+      "words": "Mots",
+      "chars": "Signes",
+      "export": "Exporter",
+      "exportDaily": "Journal quotidien (CSV)",
+      "exportSessions": "Séances (CSV)",
+      "exportPlan": "Plan (CSV)",
+      "invalidPeriod": "Période invalide : le début doit précéder la fin (10 ans au plus)."
+    },
+    "loading": "Calcul des statistiques…",
+    "empty": {
+      "title": "Rien d'écrit pour l'instant",
+      "text": "Dès que vous écrirez dans une scène, vos mots du jour, vos séries et vos séances apparaîtront ici."
+    },
+    "noData": "Aucune écriture sur cette période.",
+    "chart": {
+      "show": "Afficher",
+      "graph": "Graphique",
+      "table": "Tableau"
+    },
+    "goal": {
+      "title": "Objectif",
+      "progress": "{{total}} / {{goal}} {{unit}}",
+      "remaining": "Il reste {{formatted}} {{unit}}",
+      "reached": "Objectif atteint",
+      "none": "Aucun objectif de mots défini.",
+      "setGoal": "Objectif de mots du projet",
+      "setDaily": "Objectif quotidien",
+      "deadline": "Date limite",
+      "clearDeadline": "Retirer la date limite",
+      "noGoalHint": "Fixez un objectif pour suivre votre progression et estimer la fin.",
+      "pace": "Rythme récent : {{value}} / jour",
+      "estimate": "Fin estimée : {{date}}",
+      "estimateNone": "Pas assez d'écriture récente pour estimer la fin.",
+      "onTrack": "Dans les temps",
+      "late": "En retard",
+      "overdue": "Date limite dépassée",
+      "onTrackText": "À ce rythme, vous finirez le {{date}}, avant la date limite.",
+      "lateText": "À ce rythme, vous finirez le {{date}} : {{required}} / jour seraient nécessaires pour finir à temps.",
+      "overdueText": "La date limite est passée de {{count}} jours.",
+      "daysLeft": "{{count}} jours restants",
+      "lastDay": "Dernier jour",
+      "requiredPace": "Rythme nécessaire : {{value}} / jour"
+    },
+    "kpi": {
+      "today": "Aujourd'hui",
+      "todayOfGoal": "sur {{goal}}",
+      "streak": "Série en cours",
+      "streakDays": "{{count}} jours",
+      "streakRecord": "Record : {{count}} jours",
+      "streakKeep": "Écrivez aujourd'hui pour la prolonger",
+      "average": "Moyenne par jour",
+      "averageSub": "{{week}} par semaine · {{month}} par mois",
+      "best": "Meilleur jour",
+      "bestNone": "—",
+      "activeDays": "{{count}} jours écrits sur {{total}}"
+    },
+    "bars": {
+      "title": "Écrit par jour",
+      "titleWeek": "Écrit par semaine",
+      "titleMonth": "Écrit par mois",
+      "goalLine": "Objectif {{value}}",
+      "best": "Meilleur",
+      "aria": "Barres de l'écrit ({{count}} barres, en {{unit}}). Flèches pour parcourir."
+    },
+    "cumulative": {
+      "title": "Cumul sur la période",
+      "aria": "Courbe cumulative en {{unit}}, total {{total}}. Flèches pour parcourir."
+    },
+    "heat": {
+      "title": "Régularité",
+      "less": "Moins",
+      "more": "Plus",
+      "outside": "Hors période",
+      "none": "Rien d'écrit",
+      "legend": "Les niveaux suivent les jours écrits de la période.",
+      "aria": "Calendrier de chaleur de l'écriture ({{unit}}). Flèches pour parcourir."
+    },
+    "tooltip": {
+      "added": "Ajoutés",
+      "removed": "Supprimés",
+      "net": "Net",
+      "cumulative": "Cumul",
+      "days": "{{count}} jours"
+    },
+    "table": {
+      "period": "Période",
+      "day": "Jour",
+      "added": "Ajoutés",
+      "removed": "Supprimés",
+      "net": "Net",
+      "cumulative": "Cumul",
+      "started": "Début",
+      "duration": "Durée",
+      "perHour": "Par heure"
+    },
+    "sessions": {
+      "title": "Séances",
+      "count": "{{count}} séances",
+      "total": "Temps d'écriture",
+      "average": "Séance moyenne",
+      "speed": "Vitesse",
+      "speedNone": "—",
+      "speedUnit": "{{unit}} / h",
+      "none": "Aucune séance sur cette période.",
+      "hint": "Une séance regroupe les enregistrements séparés de moins de 10 minutes ; le temps compté est le temps d'écriture, pas les pauses.",
+      "row": "{{day}} à {{clock}}",
+      "tooShort": "séance trop courte"
+    },
+    "plan": {
+      "statusTitle": "Répartition par statut",
+      "statusHint": "Éléments sans enfant du plan, selon leur statut.",
+      "noStatus": "Sans statut",
+      "leaves": "{{count}} éléments",
+      "tableTitle": "Chapitres et scènes",
+      "item": "Élément",
+      "words": "Mots",
+      "chars": "Signes",
+      "share": "Part",
+      "scenes": "Scènes",
+      "goal": "Objectif",
+      "status": "Statut",
+      "empty": "Le plan est vide.",
+      "kind": {
+        "part": "Partie",
+        "chapter": "Chapitre",
+        "scene": "Scène"
+      },
+      "untitled": "Sans titre",
+      "total": "Total du manuscrit"
+    },
+    "text": {
+      "scope": "Périmètre",
+      "project": "Tout le manuscrit",
+      "showRepeats": "Afficher les répétitions",
+      "loading": "Analyse du texte…",
+      "empty": "Aucun texte à analyser.",
+      "truncated": "Le texte est très long : seul son début a été analysé.",
+      "figures": {
+        "words": "Mots",
+        "chars": "Signes",
+        "charsNoSpaces": "Signes sans espaces",
+        "paragraphs": "Paragraphes",
+        "sentences": "Phrases",
+        "averageSentence": "Phrase moyenne",
+        "longestSentence": "Phrase la plus longue",
+        "vocabulary": "Vocabulaire différent",
+        "reading": "Lecture"
+      },
+      "wordsUnit": "{{value}} mots",
+      "minutes": "≈ {{value}} min",
+      "hours": "≈ {{value}} h",
+      "vocabularyHint": "Mots différents / mots",
+      "frequentTitle": "Mots les plus fréquents",
+      "frequentHint": "Mots-outils (le, de, et…) écartés.",
+      "frequentEmpty": "Aucun mot ne revient assez souvent.",
+      "repeatsTitle": "Répétitions",
+      "echoTitle": "Échos",
+      "echoHint": "Un même mot qui revient à moins de 40 mots d'intervalle.",
+      "echoRow": "{{pairs}} rapprochements · {{count}} fois",
+      "phraseTitle": "Expressions répétées",
+      "phraseHint": "Groupes de trois mots qui reviennent au moins 3 fois.",
+      "phraseRow": "{{count}} fois",
+      "repeatsEmpty": "Aucune répétition notable."
+    },
+    "csv": {
+      "daily": ["Jour", "Ajoutés", "Supprimés", "Net", "Cumul"],
+      "sessions": ["Jour", "Début", "Durée (s)", "Net", "Par heure"],
+      "plan": ["Type", "Niveau", "Titre", "Scènes", "Mots", "Signes", "Objectif"],
+      "dailyName": "journal-quotidien",
+      "sessionsName": "seances",
+      "planName": "plan",
+      "exported": "Fichier enregistré."
+    }
   }
 }

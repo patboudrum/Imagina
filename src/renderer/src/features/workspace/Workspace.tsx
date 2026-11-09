@@ -19,6 +19,8 @@ import { EntityInspector } from '@renderer/features/world/EntityInspector'
 import { WorldNav } from '@renderer/features/world/WorldNav'
 import { WorldStage } from '@renderer/features/world/WorldStage'
 import { SearchPanel } from '@renderer/features/search/SearchPanel'
+import { StatsNav } from '@renderer/features/stats/StatsNav'
+import { StatsStage } from '@renderer/features/stats/StatsStage'
 import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
 import { ResearchInspector } from '@renderer/features/research/ResearchInspector'
 import { ResearchNav } from '@renderer/features/research/ResearchNav'
@@ -26,6 +28,7 @@ import { ResearchStage } from '@renderer/features/research/ResearchStage'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
 import { useSearchStore } from '@renderer/store/search-store'
+import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
@@ -74,6 +77,7 @@ export function Workspace(): React.JSX.Element {
   const isCartable = section === 'cartable' && hasProject
   const isWorld = section === 'monde' && hasProject
   const isResearch = section === 'recherche' && hasProject
+  const isStats = section === 'statistiques' && hasProject
   const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
   const loadResearch = useResearchStore((s) => s.load)
@@ -83,7 +87,10 @@ export function Workspace(): React.JSX.Element {
   useEffect(() => {
     if (!projectPath) return
     void useSearchStore.getState().loadSaved()
-    return () => useSearchStore.getState().reset()
+    return () => {
+      useSearchStore.getState().reset()
+      useStatsStore.getState().reset()
+    }
   }, [projectPath])
 
   // Les décomptes de scènes dépendent du texte écrit entre-temps : relus en entrant dans le Monde.
@@ -113,6 +120,8 @@ export function Workspace(): React.JSX.Element {
           <WorldNav />
         ) : isResearch ? (
           <ResearchNav />
+        ) : isStats ? (
+          <StatsNav />
         ) : (
           <p className="panel-empty">{t('panels.navEmpty')}</p>
         )}
@@ -178,6 +187,8 @@ export function Workspace(): React.JSX.Element {
           <WorldStage />
         ) : isResearch ? (
           <ResearchStage />
+        ) : isStats ? (
+          <StatsStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />

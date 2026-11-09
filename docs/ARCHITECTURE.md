@@ -20,6 +20,7 @@ src/
     world-ipc.ts       Handlers IPC du Monde (relit le dictionnaire du correcteur quand les noms changent)
     research-ipc.ts    Handlers IPC de la Recherche (dialogue d'import, « afficher dans le dossier », ouverture d'une adresse http(s) dans le navigateur)
     search-ipc.ts      Handlers IPC de la recherche avancée (recherche, remplacement, annulation, recherches enregistrées)
+    stats-ipc.ts       Handlers IPC des statistiques (aperçu, analyse du texte, date limite, export CSV via boîte de dialogue)
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
@@ -33,6 +34,7 @@ src/
       project-folder.ts  Nom de dossier valide Windows/Linux, chemin libre
       recents.ts         Projets récents (JSON validé à la lecture)
       atomic-file.ts     Écriture atomique (tmp + fsync + rename)
+      stats-store.ts     Statistiques : séances d'écriture (`recordSession`), lecture du journal et des séances, textes à analyser (SQL seulement)
       grammar-store.ts   Dictionnaire personnel et règles ignorées d'un projet (SQL)
       world-store.ts     Monde : catégories, fiches, relations, table `mention` (liens fiches ↔ scènes), alignement du dictionnaire
       world-images.ts    Image d'une fiche : reconnaissance par signature, copie atomique dans `assets/world/`, lecture en URL `data:` ; `sniffImage` réutilisé par la Recherche
@@ -53,16 +55,16 @@ src/
       grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
       vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts, search.ts (types, limites, clés d'occurrence), search-engine.ts (moteur PUR : correspondance, accents, remplacement dans le JSON ProseMirror), search-validation.ts
+  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts, search.ts (types, limites, clés d'occurrence), search-engine.ts (moteur PUR : correspondance, accents, remplacement dans le JSON ProseMirror), search-validation.ts, sentences.ts (découpage en phrases), stats.ts (types, limites), stats-engine.ts (moteur PUR : périodes, séries, séries de jours, calendrier de chaleur, estimation, séances, plan, CSV), text-stats.ts (analyse du texte), stats-validation.ts
   renderer/
     index.html
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché), search-store.ts (requête, résultats, exclusions, remplacement, historique, recherches enregistrées, demande d'affichage dans l'éditeur)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché), search-store.ts (requête, résultats, exclusions, remplacement, historique, recherches enregistrées, demande d'affichage dans l'éditeur), stats-store.ts (vue, unité, période, aperçu, analyse du texte, date limite)
       lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts, markdown.ts (Markdown → arbre de données)
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
-      features/       home/, workspace/, editor/, cartable/, world/, research/, search/, focus/, commands/, project/ (une feature = un dossier)
+      features/       home/, workspace/, editor/, cartable/, world/, research/, search/, focus/, stats/, commands/, project/ (une feature = un dossier)
 vendor/
   grammalecte/  Code tiers non modifié (GPL-3.0), SOURCE.md : origine, empreinte, fichiers
 tests/
@@ -216,7 +218,14 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **`FocusController`** (sans rendu, monté dans `Workspace`) : plein écran de la fenêtre (`window.imagina.setFullScreen` / `onFullScreenChange`, canaux `window:set-full-screen` / `window:full-screen-changed`), sortie si la scène, la vue ou la section ne conviennent plus ou si une recherche est demandée, sons de frappe (`typing-sound.ts` : `soundForKey`, `TypingSounds`).
 - **Interface** : `Workspace` pose `data-focus` / `data-focus-bg` ; `focus.css` masque la mise en page (sidebar, plan, inspecteur, barre d'état, en-tête), redéfinit les jetons de couleur pour les fonds propres au mode et dessine la barre, le compteur et le trait de progression. `FocusBar` (+ `use-idle-reveal.ts`, `FocusSettingsPanel`) et `FocusHud` ne sont rendus que dans le mode.
 - **Éditeur** : `SceneEditor` reste monté ; il pose `data-focus`, `data-focus-level`, `data-typewriter` et ne rend plus barre d'outils ni compteurs. L'extension `Focus` (`editor/focus-extension.ts`, ajoutée seulement si l'option `focus` est fournie : le schéma ne change pas) fournit les décorations (`buildFocusDecorations`) et le centrage (`handleScrollToSelection`) ; elle lit les réglages à chaque transaction, et une transaction vide est envoyée quand ils changent.
-- **Découpage en phrases** : `lib/sentences.ts` (`splitSentences`, `sentenceAt`), pur et testé ; il resservira aux statistiques du texte (phase 10).
+- **Découpage en phrases** : `shared/sentences.ts` (`splitSentences`, `sentenceAt`), pur et testé ; il sert aussi aux statistiques du texte (phase 10).
+
+## Statistiques (phase 10)
+
+- **Données** : `writing_log` (jour local : ajoutés / supprimés, mots et signes, depuis la phase 2) et `writing_session` (migration 8). `writeContent(…, log = true)` alimente les deux dans la transaction d'écriture ; la séance est non fatale. Le projet porte en plus la date limite (`setting` `goal.deadline`, validée à la lecture).
+- **IPC** (`stats-ipc.ts`) : `stats:overview` (jour courant, journal complet, 1 000 dernières séances, objectifs), `stats:text` (périmètre : manuscrit ou un élément), `stats:set-deadline`, `stats:export-csv` (contenu fourni par l'interface, emplacement choisi dans la boîte de dialogue native, BOM UTF-8, écriture atomique). Validation dans `shared/stats-validation.ts`.
+- **Moteur pur** (`shared/stats-engine.ts`) : `resolvePeriod`, `fillDays`, `bucketPoints` / `chooseBucket`, `cumulative`, `summarize`, `computeStreaks`, `buildHeatmap`, `recentPace` / `computeProjection`, `planSession` / `summarizeSessions`, `computePlanStats`, `toCsv` & co. Tout est testé sans base ni interface. `shared/text-stats.ts` : `analyzeText`.
+- **Interface** (`features/stats/`) : `StatsNav` (trois vues), `StatsFilters` (une ligne : période, unité, export), `StatsStage` (relit à l'entrée), `WritingView` (+ `GoalCard`, chiffres clés, `ChartCard` avec bascule graphique / tableau), `PlanView`, `TextView`. Graphiques en SVG (`charts/` : `BarsChart`, `CumulativeChart`, `HeatmapChart`, info-bulle, mesure de la largeur) ; `scale.ts` (graduations rondes, tracé des barres, repérage du pointeur), `labels.ts`, `color.ts` (encre lisible sur la couleur d'un statut), `csv-actions.ts`. `stats-store` persiste vue, unité, période et l'option « répétitions » (`imagina-stats`, validé à la lecture) ; il est remis à zéro à la fermeture du projet, et les réponses tardives sont ignorées.
 
 ## Données et fiabilité
 

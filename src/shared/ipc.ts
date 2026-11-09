@@ -1,5 +1,7 @@
 /** Contrat IPC partagé entre le processus principal, le preload et l'interface. */
 import type { Result } from './errors'
+import type { StatsOverview, TextScope, TextStats } from './stats'
+import type { CsvExportInput } from './stats-validation'
 import type { CheckItem, CheckedItem, GrammarState } from './grammar'
 import type {
   BackupInfo,
@@ -159,6 +161,10 @@ export const IPC = {
   searchSavedCreate: 'search:saved-create',
   searchSavedUpdate: 'search:saved-update',
   searchSavedDelete: 'search:saved-delete',
+  statsOverview: 'stats:overview',
+  statsText: 'stats:text',
+  statsSetDeadline: 'stats:set-deadline',
+  statsExportCsv: 'stats:export-csv',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -415,6 +421,17 @@ export interface ImaginaApi {
       patch: { name?: string; query?: SearchQuery }
     ): Promise<Result<SavedSearch[]>>
     savedDelete(id: number): Promise<Result<SavedSearch[]>>
+  }
+
+  stats: {
+    /** Journal d'écriture, séances, objectifs : de quoi dessiner les graphiques. */
+    overview(): Promise<Result<StatsOverview>>
+    /** Analyse du texte enregistré (manuscrit entier ou un élément et son contenu). */
+    text(scope: TextScope): Promise<Result<TextStats>>
+    /** Date limite (AAAA-MM-JJ) ; null la retire. */
+    setDeadline(day: string | null): Promise<Result<string | null>>
+    /** Enregistre un CSV via une boîte de dialogue native ; chemin choisi, ou null si annulé. */
+    exportCsv(input: CsvExportInput): Promise<Result<string | null>>
   }
 
   /**

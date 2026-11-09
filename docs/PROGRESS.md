@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 9 terminée, **en attente du feu vert** pour la phase 10 (Statistiques).
+- **Phase en cours : aucune.** Phase 10 terminée, **en attente du feu vert** pour la phase 11 (Export).
 
 ## Phases
 
@@ -20,7 +20,7 @@
 | 7 – Recherche (doc)        | ✅ Terminée                                      |
 | 8 – Recherche avancée      | ✅ Terminée                                      |
 | 9 – Sans distraction       | ✅ Terminée                                      |
-| 10 – Statistiques          | ⏳                                               |
+| 10 – Statistiques          | ✅ Terminée                                      |
 | 11 – Export                | ⏳                                               |
 | 12 – Finition              | ⏳                                               |
 | 13 – Packaging             | ⏳                                               |
@@ -248,6 +248,28 @@ Comment tester manuellement (`npm run dev`) :
 
 Reste / limites : voir « Problèmes connus » (phase 9).
 
+## Phase 10 – Statistiques (terminée)
+
+Livré (section « Statistiques », trois vues choisies dans le panneau de gauche ; maquette : `WIREFRAMES.md` §11) :
+
+- **Écriture** : une seule **ligne de filtres** au-dessus de tout (période : 7 jours / 30 jours / année / tout / personnalisée ; unité : mots ou signes ; **Exporter**). Carte **Objectif** : pourcentage, barre, mots restants, **fin estimée** au rythme des 30 derniers jours, **date limite** (champ date, retirable), état « dans les temps » / « en retard » (avec le rythme nécessaire) / « dépassée » / « atteint », champs pour l'objectif du projet et l'objectif quotidien. **Chiffres clés** : écrit aujourd'hui (sur l'objectif quotidien), série en cours (et record), moyenne par jour (semaine, mois), meilleur jour. **Graphiques** : barres de l'écrit net (jour, semaine ou mois selon la durée ; ligne d'objectif quotidien ; un jour de coupes descend sous la ligne de base), courbe cumulative, **calendrier de chaleur** (semaines lundi → dimanche, cinq niveaux), **séances** (nombre, temps d'écriture actif, vitesse en mots/h, dernières séances). Info-bulle au survol **et au clavier** (flèches), et **un tableau équivalent à chaque graphique**.
+- **Plan** : répartition des mots par **statut** (barre segmentée, légende, tableau), tableau des **chapitres et scènes** (mots ou signes, part, objectif et progression, statut), sans la corbeille.
+- **Texte** (manuscrit entier ou un élément) : mots, signes (avec / sans espaces), phrases, paragraphes, longueur moyenne et maximale des phrases, richesse du vocabulaire, temps de lecture, **mots les plus fréquents** (mots-outils écartés) et, en cochant « Afficher les répétitions », **échos** et **expressions de trois mots** répétées.
+- **Export CSV** (menu « Exporter ») : journal quotidien (période et unité affichées), séances, plan. `;`, CRLF, UTF-8 avec BOM.
+- **Données** : migration 8 (`writing_session`) ; le journal quotidien existait depuis la phase 2. Date limite = réglage du projet. Voir ADR-017.
+- Tests : 841 unitaires au total (Vitest : moteur pur, analyse du texte, séances et migration sur base réelle, validation, échelles des graphiques, interface) + 1 test e2e (`stats.spec.ts` : écriture réelle, historique simulé dans la base, objectif et date limite, survol d'une barre, texte, plan, export CSV avec boîte de dialogue remplacée, thèmes) ; les 18 tests e2e du projet passent.
+- Rendu contrôlé sur captures d'écran, thèmes clair et sombre.
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Écrire quelques paragraphes dans une scène, puis ouvrir **Statistiques** (barre latérale) : « Aujourd'hui » affiche les mots écrits, la série compte 1 jour. Supprimer du texte puis revenir : le **net** baisse (le chiffre « Aujourd'hui » peut devenir négatif un jour de coupes, et la barre du jour descend sous la ligne de base ; la barre d'état, elle, ne descend jamais sous zéro).
+2. Dans la carte Objectif : saisir un **objectif de mots** (ex. 20 000) et une **date limite** : l'état et la fin estimée apparaissent. Changer la période (7 jours, année, personnalisée avec deux dates), l'unité (signes).
+3. Survoler les barres et la courbe (ou `Tab` puis flèches) ; cliquer **Tableau** sur une carte pour lire les mêmes valeurs.
+4. Vue **Plan** : changer le statut de scènes dans le Cartable, revenir ; la répartition suit. Vue **Texte** : choisir un chapitre dans « Périmètre », cocher « Afficher les répétitions ».
+5. **Exporter ▸ Journal quotidien** : choisir un emplacement, ouvrir le CSV dans un tableur.
+
+Reste / limites : voir « Problèmes connus » (phase 10).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -308,6 +330,12 @@ Reste / limites : voir « Problèmes connus » (phase 9).
 - Le **fond** « Sépia / Ardoise » ne s'applique qu'au mode ; le thème clair / sombre choisi reste celui de l'application entière (le bouton thème de la barre agit sur lui).
 - Le panneau de **recherche** n'est pas disponible dans le mode (il le quitte) ; le panneau de **référence** non plus (il revient à la sortie, ouvert comme avant).
 
-## Prochaine étape : Phase 10 (Statistiques)
+- **Statistiques (phase 10)** : le **temps d'écriture et la vitesse sont des estimations** (déduites des instants d'enregistrement : pause de plus de 10 minutes = nouvelle séance, intervalles plafonnés à 2 minutes, 30 s créditées à l'ouverture) ; une séance de moins de 2 minutes n'entre pas dans la vitesse. Les séances n'existent **que depuis la phase 10** : l'historique antérieur n'a que les mots par jour. Le **net** d'un jour compte des mots remplacés comme « ajoutés » et « supprimés » : réécrire beaucoup gonfle les deux sans changer le net.
+- **Statistiques** : les **séries** ne comptent que les jours de net > 0 ; le jour suit l'horloge locale du poste (changer de fuseau ou d'horloge fausse un jour). Les opérations qui déplacent du texte (fusion, scission, restauration d'instantané, **remplacement global**) ne comptent pas comme écriture.
+- **Statistiques** : l'estimation de fin suppose le rythme des 30 derniers jours (zéros compris) ; elle est très sensible après une longue pause. L'objectif et la fin estimée sont toujours en **mots**, quelle que soit l'unité choisie. Le calendrier de chaleur est borné à 53 semaines.
+- **Statistiques du texte** : calculées sur le **texte enregistré** (pas sur ce qui est en cours de frappe : l'éditeur est vidé avant), en relisant tout le manuscrit à chaque fois (mesuré : ≈ 0,2 s pour 216 000 mots, ≈ 0,7 s pour 1 million ; ≈ 1,5 s au plus avec le plafond de 12 millions de caractères, au-delà duquel seul le début est analysé), pendant quoi le processus principal est occupé. La liste des mots-outils est modeste (un mot-outil rare peut figurer parmi les fréquents) ; la découpe en phrases est l'heuristique du mode sans distraction. Les formes conjuguées et les pluriels comptent comme des mots distincts (pas de lemmatisation).
+- **Statistiques : accessibilité** : un seul arrêt de tabulation par graphique (flèches pour parcourir) ; les tableaux sont l'équivalent complet. Non testé avec un lecteur d'écran. L'export CSV n'inclut pas la répartition par statut ni les statistiques du texte.
 
-Suivi quotidien des mots / caractères écrits (delta réel, avec gestion des suppressions : `writing_log` existe depuis la phase 2), graphiques (barres par jour, courbe cumulative, calendrier de chaleur, séries / _streak_, moyennes, meilleur jour), progression vers l'objectif du projet et la date limite (estimation de fin), statistiques par chapitre / scène / statut, temps d'écriture par session et vitesse, statistiques du texte (phrases, longueur moyenne, mots les plus fréquents, répétitions), filtres de période et export CSV. Réutiliser : `writing_log`, `use-goal-progress`, `lib/sentences.ts` (nombre de phrases), `lib/goals.ts`, `shared/prosemirror-text.ts`, la section « Statistiques » (déjà dans la barre latérale, vide). Lire d'abord le skill `dataviz` pour les graphiques ; il faudra une maquette (`docs/WIREFRAMES.md`) avant l'interface.
+## Prochaine étape : Phase 11 (Export)
+
+Mode brouillon et mode final ; PDF, EPUB, DOCX, TXT, Markdown, HTML ; modèles et aperçu ; périmètre d'export (tout le manuscrit, une partie, un chapitre, des scènes choisies) ; section « Export » déjà présente dans la barre latérale (vide). Réutiliser : `shared/prosemirror-text.ts` et `shared/doc-ops.ts` (lecture du JSON ProseMirror), `shared/french-typography.ts`, `atomic-file.ts` (écriture atomique), `stats-ipc.ts` (modèle de « boîte de dialogue native + écriture atomique » pour l'export CSV), `zip-reader.ts` (le DOCX et l'EPUB sont des ZIP : il faudra un écrivain), `computePlanStats` (ordre de lecture du plan, corbeille exclue). Une maquette (`docs/WIREFRAMES.md`) est attendue avant l'interface. Penser à l'archive ZIP complète du projet (avec `assets/`), évoquée dans les points connus des phases 6 et 7.

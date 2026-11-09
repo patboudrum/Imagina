@@ -379,6 +379,26 @@ export const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (batch_id, node_id)
       );
     `
+  },
+  {
+    version: 8,
+    name: 'Statistiques : séances d’écriture (temps actif et écrit par séance)',
+    sql: `
+      -- Une séance = des enregistrements séparés par des pauses courtes (règle dans
+      -- @shared/stats-engine : planSession). 'day' est le jour local du début.
+      CREATE TABLE writing_session (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        day             TEXT NOT NULL,
+        started_at      TEXT NOT NULL,
+        ended_at        TEXT NOT NULL,
+        active_seconds  INTEGER NOT NULL DEFAULT 0,
+        words_added     INTEGER NOT NULL DEFAULT 0,
+        words_removed   INTEGER NOT NULL DEFAULT 0,
+        chars_added     INTEGER NOT NULL DEFAULT 0,
+        chars_removed   INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX writing_session_day_idx ON writing_session (day);
+    `
   }
 ]
 

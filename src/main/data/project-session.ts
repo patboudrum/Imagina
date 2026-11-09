@@ -59,6 +59,8 @@ import type {
   SceneEntity,
   WorldChange
 } from '@shared/world'
+import { isDay, type StatsOverview, type TextScope, type TextStats } from '@shared/stats'
+import { analyzeText } from '@shared/text-stats'
 import { createBackup, healthyBackupsNewestFirst, listBackups } from './backups'
 import { isIntegrityOk, openDatabase } from './database'
 import * as grammarStore from './grammar-store'
@@ -67,6 +69,7 @@ import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './mig
 import { getRow, getSummary, listNodes, localDay, writeContent } from './node-store'
 import * as plan from './plan-ops'
 import * as snapshots from './snapshots'
+import * as statsStore from './stats-store'
 import * as research from './research-store'
 import {
   classifyFile,
@@ -87,6 +90,7 @@ import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-fo
 
 const SETTING_CLEAN = 'session.clean'
 const SETTING_DAILY_GOAL = 'goal.daily'
+const SETTING_DEADLINE = 'goal.deadline'
 const SETTING_GRAMMAR_ENABLED = 'grammar.enabled'
 const SETTING_GRAMMAR_OPTIONS = 'grammar.options'
 /** Taille maximale d'un document enregistré (protège contre une entrée aberrante). */
@@ -379,6 +383,44 @@ export class ProjectSession {
   getTodayWords(): number {
     const log = this.getWritingLog(localDay(this.now()))
     return log ? Math.max(0, log.wordsAdded - log.wordsRemoved) : 0
+  }
+
+  // ───────────────────────── Statistiques ─────────────────────────
+
+  /** Date limite du projet (AAAA-MM-JJ) ; null si aucune ou illisible. */
+  getDeadline(): string | null {
+    this.assertOpen()
+    const raw = getSetting(this.db, SETTING_DEADLINE)
+    return raw !== null && isDay(raw) ? raw : null
+  }
+
+  setDeadline(day: string | null): string | null {
+    return this.transaction(() => {
+      if (day === null) this.db.prepare('DELETE FROM setting WHERE key = ?').run(SETTING_DEADLINE)
+      else setSetting(this.db, SETTING_DEADLINE, day)
+      this.dirtySinceBackup = true
+      return day
+    })
+  }
+
+  /** Journal d'écriture, séances et objectifs : de quoi dessiner tous les graphiques. */
+  getStatsOverview(): StatsOverview {
+    this.assertOpen()
+    return {
+      today: localDay(this.now()),
+      days: statsStore.listDailyEntries(this.db),
+      sessions: statsStore.listSessions(this.db),
+      deadline: this.getDeadline(),
+      wordGoal: this.getMeta().wordGoal,
+      dailyGoal: this.getDailyGoal(),
+      projectWords: this.getProjectWordCount()
+    }
+  }
+
+  /** Analyse du texte enregistré (manuscrit entier, ou un élément et ce qu'il contient). */
+  getTextStats(scope: TextScope): TextStats {
+    this.assertOpen()
+    return analyzeText(statsStore.textsOfScope(this.db, scope))
   }
 
   // ───────────────────────── Plan (nœuds) ─────────────────────────
