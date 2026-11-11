@@ -84,6 +84,10 @@ import { readDocxPreview, readTextPreview } from './research-preview'
 import { ensureResearchIndex, indexResearchItem } from './research-text'
 import { runGuarded } from './search-guard'
 import * as searchStore from './search-store'
+import * as exportStore from './export-store'
+import type { ExportSource } from '../export/model'
+import type { CoverImage } from '../export/image'
+import type { ExportTemplate, TemplateOptions } from '@shared/export'
 import * as world from './world-store'
 import { importImage, readImageDataUrl, removeImage } from './world-images'
 import { ASSETS_DIR, BACKUPS_DIR, DB_FILE, uniqueProjectDir } from './project-folder'
@@ -1358,6 +1362,57 @@ export class ProjectSession {
       this.dirtySinceBackup = true
       return searchStore.listSavedSearches(this.db)
     })
+  }
+
+  // ───────────────────────── Export ─────────────────────────
+
+  /** Manuscrit et plan, texte compris, pour composer un export (lecture seule). */
+  getExportSource(): ExportSource {
+    this.assertOpen()
+    return exportStore.loadExportSource(this.db)
+  }
+
+  listExportTemplates(): ExportTemplate[] {
+    this.assertOpen()
+    return exportStore.listUserTemplates(this.db)
+  }
+
+  saveExportTemplate(name: string, options: TemplateOptions): ExportTemplate[] {
+    return this.transaction(() => {
+      exportStore.saveUserTemplate(this.db, name, options, this.now())
+      this.dirtySinceBackup = true
+      return exportStore.listUserTemplates(this.db)
+    })
+  }
+
+  deleteExportTemplate(id: number): ExportTemplate[] {
+    return this.transaction(() => {
+      exportStore.deleteUserTemplate(this.db, id)
+      this.dirtySinceBackup = true
+      return exportStore.listUserTemplates(this.db)
+    })
+  }
+
+  getExportCover(): CoverImage | null {
+    this.assertOpen()
+    return exportStore.readCover(this.dir)
+  }
+
+  setExportCover(sourcePath: string): CoverImage {
+    this.assertOpen()
+    return exportStore.importCover(this.dir, sourcePath)
+  }
+
+  clearExportCover(): void {
+    this.assertOpen()
+    exportStore.removeCover(this.dir)
+  }
+
+  /** Archive ZIP complète (base cohérente + fichiers du projet) écrite à `targetPath`. */
+  createArchive(targetPath: string): { files: number; bytes: number } {
+    this.assertOpen()
+    const title = this.getMeta().title
+    return exportStore.createProjectArchive(this.db, this.dir, title, targetPath)
   }
 
   // ───────────────────────── Sauvegardes ─────────────────────────

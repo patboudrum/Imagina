@@ -21,6 +21,9 @@ src/
     research-ipc.ts    Handlers IPC de la Recherche (dialogue d'import, « afficher dans le dossier », ouverture d'une adresse http(s) dans le navigateur)
     search-ipc.ts      Handlers IPC de la recherche avancée (recherche, remplacement, annulation, recherches enregistrées)
     stats-ipc.ts       Handlers IPC des statistiques (aperçu, analyse du texte, date limite, export CSV via boîte de dialogue)
+    export-ipc.ts      Handlers IPC de l'export (aperçu, export avec boîte « Enregistrer sous », modèles, couverture, archive du projet, « afficher dans le dossier »)
+    export-pdf.ts      PDF : fenêtre Chromium cachée (sans script, sans réseau, session isolée) + `printToPDF` ; seule partie de l'export qui dépend d'Electron
+    export/            Composition des exports SANS dépendance à Electron (testable seule) : model, typography, text, html, docx, epub, zip-writer, image, labels, export-service
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)
       database.ts        Ouverture SQLite (WAL, synchronous=FULL, foreign_keys), integrity_check
@@ -44,6 +47,7 @@ src/
       search-store.ts    Recherche avancée : chargement des éléments, filtres, groupes de résultats, plan et écriture d'un remplacement, annulation, recherches enregistrées (SQL)
       search-guard.ts    Délai de garde d'un calcul de recherche (`vm` + `timeout`) : une regex catastrophique est interrompue
       research-text.ts   Texte extrait des fichiers texte / Markdown / Word (table dérivée `research_text`), indexation à l'import et rattrapage
+      export-store.ts    Export : lecture du manuscrit (SQL), modèles enregistrés, couverture (`assets/export/`), archive ZIP complète du projet
       zip-reader.ts      Lecture minimale d'un ZIP en mémoire (répertoire central, stocké/deflate, taille décompressée bornée)
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
@@ -110,8 +114,9 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `features/research`            | Liste, document, visionneuses (image, PDF, texte, Word), dossiers, liens, panneau de référence     |
 | `features/search`              | Panneau de recherche : requête, options, filtres, résultats, remplacement, recherches enregistrées |
 | `features/commands`            | Palette de commandes (filtre insensible aux accents)                                               |
+| `features/export`              | Modèles, format et mode, périmètre, contenu, mise en page, couverture, aperçu, archive             |
 
-## Modèle de données (schéma v7)
+## Modèle de données (schéma v9)
 
 | Table                    | Contenu                                                                                                                                                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -133,6 +138,8 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `research_item` (v6)     | Document : `kind` (`note`/`url`/`quote`/`image`/`pdf`/`text`/`docx`/`file`), dossier (`ON DELETE SET NULL`), titre, `body` (texte, extrait, notes), `url`, `source`, `caption`, `asset_id` (fichiers), `trashed_at`                                                                               |
 | `research_item_tag` (v6) | Étiquettes d'un document : **les étiquettes du projet** (table `tag`, communes au Cartable) ; supprimées en cascade                                                                                                                                                                               |
 | `research_link` (v6)     | Lien document → élément du plan (`node_id`) **ou** fiche (`entity_id`) (un seul des deux, `CHECK`) ; unique par couple ; supprimé en cascade avec le document, l'élément ou la fiche                                                                                                              |
+| `writing_session` (v8)   | Séance d'écriture (phase 10) : jour, début, fin, temps actif, mots et signes ajoutés / supprimés                                                                                                                                                                                                  |
+| `export_template` (v9)   | Modèle d'export de l'utilisateur : nom (unique, sans casse ASCII), options (JSON relu par `readTemplateOptions` : une valeur abîmée redevient la valeur par défaut), ordre. Les modèles intégrés sont dans `shared/export.ts`                                                                     |
 | `saved_search` (v7)      | Recherche enregistrée : nom (unique sans casse), requête (JSON validé à la lecture ; une requête illisible est ignorée), ordre                                                                                                                                                                    |
 | `research_text` (v7)     | **Dérivée** : texte extrait des fichiers texte / Markdown / Word (≤ 2 000 000 caractères), supprimé avec son document                                                                                                                                                                             |
 | `replace_batch` (v7)     | Remplacement global annulable : recherche, remplacement, nombre d'occurrences, date, `undone_at` ; on garde les 10 derniers                                                                                                                                                                       |
@@ -226,6 +233,17 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **IPC** (`stats-ipc.ts`) : `stats:overview` (jour courant, journal complet, 1 000 dernières séances, objectifs), `stats:text` (périmètre : manuscrit ou un élément), `stats:set-deadline`, `stats:export-csv` (contenu fourni par l'interface, emplacement choisi dans la boîte de dialogue native, BOM UTF-8, écriture atomique). Validation dans `shared/stats-validation.ts`.
 - **Moteur pur** (`shared/stats-engine.ts`) : `resolvePeriod`, `fillDays`, `bucketPoints` / `chooseBucket`, `cumulative`, `summarize`, `computeStreaks`, `buildHeatmap`, `recentPace` / `computeProjection`, `planSession` / `summarizeSessions`, `computePlanStats`, `toCsv` & co. Tout est testé sans base ni interface. `shared/text-stats.ts` : `analyzeText`.
 - **Interface** (`features/stats/`) : `StatsNav` (trois vues), `StatsFilters` (une ligne : période, unité, export), `StatsStage` (relit à l'entrée), `WritingView` (+ `GoalCard`, chiffres clés, `ChartCard` avec bascule graphique / tableau), `PlanView`, `TextView`. Graphiques en SVG (`charts/` : `BarsChart`, `CumulativeChart`, `HeatmapChart`, info-bulle, mesure de la largeur) ; `scale.ts` (graduations rondes, tracé des barres, repérage du pointeur), `labels.ts`, `color.ts` (encre lisible sur la couleur d'un statut), `csv-actions.ts`. `stats-store` persiste vue, unité, période et l'option « répétitions » (`imagina-stats`, validé à la lecture) ; il est remis à zéro à la fermeture du projet, et les réponses tardives sont ignorées.
+
+## Export (phase 11)
+
+- **Chaîne** : base (`loadExportSource` : plan hors corbeille, texte, statuts) → **modèle intermédiaire** (`export/model.ts` : périmètre, filtre par statut avec héritage chapitre → partie, numérotation, typographie, lecture du JSON ProseMirror en blocs et segments) → un **rendu par format**. La sélection, la numérotation et la typographie sont donc faites **une seule fois** : tous les formats disent la même chose. `shared/export.ts` (types, valeurs par défaut, modèles intégrés, `effectiveOptions`) et `shared/export-validation.ts` (relecture tolérante, bornes) sont partagés avec l'interface.
+- **Modes** : `effectiveOptions` impose au brouillon une mise en forme simple (`DRAFT_STYLE`) et retire du final tout ce qui est annotation (synopsis, notes, statut, numéros, filigrane) — à un seul endroit, utilisé par tous les rendus.
+- **Formats** : TXT / Markdown (`text.ts`) ; HTML autonome (`html.ts` : une feuille de style, aucun script ni ressource externe, CSP stricte dans le document) ; **PDF** = ce même HTML imprimé par Chromium (`export-pdf.ts`), avec `@page` pour la taille, les marges, le numéro de page et l'en-tête (boîtes de marge CSS : pas de numéro sur la couverture et la page de titre, filigrane sur toutes les pages, signets et PDF balisé) ; **DOCX** (`docx.ts`) : paquet Office écrit à la main, styles Word réels, première section sans en-tête ni numéro pour couverture et page de titre, table des matières native préremplie ; **EPUB 3** (`epub.ts`) : un fichier XHTML par partie / chapitre, `nav.xhtml` imbriqué, `toc.ncx`, métadonnées Dublin Core, couverture, `mimetype` en premier et non compressé.
+- **ZIP** (`zip-writer.ts`) : écrivain sans dépendance, **entrée par entrée** (la mémoire ne contient jamais toute l'archive), écriture atomique (`.partial` puis renommage), pas de ZIP64 (au-delà de 4 Gio ou 65 535 fichiers : refus net).
+- **Aperçu** : `renderPreview` compose le livre entier (décompte exact) mais ne rend que les 40 premières scènes ; le document est affiché dans un `<iframe sandbox="">` mis à l'échelle (`previewWidthPx`). Texte / Markdown : le texte exporté dans un `<pre>`.
+- **Couverture** : une par projet, PNG ou JPEG reconnus **à la signature** (jamais à l'extension), ≤ 10 Mo, copiée dans `assets/export/` (donc dans l'archive).
+- **Archive** : `VACUUM INTO` (base cohérente même ouverte) + tout `assets/` (liens symboliques et temporaires ignorés) sous un dossier `Titre.imagina/` prêt à rouvrir, + `LISEZMOI.txt` ; sauvegardes automatiques exclues.
+- **Interface** (`features/export/`) : `ExportNav` (modèles, archive), `ExportStage` (format, mode, pied avec résultat), `ScopePicker` (arbre à cases à trois états, statuts ; logique pure dans `scope.ts`), `OptionsForm` (réglages affichés selon `export-fields.ts`), `PreviewPane`, `SaveTemplateDialog`. `export-store` mémorise les réglages (`imagina.export`, relus par `readTemplateOptions`) mais **jamais** le périmètre ; les réponses d'aperçu tardives sont ignorées.
 
 ## Données et fiabilité
 

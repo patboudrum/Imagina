@@ -554,6 +554,7 @@ describe('migration', () => {
     s.close()
     const db = openDatabase(join(path, 'project.db'))
     for (const table of [
+      'export_template',
       'writing_session',
       'replace_change',
       'replace_batch',

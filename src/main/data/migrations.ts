@@ -399,6 +399,21 @@ export const MIGRATIONS: readonly Migration[] = [
       );
       CREATE INDEX writing_session_day_idx ON writing_session (day);
     `
+  },
+  {
+    version: 9,
+    name: 'Export : modèles enregistrés',
+    sql: `
+      -- Modèles d'export de l'utilisateur : les options (JSON validé à la lecture, jamais de
+      -- périmètre) et l'ordre d'affichage. Les modèles intégrés vivent dans le code.
+      CREATE TABLE export_template (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT NOT NULL COLLATE NOCASE UNIQUE,
+        options     TEXT NOT NULL,
+        position    INTEGER NOT NULL,
+        created_at  TEXT NOT NULL
+      );
+    `
   }
 ]
 

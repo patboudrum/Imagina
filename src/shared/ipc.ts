@@ -2,6 +2,15 @@
 import type { Result } from './errors'
 import type { StatsOverview, TextScope, TextStats } from './stats'
 import type { CsvExportInput } from './stats-validation'
+import type {
+  ArchiveResult,
+  CoverInfo,
+  ExportOptions,
+  ExportPreview,
+  ExportResult,
+  ExportTemplate,
+  TemplateOptions
+} from './export'
 import type { CheckItem, CheckedItem, GrammarState } from './grammar'
 import type {
   BackupInfo,
@@ -165,6 +174,16 @@ export const IPC = {
   statsText: 'stats:text',
   statsSetDeadline: 'stats:set-deadline',
   statsExportCsv: 'stats:export-csv',
+  exportPreview: 'export:preview',
+  exportRun: 'export:run',
+  exportTemplates: 'export:templates',
+  exportTemplateSave: 'export:template-save',
+  exportTemplateDelete: 'export:template-delete',
+  exportCover: 'export:cover',
+  exportCoverPick: 'export:cover-pick',
+  exportCoverRemove: 'export:cover-remove',
+  exportArchive: 'export:archive',
+  exportReveal: 'export:reveal',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -432,6 +451,27 @@ export interface ImaginaApi {
     setDeadline(day: string | null): Promise<Result<string | null>>
     /** Enregistre un CSV via une boîte de dialogue native ; chemin choisi, ou null si annulé. */
     exportCsv(input: CsvExportInput): Promise<Result<string | null>>
+  }
+
+  export: {
+    /** Aperçu (HTML autonome, premières scènes seulement) de ce qui serait exporté. */
+    preview(options: ExportOptions): Promise<Result<ExportPreview>>
+    /** Compose l'export et l'enregistre via une boîte de dialogue native ; null si annulé. */
+    run(options: ExportOptions): Promise<Result<ExportResult | null>>
+    /** Modèles de l'utilisateur (les modèles intégrés sont dans l'interface). */
+    templates(): Promise<Result<ExportTemplate[]>>
+    /** Crée un modèle, ou remplace celui du même nom. */
+    saveTemplate(name: string, options: TemplateOptions): Promise<Result<ExportTemplate[]>>
+    deleteTemplate(id: string): Promise<Result<ExportTemplate[]>>
+    /** Couverture du projet (PNG ou JPEG), ou null. */
+    cover(): Promise<Result<CoverInfo | null>>
+    /** Choisit une image dans une boîte de dialogue native ; null si annulé. */
+    pickCover(): Promise<Result<CoverInfo | null>>
+    removeCover(): Promise<Result<null>>
+    /** Archive ZIP complète du projet (boîte de dialogue native) ; null si annulé. */
+    archive(): Promise<Result<ArchiveResult | null>>
+    /** Affiche dans le gestionnaire de fichiers le dernier fichier exporté pendant cette session. */
+    reveal(): Promise<Result<boolean>>
   }
 
   /**

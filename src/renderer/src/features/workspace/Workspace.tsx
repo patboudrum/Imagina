@@ -19,6 +19,8 @@ import { EntityInspector } from '@renderer/features/world/EntityInspector'
 import { WorldNav } from '@renderer/features/world/WorldNav'
 import { WorldStage } from '@renderer/features/world/WorldStage'
 import { SearchPanel } from '@renderer/features/search/SearchPanel'
+import { ExportNav } from '@renderer/features/export/ExportNav'
+import { ExportStage } from '@renderer/features/export/ExportStage'
 import { StatsNav } from '@renderer/features/stats/StatsNav'
 import { StatsStage } from '@renderer/features/stats/StatsStage'
 import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
@@ -28,6 +30,7 @@ import { ResearchStage } from '@renderer/features/research/ResearchStage'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
 import { useSearchStore } from '@renderer/store/search-store'
+import { useExportStore } from '@renderer/store/export-store'
 import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
@@ -78,6 +81,7 @@ export function Workspace(): React.JSX.Element {
   const isWorld = section === 'monde' && hasProject
   const isResearch = section === 'recherche' && hasProject
   const isStats = section === 'statistiques' && hasProject
+  const isExport = section === 'export' && hasProject
   const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
   const loadResearch = useResearchStore((s) => s.load)
@@ -90,6 +94,7 @@ export function Workspace(): React.JSX.Element {
     return () => {
       useSearchStore.getState().reset()
       useStatsStore.getState().reset()
+      useExportStore.getState().reset()
     }
   }, [projectPath])
 
@@ -122,6 +127,8 @@ export function Workspace(): React.JSX.Element {
           <ResearchNav />
         ) : isStats ? (
           <StatsNav />
+        ) : isExport ? (
+          <ExportNav />
         ) : (
           <p className="panel-empty">{t('panels.navEmpty')}</p>
         )}
@@ -166,17 +173,19 @@ export function Workspace(): React.JSX.Element {
             >
               Ctrl+K
             </button>
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={toggleInspector}
-              aria-label={t('panels.toggleInspector')}
-              aria-pressed={inspectorOpen}
-              title={t('panels.toggleInspector')}
-              data-testid="toggle-inspector"
-            >
-              <PanelRight size={18} aria-hidden="true" />
-            </button>
+            {!isExport && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={toggleInspector}
+                aria-label={t('panels.toggleInspector')}
+                aria-pressed={inspectorOpen}
+                title={t('panels.toggleInspector')}
+                data-testid="toggle-inspector"
+              >
+                <PanelRight size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </header>
         <RecoveryBanner />
@@ -189,6 +198,8 @@ export function Workspace(): React.JSX.Element {
           <ResearchStage />
         ) : isStats ? (
           <StatsStage />
+        ) : isExport ? (
+          <ExportStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
@@ -198,7 +209,7 @@ export function Workspace(): React.JSX.Element {
         )}
       </main>
 
-      {inspectorOpen && (
+      {inspectorOpen && !isExport && (
         <aside className="inspector" aria-label={t('panels.inspector')} data-testid="inspector">
           <h2 className="panel-title">{t('panels.inspector')}</h2>
           {isCartable ? (

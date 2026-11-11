@@ -148,6 +148,18 @@ const api: ImaginaApi = {
     setDeadline: (day) => ipcRenderer.invoke(IPC.statsSetDeadline, day),
     exportCsv: (input) => ipcRenderer.invoke(IPC.statsExportCsv, input)
   },
+  export: {
+    preview: (options) => ipcRenderer.invoke(IPC.exportPreview, options),
+    run: (options) => ipcRenderer.invoke(IPC.exportRun, options),
+    templates: () => ipcRenderer.invoke(IPC.exportTemplates),
+    saveTemplate: (name, options) => ipcRenderer.invoke(IPC.exportTemplateSave, name, options),
+    deleteTemplate: (id) => ipcRenderer.invoke(IPC.exportTemplateDelete, id),
+    cover: () => ipcRenderer.invoke(IPC.exportCover),
+    pickCover: () => ipcRenderer.invoke(IPC.exportCoverPick),
+    removeCover: () => ipcRenderer.invoke(IPC.exportCoverRemove),
+    archive: () => ipcRenderer.invoke(IPC.exportArchive),
+    reveal: () => ipcRenderer.invoke(IPC.exportReveal)
+  },
 
   onFlushRequest: (handler) => {
     const listener = (): void => {

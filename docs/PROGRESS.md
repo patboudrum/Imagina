@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 10 terminée, **en attente du feu vert** pour la phase 11 (Export).
+- **Phase en cours : aucune.** Phase 11 terminée, **en attente du feu vert** pour la phase 12 (Finition).
 
 ## Phases
 
@@ -21,7 +21,7 @@
 | 8 – Recherche avancée      | ✅ Terminée                                      |
 | 9 – Sans distraction       | ✅ Terminée                                      |
 | 10 – Statistiques          | ✅ Terminée                                      |
-| 11 – Export                | ⏳                                               |
+| 11 – Export                | ✅ Terminée                                      |
 | 12 – Finition              | ⏳                                               |
 | 13 – Packaging             | ⏳                                               |
 | 14 – IA optionnelle        | ⏳                                               |
@@ -192,7 +192,7 @@ Comment tester manuellement (`npm run dev`) :
 7. Cartable → bouton **Références** (ou l'icône « à côté de l'éditeur » du document) : le document s'affiche à droite pendant que vous écrivez ; la liste déroulante propose d'abord les documents liés à la scène.
 8. « Corbeille » d'un document, restaurer, puis supprimer définitivement (confirmation) : le fichier est dans `assets/trash/` (effacé après 30 jours).
 
-Hors périmètre (prévu plus tard ou non retenu) : **archivage hors ligne d'une page web** et récupération automatique du titre / de l'extrait d'une adresse (l'application ne fait aucune requête réseau — ADR-014 ; on peut importer une page enregistrée par le navigateur comme « fichier »), **fichiers en lien externe** (non copiés), **annotations sur PDF**, dossiers imbriqués, ordre manuel des documents, lecture audio/vidéo intégrée, redimensionnement du panneau de référence (largeur fixe d'environ 42 %), recherche plein texte **dans le corps** des documents (phase 8 ; la recherche de la liste ne porte que sur le début du texte), archive ZIP du projet avec ses fichiers (phase 11).
+Hors périmètre (prévu plus tard ou non retenu) : **archivage hors ligne d'une page web** et récupération automatique du titre / de l'extrait d'une adresse (l'application ne fait aucune requête réseau — ADR-014 ; on peut importer une page enregistrée par le navigateur comme « fichier »), **fichiers en lien externe** (non copiés), **annotations sur PDF**, dossiers imbriqués, ordre manuel des documents, lecture audio/vidéo intégrée, redimensionnement du panneau de référence (largeur fixe d'environ 42 %), recherche plein texte **dans le corps** des documents (phase 8 ; la recherche de la liste ne porte que sur le début du texte), archive ZIP du projet avec ses fichiers (faite en phase 11).
 
 ## Phase 8 – Recherche avancée (terminée)
 
@@ -270,6 +270,36 @@ Comment tester manuellement (`npm run dev`) :
 
 Reste / limites : voir « Problèmes connus » (phase 10).
 
+## Phase 11 – Export (terminée)
+
+Livré (section « Export » ; maquette : `WIREFRAMES.md` §12 ; décisions : ADR-018) :
+
+- **Formats** : **PDF**, **EPUB 3**, **Word (DOCX)**, **TXT**, **Markdown**, **HTML** (page autonome, sans script ni ressource externe). ODT et RTF : non fournis (optionnels au cahier des charges).
+- **Deux modes** : **Brouillon** = mise en forme simple et fixe, avec au choix synopsis, notes, statut, numéros et titres de scène, filigrane « BROUILLON ». **Final** = page de titre, table des matières, numéros de page, en-tête (titre, ou auteur et titre), titres de chapitres (par défaut **tels qu'écrits dans le Cartable** ; en option « Chapitre 3 » ou « Chapitre 3 — Titre » : un titre « Prologue », « Épilogue », « Avant-propos », « Préface », « Postface », « Dédicace », « Remerciements », « Interlude » ou « Annexe » n'est jamais numéroté et ne décale pas la suite ; un titre « Chapitre N » est gardé tel quel et la numérotation continue à partir de N), nouvelle page par chapitre, séparateur de scènes (`* * *`, ligne vide, filet, ornement), police, taille, interligne, justification, retrait, format de page (A4, A5, Lettre), marges, **typographie française** (insécables avant `; : ! ?` et dans les guillemets, `…`, apostrophes, guillemets droits convertis) ; jamais de notes, de synopsis ni de statuts.
+- **Périmètre** : tout le manuscrit ou une sélection (arbre à cases à trois états ; « élément ouvert dans le Cartable » en un clic) ; **filtre par statut** (« n'exporter que les chapitres Terminé » : le statut d'une scène est le sien, sinon celui de son chapitre, sinon celui de sa partie ; « sans statut » est un choix). Les chapitres sans scène exportée n'ont pas de titre ; la corbeille est exclue.
+- **Aperçu** : le document réel dans un cadre sans aucun droit, à l'échelle de la page, relu après chaque réglage ; 40 premières scènes seulement (décompte exact pour le livre entier).
+- **Modèles** : 5 intégrés (Manuscrit standard — Word, double interligne, en-tête auteur ; Livre numérique — EPUB avec couverture et sommaire ; Livre imprimé — PDF A5 justifié ; Relecture — PDF brouillon annoté ; Texte brut) et **les vôtres** (migration **v9**, table `export_template`) : enregistrer, remplacer par le même nom, supprimer ; un modèle ne retient pas le périmètre.
+- **Couverture** : une image PNG ou JPEG par projet (≤ 10 Mo, reconnue à la signature), copiée dans `assets/export/` ; EPUB (image de couverture déclarée), PDF, DOCX et HTML (première page).
+- **PDF** : imprimé par Chromium — numéros de page et en-tête en pied / tête de page (absents de la couverture et de la page de titre), filigrane sur toutes les pages, signets (parties, chapitres), PDF balisé. **DOCX** : styles Word réels (Titre 1 / Titre 2…), table des matières native, première section (couverture, page de titre) sans numéro et numérotation du corps recommençant à 1. **EPUB** : un fichier par partie / chapitre, navigation imbriquée, NCX, métadonnées (titre, auteur, langue, genre, date), couverture.
+- **Archive complète du projet** (ZIP, « Sauvegarde complète » dans le panneau de gauche et palette) : base cohérente + `assets/` (images du Monde, documents de recherche, couverture) dans un dossier `Titre.imagina/` prêt à rouvrir, + `LISEZMOI.txt`. Cela **règle le point connu des phases 6 et 7** (fichiers hors des sauvegardes automatiques).
+- **Palette** : « Exporter le manuscrit… », « Créer une archive ZIP du projet… ».
+- **Fiabilité** : tout fichier est écrit en `.partial` puis renommé (jamais à moitié écrit, un fichier existant n'est jamais abîmé en cas d'échec) ; l'export lit le texte **enregistré** (le texte en cours de frappe est enregistré d'abord) ; une annulation de la boîte de dialogue ne fait rien.
+- **Performance mesurée** : 300 000 mots, 300 scènes → composition + écriture en **60 à 105 ms** par format hors PDF, aperçu en 60 ms ; PDF de **303 pages** (144 000 mots) en **0,9 s**.
+- Tests : 899 unitaires au total (Vitest : modèle et périmètre, typographie, TXT / Markdown / HTML, DOCX et EPUB (XML bien formé, manifeste et lecture cohérents, `mimetype` en premier et non compressé), écrivain ZIP, archive rouvrable, modèles en base et migration, couverture refusant les faux fichiers, validation, interface, performance) + 2 tests e2e (`export.spec.ts` : aperçu, six formats dont PDF réel relu avec `pdftotext`, brouillon, modèles, statuts, sélection, archive, boîtes de dialogue remplacées ; `export-large.spec.ts` : 150 scènes, PDF de 300 pages) ; les 20 tests e2e du projet passent. DOCX ouvert et converti par **LibreOffice** pour contrôle (couverture, sections, numéros).
+- Rendu contrôlé sur captures d'écran (thèmes clair et sombre) et sur les pages du PDF.
+
+Comment tester manuellement (`npm run dev`) :
+
+1. Ouvrir un projet avec quelques scènes, puis **Export** : l'aperçu montre la page de titre et les chapitres ; changer de format et de mode (les réglages proposés changent).
+2. **Final**, PDF : cocher « Table des matières », **Exporter en PDF…**, choisir un emplacement, ouvrir le fichier (signets, numéros de page absents de la page de titre). Même chose en **Word** et **EPUB** (ouvrir dans LibreOffice / Calibre / un lecteur numérique).
+3. **Brouillon** : cocher synopsis, notes, numéros de scène, filigrane ; l'aperçu les montre ; exporter en PDF.
+4. **Périmètre** : « Une sélection », décocher un chapitre (case partielle) ; cocher un statut : seules les scènes correspondantes sont exportées ; un statut sans scène donne « Rien à exporter ».
+5. **Couverture** : choisir une image PNG ou JPEG, exporter en EPUB (la couverture apparaît dans la liseuse).
+6. **Modèles** : régler, « Enregistrer ces réglages… » (nom), appliquer un autre modèle puis le vôtre ; supprimer.
+7. **Archive ZIP** : créer l'archive, la décompresser, ouvrir le dossier `.imagina` dans IMAGINA : texte, fiches et images sont là.
+
+Reste / limites : voir « Problèmes connus » (phase 11).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -302,11 +332,11 @@ Reste / limites : voir « Problèmes connus » (phase 10).
 - Les suggestions d'orthographe sont demandées au clic (premier appel après un long repos : quelques dizaines de ms) ; aucune mise en cache des suggestions.
 - **Monde (phase 6)** : un **lien `@` est une marque ProseMirror qui référence l'identifiant de la fiche** : un passage copié dans un autre projet garde son identifiant et pointerait vers une fiche sans rapport (ou rien, ce qui est signalé). Les liens vers une fiche supprimée définitivement restent comme texte ordinaire souligné.
 - **Détection des occurrences** : casse respectée, mot entier — « Aldéran » est reconnu dans « d'Aldéran » et « Aldéran-le-Grand » (l'apostrophe et le trait d'union séparent les mots), mais ni dans « aldéran » ni dans « Aldérans ». Pluriels et formes dérivées : ajouter un surnom. Un nom de moins de 2 caractères n'est pas cherché. Les homonymes entre fiches (deux « Marie ») sont permis et comptent chacun.
-- **Images du Monde** : stockées dans `assets/world/`, **hors de la base** : les sauvegardes automatiques (`VACUUM INTO`) ne les contiennent pas. Copier le dossier du projet les conserve ; l'archive ZIP complète (phase 11) réglera ce point. Les fichiers des documents de recherche (phase 7) sont mieux protégés : mis de côté 30 jours avant effacement (voir plus bas). Aucune réduction de taille : une image de 8 Mo est relue en entier (URL `data:`) à chaque affichage de la fiche.
+- **Images du Monde** : stockées dans `assets/world/`, **hors de la base** : les sauvegardes automatiques (`VACUUM INTO`) ne les contiennent pas. Copier le dossier du projet les conserve ; l'archive ZIP complète de la phase 11 (section Export) règle ce point. Les fichiers des documents de recherche (phase 7) sont mieux protégés : mis de côté 30 jours avant effacement (voir plus bas). Aucune réduction de taille : une image de 8 Mo est relue en entier (URL `data:`) à chaque affichage de la fiche.
 - Les décomptes « scènes » de la liste du Monde sont relus à l'entrée dans la section ; ils peuvent retarder de quelques secondes sur la dernière frappe.
 - Une fiche à la corbeille n'est plus reliée aux scènes (ni dans le dictionnaire du correcteur) ; ses relations sont conservées et reviennent à la restauration.
 
-- **Recherche (phase 7)** : les **fichiers importés ne sont pas dans les sauvegardes automatiques** (copies de la base seulement) : copier le dossier du projet, ou attendre l'archive de la phase 11. Restaurer une sauvegarde **de plus de 30 jours** après la suppression définitive d'un document laisse ce document sans fichier (message « fichier introuvable »). Un fichier de 100 Mo est lu en entier en mémoire pour être affiché (image : URL temporaire ; PDF : copie transmise au moteur).
+- **Recherche (phase 7)** : les **fichiers importés ne sont pas dans les sauvegardes automatiques** (copies de la base seulement) : copier le dossier du projet, ou créer l'archive ZIP complète (Export, phase 11). Restaurer une sauvegarde **de plus de 30 jours** après la suppression définitive d'un document laisse ce document sans fichier (message « fichier introuvable »). Un fichier de 100 Mo est lu en entier en mémoire pour être affiché (image : URL temporaire ; PDF : copie transmise au moteur).
 - **PDF** : une page à la fois (pas de défilement continu) ; sans accès à la bibliothèque de polices et de tables de caractères de PDF.js (`cMaps`, `standard_fonts` non copiées : aucun chargement de fichier par l'interface), un PDF dont les polices ne sont **pas incorporées**, ou en écritures asiatiques à tables externes, peut s'afficher avec des polices de remplacement ; les formulaires et annotations interactives ne sont pas actifs ; un PDF protégé par mot de passe est refusé avec un message.
 - **PDF.js et la feuille de style** : la feuille de style complète de PDF.js **ne doit pas être importée** (elle redéfinit des variables globales comme `--sidebar-width` et déforme toute la mise en page) ; seules les règles du calque de texte, adaptées, sont dans `research.css`. À revérifier à chaque mise à jour de `pdfjs-dist` (version 6.5.438 ; bundle séparé de ~0,8 Mo + moteur de 1,3 Mo, chargés à l'ouverture du premier PDF seulement). Le bundle principal du renderer passe à ≈ 2,09 Mo (était 1,82 Mo) : à examiner en phase 12.
 - **Aperçu Word** : texte seulement (pas d'images, de tableaux, de notes de bas de page ni de mise en forme) ; paragraphes dans des zones de texte imbriquées possiblement omis ; `.doc` (ancien format) et `.odt` sont des « fichiers » sans aperçu.
@@ -335,7 +365,16 @@ Reste / limites : voir « Problèmes connus » (phase 10).
 - **Statistiques** : l'estimation de fin suppose le rythme des 30 derniers jours (zéros compris) ; elle est très sensible après une longue pause. L'objectif et la fin estimée sont toujours en **mots**, quelle que soit l'unité choisie. Le calendrier de chaleur est borné à 53 semaines.
 - **Statistiques du texte** : calculées sur le **texte enregistré** (pas sur ce qui est en cours de frappe : l'éditeur est vidé avant), en relisant tout le manuscrit à chaque fois (mesuré : ≈ 0,2 s pour 216 000 mots, ≈ 0,7 s pour 1 million ; ≈ 1,5 s au plus avec le plafond de 12 millions de caractères, au-delà duquel seul le début est analysé), pendant quoi le processus principal est occupé. La liste des mots-outils est modeste (un mot-outil rare peut figurer parmi les fréquents) ; la découpe en phrases est l'heuristique du mode sans distraction. Les formes conjuguées et les pluriels comptent comme des mots distincts (pas de lemmatisation).
 - **Statistiques : accessibilité** : un seul arrêt de tabulation par graphique (flèches pour parcourir) ; les tableaux sont l'équivalent complet. Non testé avec un lecteur d'écran. L'export CSV n'inclut pas la répartition par statut ni les statistiques du texte.
+- **Export (phase 11)** : **Word n'a pas été testé** (seulement LibreOffice) ni l'EPUB avec `epubcheck` (non installé : la structure est vérifiée par les tests — XML bien formé, manifeste, lecture, `mimetype` — mais pas par le validateur officiel ; à passer avant une publication). Non testé sous Windows 11 (les polices du PDF viennent du système : Times New Roman / Arial / Courier New y remplacent Liberation).
+- **Export PDF** : la table des matières n'a **pas de numéros de page** (Chromium ne les calcule pas) ; la numérotation compte la couverture et la page de titre (le corps d'un PDF commence donc à la page 2 ou 3 ; dans le DOCX elle recommence à 1) ; PDF « ordinaire » (pas de PDF/A, pas d'intégration forcée des polices). Pas de césure forcée au-delà de celle du navigateur.
+- **Export DOCX** : table des matières **préremplie sans numéros de page** (clic droit › Mettre à jour le champ dans Word) ; filigrane = ligne « BROUILLON » dans l'en-tête (pas diagonal) ; listes écrites avec des puces / numéros saisis (pas de numérotation Word). **EPUB** : pas de polices intégrées (la liseuse choisit), police réglable seulement en « avec / sans empattements / machine à écrire ».
+- **Contenu non exporté** : les **commentaires** et **marqueurs de révision** n'existent pas encore dans IMAGINA ; les fiches du Monde et les documents de recherche ne s'exportent pas (hors périmètre ; ils sont dans l'archive complète). Un lien `@` vers une fiche est exporté comme du texte ordinaire.
+- **Typographie à l'export** : ne rajoute pas les espaces manquantes (sauf dans les guillemets droits convertis) ; un « : » collé à un mot sans espace reste collé ; les segments de mise en forme (gras / italique) ne changent jamais de longueur.
+- **Aperçu** : pas de pagination réelle (une longue feuille) ni de numéros de page ; l'aperçu EPUB / HTML est une colonne de lecture, pas l'affichage d'une liseuse ; l'aperçu TXT / Markdown est le texte exporté.
+- **Archive du projet** : **pas de restauration intégrée** (décompresser, puis ouvrir le dossier `.imagina`) ; refus au-delà de 4 Gio ou 65 535 fichiers ; chaque fichier est lu en mémoire (≤ 100 Mo par document de recherche) ; les sauvegardes automatiques n'y sont pas.
+- **Couverture** : une seule par projet, PNG ou JPEG (pas de WebP / GIF / SVG), pas de recadrage ; sa taille n'est pas adaptée (une image de 10 Mo est embarquée telle quelle).
+- Export : le périmètre (sélection, statuts) n'est pas mémorisé d'une session à l'autre (volontairement : des identifiants du projet n'ont pas à survivre) ; les réglages (format, mode, contenu, mise en page) le sont.
 
-## Prochaine étape : Phase 11 (Export)
+## Prochaine étape : Phase 12 (Finition)
 
-Mode brouillon et mode final ; PDF, EPUB, DOCX, TXT, Markdown, HTML ; modèles et aperçu ; périmètre d'export (tout le manuscrit, une partie, un chapitre, des scènes choisies) ; section « Export » déjà présente dans la barre latérale (vide). Réutiliser : `shared/prosemirror-text.ts` et `shared/doc-ops.ts` (lecture du JSON ProseMirror), `shared/french-typography.ts`, `atomic-file.ts` (écriture atomique), `stats-ipc.ts` (modèle de « boîte de dialogue native + écriture atomique » pour l'export CSV), `zip-reader.ts` (le DOCX et l'EPUB sont des ZIP : il faudra un écrivain), `computePlanStats` (ordre de lecture du plan, corbeille exclue). Une maquette (`docs/WIREFRAMES.md`) est attendue avant l'interface. Penser à l'archive ZIP complète du projet (avec `assets/`), évoquée dans les points connus des phases 6 et 7.
+Performance sur gros projets (le bundle du renderer dépasse 2,3 Mo : chargement différé de l'éditeur et des sections, icônes), accessibilité (lecteur d'écran, navigation au clavier de bout en bout, contrastes), raccourcis, **import DOCX / Markdown**, polissage de l'interface, tests multiplateformes (Windows 11 / Fedora KDE), section **Paramètres** (réglages aujourd'hui dispersés dans le stockage local : éditeur, mode sans distraction, export…). Reprises possibles de la phase 11 : **restauration d'une archive** dans l'application, numéros de page dans la table des matières du PDF, validation `epubcheck`, ODT / RTF si désiré.

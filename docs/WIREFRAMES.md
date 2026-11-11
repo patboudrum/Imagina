@@ -356,3 +356,38 @@ Trois vues, choisies dans le panneau de gauche ; une **seule ligne de filtres** 
 ```
 
 - **Exporter** : journal quotidien, séances, plan (CSV à `;`, UTF-8 avec BOM, ouvert directement par Excel / LibreOffice en français).
+
+## 12. Export (phase 11)
+
+Le panneau de gauche liste les **modèles** (cinq intégrés, puis les vôtres) et la **sauvegarde complète** du projet. La zone centrale a une barre **Format / Mode**, les **réglages** à gauche et l'**aperçu** à droite ; l'inspecteur n'est pas affiché dans cette section (la place va à l'aperçu).
+
+```
+┌────┬──────────────────┬────────────────────────────────────────────────────────────────┐
+│ ▤  │ MODÈLES          │ Export                                           ⌕   Ctrl+K     │
+│ ◍  │ ● Manuscrit std  ├────────────────────────────────────────────────────────────────┤
+│ ⌕  │   Word, double…  │ Format [PDF][EPUB][Word][Texte][Markdown][HTML]  Mode [Brouillon|Final]
+│ ▥  │ ○ Livre numérique│ Final : mise en page soignée (titre, sommaire, numéros, …)      │
+│    │ ○ Livre imprimé  ├──────────────────────────┬─────────────────────────────────────┤
+│    │ ○ Relecture      │ ▾ Périmètre              │ Aperçu             41 200 mots · 12 sc.│
+│    │ ○ Texte brut     │   ◉ Tout le manuscrit    │ ┌─────────────────────────────────┐ │
+│    │ ○ Mon livre   🗑 │   ○ Une sélection        │ │  feuille à l'échelle (A4/A5…)   │ │
+│    │ [Enregistrer ces │   (arbre à cases : ☑ ch. │ │        Le Phare                 │ │
+│    │  réglages…]      │    ▣ partiel, ☑ scènes)  │ │       par M. Auteur             │ │
+│    │                  │   Statuts : ☐ Idée ☐ …   │ │  ───────────────────────────    │ │
+│    │ SAUVEGARDE       │ ▾ Contenu                │ │        Chapitre 1               │ │
+│    │ COMPLÈTE         │   ☑ Page de titre        │ │  Il dit : « Bonjour » !         │ │
+│    │ Une archive ZIP… │   ☐ Table des matières   │ └─────────────────────────────────┘ │
+│    │ [Créer une       │   (brouillon : ☐ synopsis│  L'aperçu ne montre que le début…   │
+│    │  archive ZIP…]   │    ☐ notes ☐ statut …)   ├─────────────────────────────────────┤
+│    │                  │ ▾ Mise en page           │                                     │
+│    │                  │ ▾ Couverture [vignette]  │                                     │
+├────┴──────────────────┴──────────────────────────┴─────────────────────────────────────┤
+│ Exporté : 12 scènes, 41 200 mots (212 Ko). [Afficher dans le dossier]  [⬇ Exporter en PDF…]
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Modèles** : un modèle retient format, mode, contenu et mise en page, **jamais le périmètre** (il dépend de la sélection du moment). Celui qui correspond exactement aux réglages courants est surligné ; modifier un réglage retire le surlignage. « Enregistrer ces réglages… » ouvre une boîte avec un nom (un nom déjà pris remplace ce modèle, la boîte le dit) ; la corbeille d'un modèle personnel demande confirmation.
+- **Brouillon** : mise en forme **simple et fixe** (seule la taille de page reste) ; options de relecture : synopsis, notes, statut, numéros et titres de scène, filigrane « BROUILLON ». **Final** : réglages de mise en page, **jamais** de notes ni de synopsis.
+- **Réglages selon le format** : PDF et Word = tout (police, taille, interligne, justification, retrait, format de page, marges, numéros de page, en-tête, titre des chapitres, nouvelle page par chapitre, séparateur de scènes, typographie) ; HTML et EPUB = ni page ni marges ; TXT et Markdown = titre des chapitres, séparateur, typographie. Un réglage sans effet n'est pas affiché.
+- **Périmètre** : « Tout le manuscrit », ou « Une sélection » (arbre à cases à trois états ; « élément ouvert dans le Cartable » en un clic) ; **statuts** à exporter (aucun coché = tous ; un chapitre sans statut prend celui de sa partie, une scène celui de son chapitre).
+- **Aperçu** : le document réel, composé par le processus principal, dans un cadre **sans aucun droit** (`sandbox=""`) ; mis à l'échelle pour tenir dans la colonne ; relu 350 ms après le dernier changement ; limité aux 40 premières scènes (le décompte en haut est celui du livre entier). Rien à exporter : message et bouton grisé.

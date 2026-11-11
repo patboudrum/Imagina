@@ -149,7 +149,10 @@
     "search-invalid-pattern": "Cette expression régulière n'est pas valide.",
     "search-timeout": "La recherche a pris trop de temps et a été interrompue. Simplifiez l'expression régulière ou limitez la zone de recherche.",
     "saved-search-not-found": "Cette recherche enregistrée n'existe plus.",
-    "replace-batch-not-found": "Ce remplacement n'existe plus ou a déjà été annulé."
+    "replace-batch-not-found": "Ce remplacement n'existe plus ou a déjà été annulé.",
+    "template-not-found": "Ce modèle n'existe plus.",
+    "nothing-to-export": "Rien à exporter : aucune scène ne correspond au périmètre et aux statuts choisis.",
+    "export-failed": "L'export a échoué. Aucun fichier n'a été modifié ; réessayez ou choisissez un autre format."
   },
   "nav": {
     "label": "Navigation principale",
@@ -279,7 +282,9 @@
       "off": "Focus : ne rien estomper",
       "sentence": "Focus : phrase en cours",
       "paragraph": "Focus : paragraphe en cours"
-    }
+    },
+    "exportOpen": "Exporter le manuscrit…",
+    "exportArchive": "Créer une archive ZIP du projet…"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -1287,6 +1292,164 @@
       "sessionsName": "seances",
       "planName": "plan",
       "exported": "Fichier enregistré."
+    }
+  },
+  "export": {
+    "bar": {
+      "label": "Format et mode d'export",
+      "format": "Format",
+      "mode": "Mode"
+    },
+    "formats": {
+      "pdf": "PDF",
+      "epub": "EPUB",
+      "docx": "Word",
+      "txt": "Texte",
+      "md": "Markdown",
+      "html": "HTML"
+    },
+    "modes": {
+      "draft": "Brouillon",
+      "final": "Final",
+      "draftHint": "Brouillon : mise en forme simple, avec ce qui aide à relire (synopsis, notes, statuts, numéros de scène, filigrane).",
+      "finalHint": "Final : mise en page soignée (page de titre, sommaire, numéros de page, typographie française), sans notes ni commentaires."
+    },
+    "scope": {
+      "title": "Périmètre",
+      "all": "Tout le manuscrit",
+      "selection": "Une sélection",
+      "useCurrent": "Élément ouvert dans le Cartable : {{title}}",
+      "clear": "Tout décocher",
+      "treeLabel": "Parties, chapitres et scènes à exporter",
+      "statuses": "Statuts à exporter",
+      "statusesHint": "Aucun statut coché : tout est exporté. Un chapitre sans statut propre prend celui de sa partie ; une scène, celui de son chapitre.",
+      "noStatus": "Sans statut"
+    },
+    "content": {
+      "title": "Contenu",
+      "titlePage": "Page de titre",
+      "toc": "Table des matières",
+      "tocHint": "Parties et chapitres. Dans un PDF, sans numéros de page.",
+      "draftTitle": "Pour la relecture",
+      "synopsis": "Synopsis",
+      "notes": "Notes",
+      "status": "Statut",
+      "sceneNumbers": "Numéros de scène",
+      "sceneTitles": "Titres de scène",
+      "watermark": "Filigrane « BROUILLON »",
+      "draftHint": "Les commentaires et marqueurs de révision n'existent pas encore dans IMAGINA.",
+      "finalHint": "Un export final ne contient jamais de synopsis, de notes ni de statuts."
+    },
+    "style": {
+      "title": "Mise en page",
+      "draftSimple": "Le brouillon a une mise en forme simple et fixe.",
+      "fontFamily": "Police",
+      "fonts": {
+        "serif": "Avec empattements",
+        "sans": "Sans empattements",
+        "mono": "Machine à écrire"
+      },
+      "fontSize": "Taille",
+      "lineHeight": "Interligne",
+      "pageSize": "Format de page",
+      "pages": {
+        "A4": "A4",
+        "A5": "A5 (livre)",
+        "Letter": "Lettre US"
+      },
+      "margin": "Marges",
+      "runningHeader": "En-tête",
+      "headers": {
+        "none": "Aucun",
+        "title": "Titre du livre",
+        "author-title": "Auteur et titre"
+      },
+      "chapterStyle": "Titre des chapitres",
+      "chapters": {
+        "title": "Titre seul",
+        "number": "« Chapitre 3 »",
+        "number-title": "« Chapitre 3 — Titre »"
+      },
+      "sceneSeparator": "Entre les scènes",
+      "separators": {
+        "asterisks": "* * *",
+        "blank": "Ligne vide",
+        "rule": "Filet",
+        "ornament": "Ornement ❦"
+      },
+      "justify": "Texte justifié",
+      "indent": "Retrait de première ligne",
+      "pageNumbers": "Numéros de page",
+      "pageBreak": "Chaque partie et chaque chapitre sur une nouvelle page",
+      "french": "Typographie française",
+      "frenchHint": "Espaces insécables avant ; : ! ? et dans les guillemets, apostrophes et points de suspension typographiques."
+    },
+    "cover": {
+      "title": "Couverture",
+      "none": "Aucune couverture. PNG ou JPEG, 10 Mo au plus.",
+      "choose": "Choisir une image…",
+      "change": "Changer…",
+      "remove": "Retirer",
+      "use": "Utiliser la couverture",
+      "alt": "Couverture du livre"
+    },
+    "preview": {
+      "title": "Aperçu",
+      "frame": "Aperçu de l'export",
+      "loading": "Préparation de l'aperçu…",
+      "empty": "Rien à exporter avec ces réglages : aucune scène ne correspond au périmètre et aux statuts choisis.",
+      "truncated": "L'aperçu ne montre que le début ; l'export contient tout.",
+      "count": "{{words}} · {{scenes}}"
+    },
+    "templates": {
+      "title": "Modèles",
+      "saveCurrent": "Enregistrer ces réglages…",
+      "saveTitle": "Enregistrer comme modèle",
+      "saveHint": "Le modèle retient le format, le mode, le contenu et la mise en page (pas le périmètre).",
+      "name": "Nom du modèle",
+      "namePlaceholder": "Ex. : Envoi à l'éditeur",
+      "save": "Enregistrer",
+      "replaces": "Un modèle porte déjà ce nom : il sera remplacé.",
+      "delete": "Supprimer le modèle « {{name}} »",
+      "deleteTitle": "Supprimer ce modèle ?",
+      "deleteText": "Le modèle « {{name}} » sera supprimé. Vos exports déjà faits ne changent pas.",
+      "userHint": "{{format}} · {{mode}}",
+      "builtin": {
+        "manuscript": "Manuscrit standard",
+        "ebook": "Livre numérique",
+        "print": "Livre imprimé",
+        "review": "Relecture",
+        "plain": "Texte brut"
+      },
+      "builtinHint": {
+        "manuscript": "Word, double interligne, en-tête auteur",
+        "ebook": "EPUB avec couverture et sommaire",
+        "print": "PDF A5 justifié, sommaire",
+        "review": "PDF brouillon annoté, filigrane",
+        "plain": "Fichier .txt simple"
+      }
+    },
+    "archive": {
+      "title": "Sauvegarde complète",
+      "hint": "Une archive ZIP du projet entier : texte, plan, fiches, images et documents de recherche. Elle se rouvre en la décompressant puis en ouvrant le dossier .imagina.",
+      "action": "Créer une archive ZIP…",
+      "busy": "Archivage en cours…"
+    },
+    "run": {
+      "action": "Exporter en {{format}}…",
+      "busy": "Export en cours…"
+    },
+    "done": {
+      "archive": "Archive créée : {{files}} fichiers ({{size}} Ko).",
+      "template": "Modèle « {{name}} » enregistré.",
+      "reveal": "Afficher dans le dossier",
+      "export": "Exporté : {{scenes}}, {{words}} ({{size}} Ko)."
+    },
+    "units": {
+      "words_one": "{{n}} mot",
+      "words_other": "{{n}} mots",
+      "scenes_one": "{{n}} scène",
+      "scenes_other": "{{n}} scènes"
     }
   }
 }

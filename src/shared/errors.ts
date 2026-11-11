@@ -24,6 +24,9 @@ export const ERROR_CODES = [
   'search-timeout',
   'saved-search-not-found',
   'replace-batch-not-found',
+  'template-not-found',
+  'nothing-to-export',
+  'export-failed',
   'io-error',
   'grammar-unavailable',
   'unknown'

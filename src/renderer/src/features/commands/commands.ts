@@ -7,6 +7,7 @@ import { flushAll } from '@renderer/lib/flush-registry'
 import { useCartableStore, type CartableView } from '@renderer/store/cartable-store'
 import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
+import { useExportStore } from '@renderer/store/export-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
@@ -375,6 +376,21 @@ export function buildCommands(t: TFunction): Command[] {
       keywords: `rechercher recherche enregistree ${saved.query.text}`,
       run: () => useSearchStore.getState().loadQuery(saved.query)
     })),
+    {
+      id: 'export-open',
+      label: t('palette.exportOpen'),
+      keywords: 'exporter export pdf epub docx word texte markdown html manuscrit',
+      run: () => ui.setSection('export')
+    },
+    {
+      id: 'export-archive',
+      label: t('palette.exportArchive'),
+      keywords: 'archive zip sauvegarde complete projet backup exporter',
+      run: () => {
+        ui.setSection('export')
+        void useExportStore.getState().archive()
+      }
+    },
     { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]
 }

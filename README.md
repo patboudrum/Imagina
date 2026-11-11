@@ -58,6 +58,10 @@ Le correcteur est **Grammalecte** (GPL-3.0), copié tel quel dans `vendor/gramma
 
 Section **Statistiques** de la barre latérale, trois vues. **Écriture** : mots (ou signes) écrits **par jour** — le net : les suppressions sont déduites —, objectif du projet avec **fin estimée** au rythme des 30 derniers jours et **date limite**, série de jours consécutifs, moyennes, meilleur jour, barres, courbe cumulative, calendrier de chaleur, séances (temps d'écriture et vitesse). Filtres : 7 jours, 30 jours, année, tout, période personnalisée. **Plan** : mots par chapitre et scène, objectifs, répartition par statut. **Texte** : phrases, longueur moyenne, vocabulaire, mots les plus fréquents, et, sur demande, échos et expressions répétées (manuscrit entier ou un élément). Chaque graphique a son **tableau** ; **Exporter** produit un CSV (séparateur `;`, ouvrable directement dans Excel / LibreOffice).
 
+## Export
+
+Section **Export** : **PDF, EPUB 3, Word (DOCX), TXT, Markdown, HTML**, en mode **Brouillon** (mise en forme simple, avec synopsis, notes, statuts, numéros de scène, filigrane) ou **Final** (page de titre, sommaire, numéros de page, en-tête, typographie française, sans notes). Périmètre : tout le manuscrit ou une sélection de parties, chapitres et scènes, filtrés par **statut**. **Aperçu** avant d'exporter, **modèles** intégrés et personnels, **couverture** (PNG ou JPEG). **Créer une archive ZIP** sauvegarde le projet entier (texte, fiches, images, documents de recherche) ; pour le retrouver, décompresser l'archive puis ouvrir le dossier `.imagina`. Le PDF est imprimé par Chromium (rien n'est envoyé nulle part) ; pour l'EPUB, passer `epubcheck` avant une publication.
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).
