@@ -22,6 +22,7 @@ src/
     search-ipc.ts      Handlers IPC de la recherche avancée (recherche, remplacement, annulation, recherches enregistrées)
     stats-ipc.ts       Handlers IPC des statistiques (aperçu, analyse du texte, date limite, export CSV via boîte de dialogue)
     export-ipc.ts      Handlers IPC de l'export (aperçu, export avec boîte « Enregistrer sous », modèles, couverture, archive du projet, « afficher dans le dossier »)
+    (réglages)         `data/app-settings.ts` : `settings.json` du dossier utilisateur (sauvegarde automatique) ; `shared/app-settings.ts` : types, bornes, validation (pure)
     export-pdf.ts      PDF : fenêtre Chromium cachée (sans script, sans réseau, session isolée) + `printToPDF` ; seule partie de l'export qui dépend d'Electron
     export/            Composition des exports SANS dépendance à Electron (testable seule) : model, typography, text, html, docx, epub, zip-writer, image, labels, export-service
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
@@ -65,10 +66,10 @@ src/
     src/
       design-system/  tokens.css (valeurs fixes), themes.css (couleurs clair/sombre), base.css
       i18n/           fr.json + init i18next (français par défaut)
-      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché), search-store.ts (requête, résultats, exclusions, remplacement, historique, recherches enregistrées, demande d'affichage dans l'éditeur), stats-store.ts (vue, unité, période, aperçu, analyse du texte, date limite)
+      store/          ui-store.ts (vue, section, thème, inspecteur, palette), project-store.ts (projet ouvert, plan, statuts, étiquettes, objectifs, état d'enregistrement), cartable-store.ts (mode d'affichage, repli, filtres, regroupement, boîtes de dialogue), editor-settings-store.ts (affichage de l'éditeur, objectif de séance, correction globale), editor-store.ts (compteurs en direct), grammar-store.ts (état de la correction du projet, remarques de la scène, occurrences ignorées), world-store.ts (catégories, fiches, relations, sélection, filtres, boîtes de dialogue du Monde), research-store.ts (dossiers, documents, liens, filtres, tri, import, compte rendu), reference-store.ts (panneau de référence : ouvert, document affiché), search-store.ts (requête, résultats, exclusions, remplacement, historique, recherches enregistrées, demande d'affichage dans l'éditeur), stats-store.ts (vue, unité, période, aperçu, analyse du texte, date limite), shortcuts-store.ts (raccourcis personnalisés, enregistrement en cours), settings-store.ts (catégorie, réglages de sauvegarde, copies, intégrité)
       lib/            theme.ts, use-theme.ts, api.ts (window.imagina + unwrap), autosave.ts, flush-registry.ts, outline.ts, format.ts, editor-settings.ts (réglages validés), goals.ts (progression des objectifs), node-filter.ts (filtres et regroupements du plan), normalize.ts, markdown.ts (Markdown → arbre de données)
       components/     composants génériques (ThemeToggle, ProgressBar, ContextMenu, ConfirmDialog)
-      features/       home/, workspace/, editor/, cartable/, world/, research/, search/, focus/, stats/, commands/, project/ (une feature = un dossier)
+      features/       home/, workspace/, editor/, cartable/, world/, research/, search/, focus/, stats/, export/, settings/, commands/, project/ (une feature = un dossier)
 vendor/
   grammalecte/  Code tiers non modifié (GPL-3.0), SOURCE.md : origine, empreinte, fichiers
 tests/
@@ -115,6 +116,8 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `features/search`              | Panneau de recherche : requête, options, filtres, résultats, remplacement, recherches enregistrées |
 | `features/commands`            | Palette de commandes (filtre insensible aux accents)                                               |
 | `features/export`              | Modèles, format et mode, périmètre, contenu, mise en page, couverture, aperçu, archive             |
+| `features/settings`            | Paramètres : apparence, éditeur, sans distraction, correction, sauvegardes, raccourcis, à propos   |
+| `lib/shortcuts.ts`             | Raccourcis : combinaisons, validation, défauts, conflits, filtrage du stockage (pur)               |
 
 ## Modèle de données (schéma v9)
 
@@ -244,6 +247,14 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Couverture** : une par projet, PNG ou JPEG reconnus **à la signature** (jamais à l'extension), ≤ 10 Mo, copiée dans `assets/export/` (donc dans l'archive).
 - **Archive** : `VACUUM INTO` (base cohérente même ouverte) + tout `assets/` (liens symboliques et temporaires ignorés) sous un dossier `Titre.imagina/` prêt à rouvrir, + `LISEZMOI.txt` ; sauvegardes automatiques exclues.
 - **Interface** (`features/export/`) : `ExportNav` (modèles, archive), `ExportStage` (format, mode, pied avec résultat), `ScopePicker` (arbre à cases à trois états, statuts ; logique pure dans `scope.ts`), `OptionsForm` (réglages affichés selon `export-fields.ts`), `PreviewPane`, `SaveTemplateDialog`. `export-store` mémorise les réglages (`imagina.export`, relus par `readTemplateOptions`) mais **jamais** le périmètre ; les réponses d'aperçu tardives sont ignorées.
+
+## Paramètres et raccourcis (phase 12a)
+
+- **Réglages d'interface** : restent des stores Zustand `persist` (`editor-settings-store`, `focus-settings-store`, `ui-store`, `shortcuts-store`), validés à la lecture ; la section Paramètres (`features/settings/`) est une simple vue sur ces stores (ADR-019).
+- **Réglages de l'application côté processus principal** : `settings.json` (dossier utilisateur) lu / écrit par `data/app-settings.ts` (écriture atomique, lecture tolérante, validation `shared/app-settings.ts`). `ProjectManager` possède `getSettings` / `updateBackupSettings` : il réinstalle la minuterie de copie automatique et transmet la **politique de rétention** (`RetentionPolicy`) à la session ; `createBackup` / `pruneBackups` / `selectBackupsToDelete` la reçoivent en paramètre (valeurs par défaut identiques à l'ancien comportement).
+- **IPC** : `settings:get`, `settings:set-backup` (validation **stricte** : une valeur invalide est refusée, pas corrigée), `backup:open-folder` (`shell.openPath` sur le dossier du projet seulement), `project:check-integrity` (`checkIntegrity` dans `data/database.ts`).
+- **Raccourcis** : `lib/shortcuts.ts` (pur : `eventToCombo`, `comboProblem`, `resolveBindings`, `findConflict`, `sanitizeOverrides`, défauts) ← `store/shortcuts-store.ts` (overrides par action, `recording`) ← `features/commands/use-shortcuts.ts` (**une seule** écoute `keydown` globale dans `App`) → `shortcut-actions.ts` (`runShortcut` : les quelques actions particulières — palette, recherche avec sélection, `F3` — puis la commande de même identifiant dans `buildCommands`). Un id de raccourci = un id de commande ; ajouter un raccourci à une nouvelle commande = l'ajouter à `SHORTCUT_IDS` et `DEFAULT_SHORTCUTS`.
+- **Interface** : `SettingsNav` (catégories), `SettingsStage` + une page par catégorie, `SettingRow` (ligne étiquette / aide / contrôle), `ShortcutsPage` (enregistrement par écoute `keydown` en capture, qui suspend les raccourcis globaux via `recording`).
 
 ## Données et fiabilité
 

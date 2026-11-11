@@ -1,11 +1,15 @@
 import { AppError } from '@shared/errors'
 import type { NewProjectInput, OpenedProject, RecentProject } from '@shared/project'
+import { DEFAULT_APP_SETTINGS, type AppSettings, type BackupSettings } from '@shared/app-settings'
+import { readAppSettings, updateBackupSettings } from './data/app-settings'
 import { addRecent, listRecents, removeRecent } from './data/recents'
 import { ProjectSession } from './data/project-session'
 
 export interface ProjectManagerOptions {
-  /** Intervalle de la sauvegarde automatique (ms). Défaut : 10 minutes. */
+  /** Intervalle de la sauvegarde automatique (ms), prioritaire sur les Paramètres (tests). */
   autoBackupIntervalMs?: number
+  /** Fichier des réglages de l'application ; sans lui, les valeurs par défaut s'appliquent. */
+  settingsFile?: string
   now?: () => Date
 }
 
@@ -99,7 +103,34 @@ export class ProjectManager {
     } catch {
       /* la liste des récents est accessoire : ne jamais empêcher l'ouverture */
     }
-    const interval = this.options.autoBackupIntervalMs ?? 10 * 60 * 1000
+    this.applyBackupSettings(session)
+    return opened
+  }
+
+  /** Réglages de l'application (défaut si aucun fichier ou fichier illisible). */
+  getSettings(): AppSettings {
+    return this.options.settingsFile
+      ? readAppSettings(this.options.settingsFile)
+      : { backup: { ...DEFAULT_APP_SETTINGS.backup } }
+  }
+
+  /** Enregistre une modification des réglages de sauvegarde ; effet immédiat sur le projet ouvert. */
+  updateBackupSettings(patch: Partial<BackupSettings>): AppSettings {
+    if (!this.options.settingsFile) throw new AppError('io-error')
+    const next = updateBackupSettings(this.options.settingsFile, patch)
+    if (this.session) this.applyBackupSettings(this.session)
+    return next
+  }
+
+  /** (Ré)installe la sauvegarde périodique et la rétention selon les réglages. */
+  private applyBackupSettings(session: ProjectSession): void {
+    const { backup } = this.getSettings()
+    session.setBackupRetention({
+      autoRecent: backup.keepRecent,
+      autoDailyDays: backup.keepDailyDays
+    })
+    if (this.timer) clearInterval(this.timer)
+    const interval = this.options.autoBackupIntervalMs ?? backup.autoIntervalMinutes * 60 * 1000
     this.timer = setInterval(() => {
       try {
         this.session?.autoBackupTick()
@@ -108,6 +139,5 @@ export class ProjectManager {
       }
     }, interval)
     this.timer.unref()
-    return opened
   }
 }

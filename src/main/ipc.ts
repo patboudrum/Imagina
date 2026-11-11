@@ -1,5 +1,5 @@
 import { isAbsolute } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
 import { AppError, fail, ok, type Result } from '@shared/errors'
 import { IPC, isThemeSource, type AppInfo } from '@shared/ipc'
@@ -17,6 +17,7 @@ import {
   parseSnapshotLabel,
   parseSplit
 } from '@shared/validation'
+import { parseBackupPatch } from '@shared/app-settings'
 import { isDocJson } from '@shared/prosemirror-text'
 import type { OpenedProject } from '@shared/project'
 import {
@@ -74,8 +75,8 @@ export function registerIpc(manager: ProjectManager, grammar: GrammarService): v
   })
 
   ipcMain.handle(IPC.getAppInfo, (): AppInfo => ({
-    name: app.getName(),
-    version: app.getVersion(),
+    name: 'IMAGINA',
+    version: __APP_VERSION__,
     platform: process.platform
   }))
 
@@ -308,6 +309,26 @@ export function registerIpc(manager: ProjectManager, grammar: GrammarService): v
   )
 
   ipcMain.handle(IPC.backupList, () => toResult(() => manager.requireSession().listBackups()))
+
+  ipcMain.handle(IPC.backupOpenFolder, () =>
+    toResultAsync(async () => {
+      const failure = await shell.openPath(manager.requireSession().backupsDir())
+      if (failure !== '') throw new AppError('io-error')
+      return null
+    })
+  )
+
+  ipcMain.handle(IPC.projectCheckIntegrity, () =>
+    toResult(() => manager.requireSession().checkIntegrity())
+  )
+
+  // ── Réglages de l'application ────────────────────────────────────────────
+
+  ipcMain.handle(IPC.settingsGet, () => toResult(() => manager.getSettings()))
+
+  ipcMain.handle(IPC.settingsSetBackup, (_event, patch: unknown) =>
+    toResult(() => manager.updateBackupSettings(parseBackupPatch(patch)))
+  )
 
   // ── Correction française ─────────────────────────────────────────────────
 

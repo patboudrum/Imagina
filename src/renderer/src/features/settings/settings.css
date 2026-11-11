@@ -1,0 +1,225 @@
+/* ── Paramètres (phase 12) : jetons de design seulement ── */
+
+.settings-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.settings-card {
+  max-width: 46rem;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.settings-card__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.settings-card__intro,
+.settings-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-row__text label {
+  font-weight: 600;
+}
+
+.settings-row__text small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.settings-row__control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.settings-check {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-accent);
+}
+
+.settings-ranges {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.settings-preview {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.settings-preview p {
+  margin: 0 auto;
+  max-width: var(--editor-column);
+  font-family: var(--editor-font);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+  text-indent: var(--editor-indent);
+}
+
+.settings-reset {
+  align-self: flex-start;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.settings-result {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+
+.settings-result p {
+  margin: 0;
+}
+
+.settings-result ul {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.settings-result--ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.settings-result--bad {
+  border-color: var(--color-danger);
+}
+
+/* ── Raccourcis ── */
+.shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shortcut-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.shortcut-row__keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.shortcut-row__none,
+.shortcut-row__recording {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.shortcut-row__recording {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.shortcut-row__error {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+}
+
+.shortcut-row__add {
+  padding: var(--space-1);
+}
+
+.shortcut-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-1) 1px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.shortcut-chip kbd {
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.shortcut-chip__remove {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.shortcut-chip__remove:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.settings-row select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.settings-row select:disabled {
+  opacity: 0.6;
+}

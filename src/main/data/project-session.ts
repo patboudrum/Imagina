@@ -23,6 +23,7 @@ import {
   type StatusChange,
   type TagChange
 } from '@shared/project'
+import type { IntegrityReport } from '@shared/app-settings'
 import type {
   ReplaceBatch,
   ReplaceOutcome,
@@ -61,8 +62,14 @@ import type {
 } from '@shared/world'
 import { isDay, type StatsOverview, type TextScope, type TextStats } from '@shared/stats'
 import { analyzeText } from '@shared/text-stats'
-import { createBackup, healthyBackupsNewestFirst, listBackups } from './backups'
-import { isIntegrityOk, openDatabase } from './database'
+import {
+  createBackup,
+  DEFAULT_RETENTION,
+  healthyBackupsNewestFirst,
+  listBackups,
+  type RetentionPolicy
+} from './backups'
+import { checkIntegrity, isIntegrityOk, openDatabase } from './database'
 import * as grammarStore from './grammar-store'
 import * as labels from './labels'
 import { getSchemaVersion, LATEST_VERSION, migrate, needsMigration } from './migrations'
@@ -139,6 +146,7 @@ function setSetting(db: DatabaseSync, key: string, value: string): void {
 export class ProjectSession {
   private closed = false
   private dirtySinceBackup = false
+  private retention: RetentionPolicy = DEFAULT_RETENTION
 
   private constructor(
     readonly dir: string,
@@ -1419,9 +1427,36 @@ export class ProjectSession {
 
   createBackup(reason: BackupReason): BackupInfo {
     this.assertOpen()
-    const info = createBackup(this.db, join(this.dir, BACKUPS_DIR), reason, this.now())
+    const info = createBackup(
+      this.db,
+      join(this.dir, BACKUPS_DIR),
+      reason,
+      this.now(),
+      this.retention
+    )
     this.dirtySinceBackup = false
     return info
+  }
+
+  /**
+   * Politique de conservation des sauvegardes automatiques (réglable dans les Paramètres).
+   * Appliquée à la prochaine sauvegarde : changer un réglage n'efface jamais rien sur-le-champ.
+   */
+  setBackupRetention(policy: RetentionPolicy): void {
+    this.retention = policy
+  }
+
+  /** Dossier des sauvegardes (créé au besoin). */
+  backupsDir(): string {
+    const dir = join(this.dir, BACKUPS_DIR)
+    mkdirSync(dir, { recursive: true })
+    return dir
+  }
+
+  /** Vérifie la base ouverte (pages SQLite et clés étrangères) sans rien modifier. */
+  checkIntegrity(): IntegrityReport {
+    this.assertOpen()
+    return checkIntegrity(this.db, this.now())
   }
 
   listBackups(): BackupInfo[] {

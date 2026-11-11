@@ -70,7 +70,15 @@ const api: ImaginaApi = {
 
   backups: {
     create: () => ipcRenderer.invoke(IPC.backupCreate),
-    list: () => ipcRenderer.invoke(IPC.backupList)
+    list: () => ipcRenderer.invoke(IPC.backupList),
+    openFolder: () => ipcRenderer.invoke(IPC.backupOpenFolder)
+  },
+
+  checkIntegrity: () => ipcRenderer.invoke(IPC.projectCheckIntegrity),
+
+  settings: {
+    get: () => ipcRenderer.invoke(IPC.settingsGet),
+    setBackup: (patch) => ipcRenderer.invoke(IPC.settingsSetBackup, patch)
   },
 
   grammar: {

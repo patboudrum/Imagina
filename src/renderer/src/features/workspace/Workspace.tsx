@@ -11,6 +11,7 @@ import { FocusBar } from '@renderer/features/focus/FocusBar'
 import { FocusController } from '@renderer/features/focus/FocusController'
 import { FocusHud } from '@renderer/features/focus/FocusHud'
 import '@renderer/features/focus/focus.css'
+import { useShortcutLabel, withShortcut } from '@renderer/features/commands/use-shortcut-label'
 import { useFocusSettings } from '@renderer/store/focus-settings-store'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
@@ -21,6 +22,8 @@ import { WorldStage } from '@renderer/features/world/WorldStage'
 import { SearchPanel } from '@renderer/features/search/SearchPanel'
 import { ExportNav } from '@renderer/features/export/ExportNav'
 import { ExportStage } from '@renderer/features/export/ExportStage'
+import { SettingsNav } from '@renderer/features/settings/SettingsNav'
+import { SettingsStage } from '@renderer/features/settings/SettingsStage'
 import { StatsNav } from '@renderer/features/stats/StatsNav'
 import { StatsStage } from '@renderer/features/stats/StatsStage'
 import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
@@ -31,6 +34,7 @@ import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
 import { useSearchStore } from '@renderer/store/search-store'
 import { useExportStore } from '@renderer/store/export-store'
+import { useSettingsStore } from '@renderer/store/settings-store'
 import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { SECTION_ICONS } from './sections'
@@ -76,12 +80,16 @@ export function Workspace(): React.JSX.Element {
   const focusBackground = useFocusSettings((s) => s.background)
   const hasProject = useProjectStore((s) => s.project !== null)
   const Icon = SECTION_ICONS[section]
+  const focusKey = useShortcutLabel('toggle-focus-mode')
+  const searchKey = useShortcutLabel('search-project')
+  const paletteKey = useShortcutLabel('palette')
 
   const isCartable = section === 'cartable' && hasProject
   const isWorld = section === 'monde' && hasProject
   const isResearch = section === 'recherche' && hasProject
   const isStats = section === 'statistiques' && hasProject
   const isExport = section === 'export' && hasProject
+  const isSettings = section === 'parametres'
   const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
   const loadResearch = useResearchStore((s) => s.load)
@@ -95,6 +103,7 @@ export function Workspace(): React.JSX.Element {
       useSearchStore.getState().reset()
       useStatsStore.getState().reset()
       useExportStore.getState().reset()
+      useSettingsStore.getState().reset()
     }
   }, [projectPath])
 
@@ -129,6 +138,8 @@ export function Workspace(): React.JSX.Element {
           <StatsNav />
         ) : isExport ? (
           <ExportNav />
+        ) : isSettings ? (
+          <SettingsNav />
         ) : (
           <p className="panel-empty">{t('panels.navEmpty')}</p>
         )}
@@ -148,7 +159,7 @@ export function Workspace(): React.JSX.Element {
                 className="btn btn--ghost"
                 onClick={toggleFocusMode}
                 aria-label={t('focus.enter')}
-                title={`${t('focus.enter')} (F11)`}
+                title={withShortcut(t('focus.enter'), focusKey)}
                 data-testid="enter-focus"
               >
                 <Maximize2 size={18} aria-hidden="true" />
@@ -159,7 +170,7 @@ export function Workspace(): React.JSX.Element {
               className="btn btn--ghost"
               onClick={() => openSearch()}
               aria-label={t('search.open')}
-              title={`${t('search.open')} (Ctrl+Maj+F)`}
+              title={withShortcut(t('search.open'), searchKey)}
               data-testid="open-search"
             >
               <Search size={18} aria-hidden="true" />
@@ -169,11 +180,11 @@ export function Workspace(): React.JSX.Element {
               className="btn btn--ghost"
               onClick={openPalette}
               aria-label={t('palette.open')}
-              title={`${t('palette.open')} (Ctrl+K)`}
+              title={withShortcut(t('palette.open'), paletteKey)}
             >
-              Ctrl+K
+              {paletteKey ?? t('palette.openShort')}
             </button>
-            {!isExport && (
+            {!isExport && !isSettings && (
               <button
                 type="button"
                 className="btn btn--ghost"
@@ -200,6 +211,8 @@ export function Workspace(): React.JSX.Element {
           <StatsStage />
         ) : isExport ? (
           <ExportStage />
+        ) : isSettings ? (
+          <SettingsStage />
         ) : (
           <div className="empty-state">
             <Icon size={44} strokeWidth={1.25} aria-hidden="true" />
@@ -209,7 +222,7 @@ export function Workspace(): React.JSX.Element {
         )}
       </main>
 
-      {inspectorOpen && !isExport && (
+      {inspectorOpen && !isExport && !isSettings && (
         <aside className="inspector" aria-label={t('panels.inspector')} data-testid="inspector">
           <h2 className="panel-title">{t('panels.inspector')}</h2>
           {isCartable ? (

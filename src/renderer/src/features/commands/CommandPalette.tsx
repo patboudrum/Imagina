@@ -4,12 +4,19 @@ import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { useUiStore } from '@renderer/store/ui-store'
 import { buildCommands, filterCommands } from './commands'
+import { useCommandShortcut } from './use-shortcut-label'
 import './command-palette.css'
 
 /** Monte la boîte de dialogue uniquement à l'ouverture : l'état est ainsi réinitialisé. */
 export function CommandPalette(): React.JSX.Element | null {
   const open = useUiStore((s) => s.paletteOpen)
   return open ? <PaletteDialog /> : null
+}
+
+/** Raccourci actuel de la commande, s'il y en a un. */
+function PaletteShortcut({ id }: { id: string }): React.JSX.Element | null {
+  const shortcut = useCommandShortcut(id)
+  return shortcut ? <kbd className="palette__kbd">{shortcut}</kbd> : null
 }
 
 function PaletteDialog(): React.JSX.Element {
@@ -83,7 +90,8 @@ function PaletteDialog(): React.JSX.Element {
               onMouseEnter={() => setIndex(i)}
               onClick={() => runAt(i)}
             >
-              {c.label}
+              <span className="palette__label">{c.label}</span>
+              <PaletteShortcut id={c.id} />
             </li>
           ))}
           {results.length === 0 && <li className="palette__empty">{t('palette.empty')}</li>}

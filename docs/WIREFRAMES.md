@@ -391,3 +391,29 @@ Le panneau de gauche liste les **modèles** (cinq intégrés, puis les vôtres) 
 - **Réglages selon le format** : PDF et Word = tout (police, taille, interligne, justification, retrait, format de page, marges, numéros de page, en-tête, titre des chapitres, nouvelle page par chapitre, séparateur de scènes, typographie) ; HTML et EPUB = ni page ni marges ; TXT et Markdown = titre des chapitres, séparateur, typographie. Un réglage sans effet n'est pas affiché.
 - **Périmètre** : « Tout le manuscrit », ou « Une sélection » (arbre à cases à trois états ; « élément ouvert dans le Cartable » en un clic) ; **statuts** à exporter (aucun coché = tous ; un chapitre sans statut prend celui de sa partie, une scène celui de son chapitre).
 - **Aperçu** : le document réel, composé par le processus principal, dans un cadre **sans aucun droit** (`sandbox=""`) ; mis à l'échelle pour tenir dans la colonne ; relu 350 ms après le dernier changement ; limité aux 40 premières scènes (le décompte en haut est celui du livre entier). Rien à exporter : message et bouton grisé.
+
+## 13. Paramètres (phase 12a, `Ctrl+,`)
+
+Le panneau de gauche liste les **sept catégories** ; la zone centrale affiche une carte par catégorie (l'inspecteur n'est pas affiché). Chaque ligne : étiquette et aide à gauche, contrôle à droite.
+
+```
+┌────┬──────────────────┬────────────────────────────────────────────────────────────────┐
+│ ▤  │ CATÉGORIES       │ Paramètres                                       ⌕   Ctrl+K     │
+│ ◍  │ ◐ Apparence      ├────────────────────────────────────────────────────────────────┤
+│ ⌕  │ ✎ Éditeur        │ ┌─ Raccourcis clavier ────────────────────────────────────────┐│
+│ ▥  │ ⤢ Sans distract. │ │ Ajoutez, retirez ou rétablissez les touches de chaque action.││
+│    │ ✓ Correction     │ │ ┌ Ctrl+K est déjà utilisé par « Ouvrir la palette… ».      ┐││
+│    │ ▭ Sauvegardes    │ │ │            [Le reprendre]  [Annuler]                     │││
+│    │ ⌨ Raccourcis     │ │ └──────────────────────────────────────────────────────────┘││
+│    │ ⓘ À propos       │ │ Ouvrir la palette de commandes     [Ctrl+K ×] [Ctrl+P ×]  + ││
+│    │                  │ │ Aller à : Monde                    [Alt+M ×]              + ↺ ││
+│    │                  │ │ Basculer le thème                  Aucun raccourci          + ││
+│    │                  │ │ …                                                            ││
+│    │                  │ │ [Rétablir tous les raccourcis]                               ││
+│    │                  │ └──────────────────────────────────────────────────────────────┘│
+└────┴──────────────────┴────────────────────────────────────────────────────────────────┘
+```
+
+- **Sauvegardes** : deux cartes — « Sauvegarde automatique » (fréquence, copies récentes, une copie par jour pendant N jours ; réglages de l'application) et « Ce projet » (dernière copie et nombre, **Sauvegarder maintenant**, **Ouvrir le dossier**, **Vérifier** l'intégrité avec résultat annoncé dans une zone `role="status"`).
+- **Raccourcis** : « + » démarre l'enregistrement (« Appuyez sur la combinaison… », `Échap` annule) ; « × » retire une combinaison ; « ↺ » rétablit l'action ; trois combinaisons au plus par action ; un conflit ou une combinaison refusée est expliqué sur la ligne.
+- **À propos** : version, système, « Tout rétablir » (confirmation ; thème, éditeur, mode sans distraction et raccourcis ; jamais les projets).

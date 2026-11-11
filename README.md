@@ -62,6 +62,10 @@ Section **Statistiques** de la barre latérale, trois vues. **Écriture** : mots
 
 Section **Export** : **PDF, EPUB 3, Word (DOCX), TXT, Markdown, HTML**, en mode **Brouillon** (mise en forme simple, avec synopsis, notes, statuts, numéros de scène, filigrane) ou **Final** (page de titre, sommaire, numéros de page, en-tête, typographie française, sans notes). Périmètre : tout le manuscrit ou une sélection de parties, chapitres et scènes, filtrés par **statut**. **Aperçu** avant d'exporter, **modèles** intégrés et personnels, **couverture** (PNG ou JPEG). **Créer une archive ZIP** sauvegarde le projet entier (texte, fiches, images, documents de recherche) ; pour le retrouver, décompresser l'archive puis ouvrir le dossier `.imagina`. Le PDF est imprimé par Chromium (rien n'est envoyé nulle part) ; pour l'EPUB, passer `epubcheck` avant une publication.
 
+## Paramètres et raccourcis
+
+`Ctrl+,` ouvre les **Paramètres** : thème, réglages de l'éditeur et du mode sans distraction, correction (global et par projet, dictionnaire), **sauvegardes** (fréquence de la copie automatique, nombre de copies conservées, copie immédiate, dossier, vérification d'intégrité du projet) et **raccourcis clavier personnalisables**. Défauts : `Ctrl+K` / `Ctrl+P` palette, `Ctrl+1` … `Ctrl+5` sections, `Ctrl+Maj+F` recherche, `F3` / `Maj+F3` occurrence suivante / précédente, `F11` sans distraction, `Alt+N` nouvelle scène, `Alt+Maj+N` nouveau chapitre, `Alt+S` instantané, `Ctrl+E` Export — tous modifiables ; la palette les affiche. Les réglages de sauvegarde sont dans `settings.json` du dossier utilisateur de l'application ; les autres réglages d'interface sont mémorisés par l'interface.
+
 ## Packaging
 
 Prévu en phase 13 (AppImage / Flatpak / RPM, installateur Windows).

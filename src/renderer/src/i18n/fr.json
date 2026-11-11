@@ -227,6 +227,7 @@
     "placeholder": "Tapez une commande…",
     "empty": "Aucune commande ne correspond.",
     "open": "Ouvrir la palette de commandes",
+    "openShort": "Commandes",
     "goTo": "Aller à : {{section}}",
     "toggleTheme": "Basculer le thème",
     "backupNow": "Créer une sauvegarde maintenant",
@@ -1450,6 +1451,112 @@
       "words_other": "{{n}} mots",
       "scenes_one": "{{n}} scène",
       "scenes_other": "{{n}} scènes"
+    }
+  },
+  "settings": {
+    "categories": {
+      "appearance": "Apparence",
+      "appearanceHint": "Thème de l'application",
+      "editor": "Éditeur",
+      "editorHint": "Police, taille, typographie",
+      "focus": "Sans distraction",
+      "focusHint": "Machine à écrire, focus, fond",
+      "correction": "Correction",
+      "correctionHint": "Orthographe, grammaire, dictionnaire",
+      "backups": "Sauvegardes",
+      "backupsHint": "Copies automatiques, intégrité",
+      "shortcuts": "Raccourcis",
+      "shortcutsHint": "Touches personnalisables",
+      "about": "À propos",
+      "aboutHint": "Version, réinitialisation"
+    },
+    "appearance": {
+      "title": "Apparence",
+      "theme": "Thème",
+      "themeHint": "« Système » suit le réglage de votre ordinateur."
+    },
+    "editor": {
+      "title": "Éditeur",
+      "sample": "Elle poussa la porte sans bruit. Dans la pénombre, la lampe vacillait encore : « Vous voilà enfin », murmura-t-il."
+    },
+    "focus": {
+      "title": "Mode sans distraction",
+      "intro": "Ces réglages s'appliquent quand vous écrivez en plein écran (F11 par défaut). Le texte utilise les réglages de l'éditeur."
+    },
+    "correction": {
+      "title": "Correction française",
+      "global": "Correction orthographique et grammaticale",
+      "globalHint": "Réglage commun à tous les projets.",
+      "project": "Correction dans ce projet",
+      "projectHint": "Permet de couper la correction pour ce projet seulement.",
+      "dictionary": "Dictionnaire personnel",
+      "dictionaryHint_one": "{{count}} mot ajouté. Règles ignorées et catégories de contrôle.",
+      "dictionaryHint_other": "{{count}} mots ajoutés. Règles ignorées et catégories de contrôle.",
+      "openDictionary": "Ouvrir…",
+      "needsProject": "Le dictionnaire, les règles ignorées et le réglage par projet sont disponibles quand un projet est ouvert."
+    },
+    "backups": {
+      "title": "Sauvegarde automatique",
+      "intro": "IMAGINA copie régulièrement la base du projet dans son dossier « backups ». Ces réglages valent pour tous les projets.",
+      "interval": "Fréquence",
+      "intervalHint": "Une copie n'est faite que si le projet a changé depuis la précédente.",
+      "minutes_one": "Toutes les {{count}} minute",
+      "minutes_other": "Toutes les {{count}} minutes",
+      "keepRecent": "Copies récentes conservées",
+      "keepRecentHint": "Les plus récentes sauvegardes automatiques.",
+      "keepDaily": "Une copie par jour pendant",
+      "keepDailyHint": "En plus des copies récentes : la dernière de chaque jour.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "noDaily": "Jamais",
+      "retentionNote": "Les copies manuelles (20) et celles d'avant une mise à jour du projet (5) sont conservées à part. Un nouveau réglage s'applique à la prochaine sauvegarde ; rien n'est effacé sur-le-champ."
+    },
+    "project": {
+      "title": "Ce projet",
+      "needsProject": "Ouvrez un projet pour gérer ses copies et vérifier son intégrité.",
+      "copies": "Copies de sécurité",
+      "lastBackup_one": "Dernière copie : {{date}} ({{count}} copie au total).",
+      "lastBackup_other": "Dernière copie : {{date}} ({{count}} copies au total).",
+      "noBackup": "Aucune copie pour l'instant.",
+      "backupNow": "Sauvegarder maintenant",
+      "openFolder": "Ouvrir le dossier",
+      "integrity": "Intégrité",
+      "integrityHint": "Contrôle la base du projet sans rien modifier.",
+      "checkIntegrity": "Vérifier",
+      "checking": "Vérification…",
+      "integrityOk": "Aucun problème détecté ({{date}}).",
+      "integrityBad": "Des anomalies ont été détectées. Créez une copie du dossier du projet avant d'aller plus loin ; une sauvegarde saine sera restaurée automatiquement à la prochaine ouverture si la base est endommagée."
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier",
+      "intro": "Ajoutez, retirez ou rétablissez les touches de chaque action. Une combinaison utilise Ctrl ou Alt (les touches F peuvent s'utiliser seules) ; Ctrl+Alt est réservé aux caractères spéciaux.",
+      "none": "Aucun raccourci",
+      "add": "Ajouter un raccourci pour « {{action}} »",
+      "remove": "Retirer {{combo}} de « {{action}} »",
+      "resetOne": "Rétablir les raccourcis de « {{action}} »",
+      "resetAll": "Rétablir tous les raccourcis",
+      "press": "Appuyez sur la combinaison… (Échap pour annuler)",
+      "unsupported": "Cette touche ne peut pas servir de raccourci.",
+      "conflict": "{{combo}} est déjà utilisé par « {{action}} ».",
+      "takeOver": "Le reprendre",
+      "problem": {
+        "malformed": "Combinaison non valide.",
+        "needs-modifier": "Ajoutez Ctrl ou Alt (seules les touches F fonctionnent seules).",
+        "altgr": "Ctrl+Alt sert à écrire des caractères spéciaux : choisissez Ctrl ou Alt.",
+        "reserved": "Cette combinaison est réservée à l'édition du texte.",
+        "full": "Trois raccourcis au plus par action : retirez-en un d'abord.",
+        "conflict": "Cette combinaison est déjà utilisée."
+      }
+    },
+    "about": {
+      "title": "À propos",
+      "intro": "IMAGINA fonctionne entièrement sur votre ordinateur : aucune connexion, aucune télémétrie.",
+      "version": "Version",
+      "platform": "Système",
+      "resetTitle": "Réglages d'interface",
+      "resetHint": "Thème, éditeur, mode sans distraction et raccourcis reviennent aux valeurs d'origine. Vos projets ne sont pas touchés.",
+      "reset": "Tout rétablir",
+      "resetConfirm": "Rétablir le thème, l'éditeur, le mode sans distraction et les raccourcis ? Vos textes et vos projets ne sont pas modifiés."
     }
   }
 }

@@ -5,7 +5,7 @@ import type { BackupInfo, BackupReason } from '@shared/project'
 import { isDatabaseFileHealthy } from './database'
 
 const NAME_RE =
-  /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(auto|manual|open|pre-migration)(?:-\d+)?\.db$/
+  /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-(auto|manual|open|pre-migration)(?:-(\d+))?\.db$/
 
 /** Politique de rétention (voir ADR-007). */
 export const RETENTION = {
@@ -15,10 +15,23 @@ export const RETENTION = {
   autoDailyDays: 14
 } as const
 
+/** Politique de conservation (les sauvegardes manuelles et avant migration ont un nombre fixe). */
+export interface RetentionPolicy {
+  autoRecent: number
+  autoDailyDays: number
+}
+
+export const DEFAULT_RETENTION: RetentionPolicy = {
+  autoRecent: RETENTION.autoRecent,
+  autoDailyDays: RETENTION.autoDailyDays
+}
+
 export interface BackupEntry {
   fileName: string
   reason: BackupReason
   createdAt: Date
+  /** Rang parmi les copies de la même seconde (1 = sans suffixe, 2 = « -2 »…). */
+  attempt: number
 }
 
 function pad(n: number, size = 2): string {
@@ -36,22 +49,30 @@ export function backupFileName(reason: BackupReason, date: Date, attempt = 0): s
 export function parseBackupName(fileName: string): BackupEntry | null {
   const m = NAME_RE.exec(fileName)
   if (!m) return null
-  const [, y, mo, d, h, mi, s, reason] = m
+  const [, y, mo, d, h, mi, s, reason, suffix] = m
   const createdAt = new Date(Date.UTC(+y!, +mo! - 1, +d!, +h!, +mi!, +s!))
-  return { fileName, reason: reason as BackupReason, createdAt }
+  return { fileName, reason: reason as BackupReason, createdAt, attempt: suffix ? +suffix : 1 }
 }
 
+// À la seconde près, la copie portant le plus grand suffixe est la plus récente (jamais l'ordre
+// alphabétique : « …-auto.db » passerait devant « …-auto-2.db » et la copie du jour serait effacée).
 const byNewest = (a: BackupEntry, b: BackupEntry): number =>
-  b.createdAt.getTime() - a.createdAt.getTime() || b.fileName.localeCompare(a.fileName)
+  b.createdAt.getTime() - a.createdAt.getTime() ||
+  b.attempt - a.attempt ||
+  b.fileName.localeCompare(a.fileName)
 
 /**
  * Sélectionne les sauvegardes à supprimer :
  * - manuelles : les 20 plus récentes ;
  * - avant migration : les 5 plus récentes ;
- * - automatiques / à l'ouverture : les 10 plus récentes + la plus récente de chaque jour (UTC)
- *   sur les 14 derniers jours.
+ * - automatiques / à l'ouverture : les N plus récentes + la plus récente de chaque jour (UTC)
+ *   sur les D derniers jours (10 et 14 par défaut ; réglables dans les Paramètres).
  */
-export function selectBackupsToDelete(entries: readonly BackupEntry[], now: Date): string[] {
+export function selectBackupsToDelete(
+  entries: readonly BackupEntry[],
+  now: Date,
+  policy: RetentionPolicy = DEFAULT_RETENTION
+): string[] {
   const keep = new Set<string>()
 
   const manual = entries.filter((e) => e.reason === 'manual').sort(byNewest)
@@ -61,8 +82,8 @@ export function selectBackupsToDelete(entries: readonly BackupEntry[], now: Date
   pre.slice(0, RETENTION.preMigration).forEach((e) => keep.add(e.fileName))
 
   const auto = entries.filter((e) => e.reason === 'auto' || e.reason === 'open').sort(byNewest)
-  auto.slice(0, RETENTION.autoRecent).forEach((e) => keep.add(e.fileName))
-  const limit = now.getTime() - RETENTION.autoDailyDays * 24 * 3600 * 1000
+  auto.slice(0, policy.autoRecent).forEach((e) => keep.add(e.fileName))
+  const limit = now.getTime() - policy.autoDailyDays * 24 * 3600 * 1000
   const seenDays = new Set<string>()
   for (const e of auto) {
     if (e.createdAt.getTime() < limit) continue
@@ -77,7 +98,7 @@ export function selectBackupsToDelete(entries: readonly BackupEntry[], now: Date
 
 export function listBackups(dir: string): BackupInfo[] {
   if (!existsSync(dir)) return []
-  const result: BackupInfo[] = []
+  const result: (BackupInfo & { attempt: number })[] = []
   for (const fileName of readdirSync(dir)) {
     const entry = parseBackupName(fileName)
     if (!entry) continue
@@ -87,15 +108,26 @@ export function listBackups(dir: string): BackupInfo[] {
         fileName,
         reason: entry.reason,
         createdAt: entry.createdAt.toISOString(),
-        sizeBytes: size
+        sizeBytes: size,
+        attempt: entry.attempt
       })
     } catch {
       /* fichier disparu entre-temps */
     }
   }
-  return result.sort(
-    (a, b) => b.createdAt.localeCompare(a.createdAt) || b.fileName.localeCompare(a.fileName)
-  )
+  return result
+    .sort(
+      (a, b) =>
+        b.createdAt.localeCompare(a.createdAt) ||
+        b.attempt - a.attempt ||
+        b.fileName.localeCompare(a.fileName)
+    )
+    .map(({ attempt: _attempt, ...info }) => info)
+}
+
+/** Instant tronqué à la seconde (précision des noms de fichiers). */
+function second(date: Date): number {
+  return Math.floor(date.getTime() / 1000) * 1000
 }
 
 /**
@@ -106,10 +138,19 @@ export function createBackup(
   db: DatabaseSync,
   dir: string,
   reason: BackupReason,
-  now: Date = new Date()
+  now: Date = new Date(),
+  policy: RetentionPolicy = DEFAULT_RETENTION
 ): BackupInfo {
   mkdirSync(dir, { recursive: true })
-  let attempt = 0
+  // Plusieurs copies dans la même seconde : le suffixe ne fait que croître, même si l'élagage a
+  // libéré un nom plus bas (le réutiliser ferait passer la copie la plus récente pour la plus ancienne).
+  const sameSecond = readdirSync(dir)
+    .map(parseBackupName)
+    .filter(
+      (e): e is BackupEntry =>
+        e !== null && e.reason === reason && e.createdAt.getTime() === second(now)
+    )
+  let attempt = sameSecond.length === 0 ? 0 : Math.max(...sameSecond.map((e) => e.attempt))
   let fileName = backupFileName(reason, now, attempt)
   while (existsSync(join(dir, fileName))) {
     attempt++
@@ -125,17 +166,17 @@ export function createBackup(
     rmSync(partialPath, { force: true })
     throw error
   }
-  pruneBackups(dir, now)
-  return {
-    fileName,
-    reason,
-    createdAt: now.toISOString(),
-    sizeBytes: statSync(finalPath).size
-  }
+  const sizeBytes = statSync(finalPath).size
+  pruneBackups(dir, now, policy)
+  return { fileName, reason, createdAt: now.toISOString(), sizeBytes }
 }
 
 /** Applique la rétention et supprime les fichiers `.partial` orphelins. */
-export function pruneBackups(dir: string, now: Date = new Date()): void {
+export function pruneBackups(
+  dir: string,
+  now: Date = new Date(),
+  policy: RetentionPolicy = DEFAULT_RETENTION
+): void {
   if (!existsSync(dir)) return
   for (const name of readdirSync(dir)) {
     if (name.endsWith('.db.partial')) rmSync(join(dir, name), { force: true })
@@ -143,7 +184,7 @@ export function pruneBackups(dir: string, now: Date = new Date()): void {
   const entries = readdirSync(dir)
     .map(parseBackupName)
     .filter((e): e is BackupEntry => e !== null)
-  for (const name of selectBackupsToDelete(entries, now)) {
+  for (const name of selectBackupsToDelete(entries, now, policy)) {
     rmSync(join(dir, name), { force: true })
   }
 }

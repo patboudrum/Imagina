@@ -21,7 +21,7 @@ const at = (iso: string): Date => new Date(iso)
 
 function entry(reason: BackupEntry['reason'], iso: string): BackupEntry {
   const createdAt = at(iso)
-  return { fileName: backupFileName(reason, createdAt), reason, createdAt }
+  return { fileName: backupFileName(reason, createdAt), reason, createdAt, attempt: 1 }
 }
 
 describe('noms de sauvegardes', () => {
@@ -111,6 +111,21 @@ describe('création', () => {
     expect(info.sizeBytes).toBeGreaterThan(0)
     expect(readdirSync(backups).some((f) => f.endsWith('.partial'))).toBe(false)
     expect(healthyBackupsNewestFirst(backups).map((b) => b.fileName)).toEqual([info.fileName])
+    db.close()
+  })
+
+  it('la copie la plus récente d’une même seconde est la dernière créée (jamais élaguée)', () => {
+    const { db, dir } = makeDb()
+    const backups = join(dir, 'backups')
+    const when = at('2026-06-30T12:00:00Z')
+    let last = ''
+    // Plus de copies que la rétention (10) dans la même seconde : « …-auto-12.db » doit survivre.
+    for (let i = 0; i < 12; i++) last = createBackup(db, backups, 'auto', when).fileName
+    expect(last).toBe('20260630-120000-auto-12.db')
+    const names = listBackups(backups).map((b) => b.fileName)
+    expect(names).toHaveLength(10)
+    expect(names[0]).toBe(last)
+    expect(healthyBackupsNewestFirst(backups)[0]?.fileName).toBe(last)
     db.close()
   })
 

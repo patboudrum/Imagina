@@ -151,7 +151,9 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
-    manager = new ProjectManager(join(app.getPath('userData'), 'recent-projects.json'))
+    manager = new ProjectManager(join(app.getPath('userData'), 'recent-projects.json'), {
+      settingsFile: join(app.getPath('userData'), 'settings.json')
+    })
     grammarProvider = new WorkerGrammarProvider({ createWorker: createGrammarWorker })
     const grammar = new GrammarService(grammarProvider, () => manager.current)
     manager.onSessionChange((session) => {

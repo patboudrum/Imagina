@@ -4,27 +4,29 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 11 terminée, **en attente du feu vert** pour la phase 12 (Finition).
+- **Phase en cours : aucune.** Phase 12a (Paramètres et raccourcis) terminée, **en attente du feu vert** pour la 12b. La phase 12 (Finition) est **scindée en trois** (ADR-019, validé) : **12a** Paramètres + raccourcis personnalisables ✅ ; **12b** import DOCX / Markdown / TXT (+ restauration d'une archive) ; **12c** performance (bundle), accessibilité, polissage.
 
 ## Phases
 
-| Phase                      | État                                             |
-| -------------------------- | ------------------------------------------------ |
-| 0 – Analyse et proposition | ✅ Terminée (choix validés, voir `DECISIONS.md`) |
-| 1 – Fondations             | ✅ Terminée                                      |
-| 2 – Données et projets     | ✅ Terminée                                      |
-| 3 – Éditeur                | ✅ Terminée                                      |
-| 4 – Cartable               | ✅ Terminée                                      |
-| 5 – Correction française   | ✅ Terminée                                      |
-| 6 – Monde                  | ✅ Terminée                                      |
-| 7 – Recherche (doc)        | ✅ Terminée                                      |
-| 8 – Recherche avancée      | ✅ Terminée                                      |
-| 9 – Sans distraction       | ✅ Terminée                                      |
-| 10 – Statistiques          | ✅ Terminée                                      |
-| 11 – Export                | ✅ Terminée                                      |
-| 12 – Finition              | ⏳                                               |
-| 13 – Packaging             | ⏳                                               |
-| 14 – IA optionnelle        | ⏳                                               |
+| Phase                        | État                                             |
+| ---------------------------- | ------------------------------------------------ |
+| 0 – Analyse et proposition   | ✅ Terminée (choix validés, voir `DECISIONS.md`) |
+| 1 – Fondations               | ✅ Terminée                                      |
+| 2 – Données et projets       | ✅ Terminée                                      |
+| 3 – Éditeur                  | ✅ Terminée                                      |
+| 4 – Cartable                 | ✅ Terminée                                      |
+| 5 – Correction française     | ✅ Terminée                                      |
+| 6 – Monde                    | ✅ Terminée                                      |
+| 7 – Recherche (doc)          | ✅ Terminée                                      |
+| 8 – Recherche avancée        | ✅ Terminée                                      |
+| 9 – Sans distraction         | ✅ Terminée                                      |
+| 10 – Statistiques            | ✅ Terminée                                      |
+| 11 – Export                  | ✅ Terminée                                      |
+| 12a – Paramètres, raccourcis | ✅ Terminée                                      |
+| 12b – Import                 | ⏳                                               |
+| 12c – Perf., accessibilité   | ⏳                                               |
+| 13 – Packaging               | ⏳                                               |
+| 14 – IA optionnelle          | ⏳                                               |
 
 ## Phase 1 – Fondations (terminée)
 
@@ -300,6 +302,28 @@ Comment tester manuellement (`npm run dev`) :
 
 Reste / limites : voir « Problèmes connus » (phase 11).
 
+## Phase 12a – Paramètres et raccourcis (terminée)
+
+Livré (section « Paramètres » de la barre latérale ; maquette : `WIREFRAMES.md` §13 ; décisions : ADR-019) :
+
+- **Section Paramètres** à sept catégories : **Apparence** (thème), **Éditeur** (police, taille, interligne, colonne, retrait, typographie française, avec aperçu en direct), **Sans distraction** (machine à écrire, focus, fond, compteur, sons, plein écran), **Correction** (activation globale et par projet, accès au dictionnaire personnel), **Sauvegardes**, **Raccourcis**, **À propos** (version, « Tout rétablir »). Les panneaux rapides de l'éditeur et du mode sans distraction restent ; ils écrivent dans les mêmes réglages.
+- **Sauvegardes** : **fréquence** de la copie automatique (5, 10, 15, 30, 60 min ; 10 par défaut), **copies récentes conservées** (3 à 50 ; 10) et **une copie par jour pendant** N jours (0 à 90 ; 14). Réglages **de l'application** (communs à tous les projets), dans `settings.json` du dossier utilisateur (écriture atomique, lecture tolérante), appliqués **tout de suite** au projet ouvert (minuterie réinstallée). Changer un réglage n'efface **rien** sur-le-champ : la nouvelle rétention joue à la prochaine copie. Pour le projet ouvert : **Sauvegarder maintenant**, **Ouvrir le dossier** des copies, **Vérifier l'intégrité** (`integrity_check` + `foreign_key_check` de SQLite, lecture seule ; les messages techniques sont affichés tels quels en cas d'anomalie).
+- **Raccourcis personnalisables** : 21 actions (palette, recherche, occurrence suivante / précédente, sans distraction, aller à chaque section, inspecteur, thème, panneau de référence, nouveau chapitre / scène, instantané, copie de sécurité, remarque suivante / précédente de la correction, Export). Chaque action a jusqu'à **3 combinaisons** : ajouter (enregistrement au clavier réel, `Échap` annule), retirer, rétablir une action ou tout. **Défauts** : `Ctrl+K` et `Ctrl+P` (palette), `Ctrl+Maj+F`, `F3` / `Maj+F3`, `F11`, `Ctrl+1` … `Ctrl+5` (sections), `Ctrl+,` (Paramètres), `Alt+I` (inspecteur), `Alt+R` (référence), `Alt+N` / `Alt+Maj+N` (scène / chapitre), `Alt+S` (instantané), `Ctrl+Maj+S` (copie), `Alt+↓` / `Alt+↑` (remarques), `Ctrl+E` (Export). **Garde-fous** : un conflit est signalé en nommant l'action (bouton « Le reprendre », jamais de remplacement muet) ; les combinaisons réservées au texte (`Ctrl+C/V/X/Z/Y/B/I/U/A`, `Ctrl+Maj+B/7/8`, `Ctrl+W/Q`) et `Ctrl+Alt` (AltGr sous Windows) sont refusées ; hors touches F, un modificateur est exigé. Les chiffres sont lus **par leur position** (sur AZERTY, `Ctrl+&` est `Ctrl+1`).
+- **La palette** affiche le raccourci de chaque commande, les info-bulles de l'en-tête suivent les raccourcis actuels. `Échap` (sortie du mode sans distraction) n'est pas personnalisable.
+- **Version** affichée = celle de `package.json` (injectée à la compilation ; `app.getVersion()` donnerait celle d'Electron hors paquet).
+- **Défaut corrigé au passage** (existant depuis la phase 2) : plusieurs copies créées **dans la même seconde** (`…-auto.db`, `…-auto-2.db`…) étaient départagées par l'ordre alphabétique et le nom libéré par l'élagage était réutilisé : au-delà de la rétention, **la copie qu'on venait de créer pouvait être effacée** (ou paraître la plus ancienne à la restauration). Le suffixe est maintenant numérique et croissant, et la taille est lue avant l'élagage. Test de non-régression ajouté.
+- Tests : 960 unitaires au total (Vitest : lecture d'un événement clavier, validité, défauts sans conflit, filtrage du stockage, magasin, réglages de sauvegarde, rétention, intégrité, gestionnaire de projet, pages des Paramètres, raccourcis globaux) + e2e `settings.spec.ts` (clavier réel : `Ctrl+,`, réaffectation `Alt+M`, ancien raccourci inactif, conflit, palette, réglages écrits dans `settings.json`, copie manuelle, intégrité, persistance au redémarrage, « Tout rétablir ») ; les 21 tests e2e passent.
+
+Comment tester manuellement (`npm run dev`) :
+
+1. `Ctrl+,` ouvre les **Paramètres** ; `Ctrl+1` revient au Cartable.
+2. **Apparence / Éditeur** : changer le thème, la police et la taille ; l'aperçu suit ; retrouver les mêmes réglages dans l'éditeur.
+3. **Raccourcis** : « + » à côté de « Aller à : Monde », taper `Alt+M` ; retirer `Ctrl+2` ; vérifier que `Alt+M` ouvre le Monde et que `Ctrl+2` ne fait plus rien ; essayer `Ctrl+K` pour une autre action (conflit) ; ouvrir la palette (`Ctrl+K`) : les raccourcis s'y affichent.
+4. **Sauvegardes** : passer la fréquence à 5 minutes ; « Sauvegarder maintenant » puis « Ouvrir le dossier » ; « Vérifier » l'intégrité.
+5. **À propos › Tout rétablir** (avec confirmation) : thème, éditeur, mode sans distraction et raccourcis reviennent aux valeurs d'origine ; les projets ne changent pas.
+
+Reste / limites : voir « Problèmes connus » (phase 12a).
+
 ## Problèmes connus / points d'attention
 
 - Les terminaux de VS Code définissent `ELECTRON_RUN_AS_NODE=1`, ce qui empêche Electron de démarrer ; `npm run dev`/`start` passent par `scripts/run.mjs` qui retire la variable. En lançant `electron` à la main, faire `unset ELECTRON_RUN_AS_NODE`.
@@ -311,7 +335,7 @@ Reste / limites : voir « Problèmes connus » (phase 11).
 - Non testé sous Windows 11 (aucune machine disponible) ; vérifié sous Fedora (Wayland).
 - Le thème « Papier / Sépia » de l'éditeur (bonus) n'est pas encore présent.
 - L'historique d'annulation est propre à chaque scène ouverte : il est perdu au changement de scène (le texte, lui, est toujours enregistré).
-- Les réglages d'affichage et l'objectif de séance sont stockés dans le navigateur intégré (`localStorage`), communs à tous les projets ; ils seront déplacés dans la section Paramètres en phase 12.
+- Les réglages d'affichage et l'objectif de séance sont stockés dans le navigateur intégré (`localStorage`), communs à tous les projets ; la section Paramètres (phase 12a) les **affiche et les modifie** mais ne les déplace pas (voir ADR-019).
 - La typographie ne s'applique qu'à la frappe ; le texte collé ou importé n'est pas corrigé (une commande « corriger la typographie de la scène » pourra venir plus tard).
 - Sous Windows, non testé : vérifier le rendu des espaces fines insécables (U+202F) avec Literata.
 - `npm audit` signale des vulnérabilités modérées dans des dépendances de développement (outillage de packaging) ; aucune ne concerne TipTap.
@@ -356,7 +380,7 @@ Reste / limites : voir « Problèmes connus » (phase 11).
 - **Plein écran** : testé sous Fedora (Wayland / X11 via Playwright) ; sous Windows 11, non testé. Si le gestionnaire de fenêtres refuse le plein écran, le mode fonctionne quand même dans la fenêtre ; décocher « Mettre la fenêtre en plein écran » pour ne jamais le demander. Si la fenêtre était déjà en plein écran avant d'entrer dans le mode, la sortie la rétablit en fenêtre.
 - **Échap** quitte le mode sauf quand il sert à fermer autre chose (palette, fenêtre, menu, suggestions `@`, réglages) : l'Échap d'un éditeur ProseMirror est toujours « empêché », l'application regarde donc ce qui est ouvert plutôt que `defaultPrevented`.
 - **Sons** : les sons sont générés (Web Audio) et nécessitent un geste de l'utilisateur ; ils ne jouent que dans le texte du mode. Pas de réglage de volume (volontairement bas) ; pas de son sans le mode.
-- Les réglages du mode sont, comme ceux de l'éditeur, dans le stockage local de l'interface ; ils rejoindront la section Paramètres en phase 12.
+- Les réglages du mode sont, comme ceux de l'éditeur, dans le stockage local de l'interface ; la section Paramètres (phase 12a) les modifie aussi.
 - Le **fond** « Sépia / Ardoise » ne s'applique qu'au mode ; le thème clair / sombre choisi reste celui de l'application entière (le bouton thème de la barre agit sur lui).
 - Le panneau de **recherche** n'est pas disponible dans le mode (il le quitte) ; le panneau de **référence** non plus (il revient à la sortie, ouvert comme avant).
 
@@ -373,8 +397,13 @@ Reste / limites : voir « Problèmes connus » (phase 11).
 - **Aperçu** : pas de pagination réelle (une longue feuille) ni de numéros de page ; l'aperçu EPUB / HTML est une colonne de lecture, pas l'affichage d'une liseuse ; l'aperçu TXT / Markdown est le texte exporté.
 - **Archive du projet** : **pas de restauration intégrée** (décompresser, puis ouvrir le dossier `.imagina`) ; refus au-delà de 4 Gio ou 65 535 fichiers ; chaque fichier est lu en mémoire (≤ 100 Mo par document de recherche) ; les sauvegardes automatiques n'y sont pas.
 - **Couverture** : une seule par projet, PNG ou JPEG (pas de WebP / GIF / SVG), pas de recadrage ; sa taille n'est pas adaptée (une image de 10 Mo est embarquée telle quelle).
+- **Paramètres (phase 12a)** : les réglages d'interface (thème, éditeur, mode sans distraction, raccourcis) sont dans le **stockage local** du navigateur intégré (comme avant) : ils ne suivent pas une copie du dossier du projet ni une réinstallation ; seuls les réglages de **sauvegarde** sont dans un fichier (`settings.json`). Pas de **dossier de sauvegarde personnalisé** (les copies restent dans le dossier du projet, ADR-002 ; « Ouvrir le dossier » les montre) ni de langue autre que le français. La rétention des copies **manuelles** (20) et **avant migration** (5) n'est pas réglable.
+- **Raccourcis (phase 12a)** : touches utilisables = lettres, chiffres, F1–F12, flèches, `,` `.` `/` (pas Entrée, Tab, Suppr., etc.) ; pas de raccourci à deux temps ; une touche maintenue enfoncée ne répète pas l'action (sauf `F3`). Les raccourcis de l'éditeur (gras, italique, annuler…) et `Échap` ne sont pas personnalisables ; sur Mac, `Ctrl` se lit ⌘ (non testé). Un raccourci peut agir dans une boîte de dialogue ouverte (comme `F3` avant) ; si une action n'a plus de cible (pas de scène ouverte), elle ne fait rien. Un clavier non latin est géré par la position des lettres (non testé).
+- **Intégrité** : la vérification parcourt toute la base (quelques dizaines de ms pour un roman de 300 000 mots) pendant que le processus principal est occupé ; elle ne répare rien : en cas d'anomalie, la restauration automatique se fait à l'ouverture suivante si la base est illisible.
 - Export : le périmètre (sélection, statuts) n'est pas mémorisé d'une session à l'autre (volontairement : des identifiants du projet n'ont pas à survivre) ; les réglages (format, mode, contenu, mise en page) le sont.
 
-## Prochaine étape : Phase 12 (Finition)
+## Prochaine étape : Phase 12b (Import), puis 12c (Finition)
 
-Performance sur gros projets (le bundle du renderer dépasse 2,3 Mo : chargement différé de l'éditeur et des sections, icônes), accessibilité (lecteur d'écran, navigation au clavier de bout en bout, contrastes), raccourcis, **import DOCX / Markdown**, polissage de l'interface, tests multiplateformes (Windows 11 / Fedora KDE), section **Paramètres** (réglages aujourd'hui dispersés dans le stockage local : éditeur, mode sans distraction, export…). Reprises possibles de la phase 11 : **restauration d'une archive** dans l'application, numéros de page dans la table des matières du PDF, validation `epubcheck`, ODT / RTF si désiré.
+**12b – Import** : DOCX, Markdown et TXT vers de nouveaux chapitres / scènes (découpage sur les titres, aperçu avant import, jamais d'écrasement de l'existant), **restauration d'une archive ZIP** dans l'application (garde-fous : chemins, taille), Scrivener / Ulysses seulement si simple. Reprises possibles de la phase 11 : numéros de page dans la table des matières du PDF, validation `epubcheck`, ODT / RTF.
+
+**12c – Finition** : performance sur gros projets (le bundle du renderer dépasse 2,4 Mo : chargement différé de l'éditeur et des sections, icônes), accessibilité (lecteur d'écran, navigation au clavier de bout en bout, contrastes, taille de l'interface), thème d'éditeur Papier / Sépia, polissage, tests multiplateformes (Windows 11 / Fedora KDE).

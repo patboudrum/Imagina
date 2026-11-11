@@ -1,4 +1,5 @@
 /** Contrat IPC partagé entre le processus principal, le preload et l'interface. */
+import type { AppSettings, BackupSettings, IntegrityReport } from './app-settings'
 import type { Result } from './errors'
 import type { StatsOverview, TextScope, TextStats } from './stats'
 import type { CsvExportInput } from './stats-validation'
@@ -113,6 +114,10 @@ export const IPC = {
   projectSetDailyGoal: 'project:set-daily-goal',
   backupCreate: 'backup:create',
   backupList: 'backup:list',
+  backupOpenFolder: 'backup:open-folder',
+  projectCheckIntegrity: 'project:check-integrity',
+  settingsGet: 'settings:get',
+  settingsSetBackup: 'settings:set-backup',
   grammarState: 'grammar:state',
   grammarCheck: 'grammar:check',
   grammarSuggest: 'grammar:suggest',
@@ -312,6 +317,17 @@ export interface ImaginaApi {
   backups: {
     create(): Promise<Result<BackupInfo>>
     list(): Promise<Result<BackupInfo[]>>
+    /** Ouvre le dossier des sauvegardes du projet dans le gestionnaire de fichiers. */
+    openFolder(): Promise<Result<null>>
+  }
+
+  /** Vérification d'intégrité du projet ouvert (lecture seule). */
+  checkIntegrity(): Promise<Result<IntegrityReport>>
+
+  settings: {
+    get(): Promise<Result<AppSettings>>
+    /** Modifie la sauvegarde automatique (intervalle, conservation) ; effet immédiat. */
+    setBackup(patch: Partial<BackupSettings>): Promise<Result<AppSettings>>
   }
 
   grammar: {
