@@ -1,36 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Maximize2, PanelRight, Search, ShieldCheck, X } from 'lucide-react'
 import { CartableStage } from '@renderer/features/cartable/CartableStage'
 import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
 import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
 import { ViewSwitcher } from '@renderer/features/cartable/ViewSwitcher'
-import { GrammarDialog } from '@renderer/features/editor/GrammarDialog'
 import { toggleFocusMode } from '@renderer/features/focus/focus-actions'
-import { FocusBar } from '@renderer/features/focus/FocusBar'
 import { FocusController } from '@renderer/features/focus/FocusController'
-import { FocusHud } from '@renderer/features/focus/FocusHud'
-import '@renderer/features/focus/focus.css'
 import { useShortcutLabel, withShortcut } from '@renderer/features/commands/use-shortcut-label'
 import { useFocusSettings } from '@renderer/store/focus-settings-store'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
-import { EntityInspector } from '@renderer/features/world/EntityInspector'
-import { WorldNav } from '@renderer/features/world/WorldNav'
-import { WorldStage } from '@renderer/features/world/WorldStage'
-import { ImportDialog } from '@renderer/features/import/ImportDialog'
-import { SearchPanel } from '@renderer/features/search/SearchPanel'
-import { ExportNav } from '@renderer/features/export/ExportNav'
-import { ExportStage } from '@renderer/features/export/ExportStage'
-import { SettingsNav } from '@renderer/features/settings/SettingsNav'
-import { SettingsStage } from '@renderer/features/settings/SettingsStage'
-import { StatsNav } from '@renderer/features/stats/StatsNav'
-import { StatsStage } from '@renderer/features/stats/StatsStage'
 import { ReferenceToggle } from '@renderer/features/research/ReferenceToggle'
-import { ResearchInspector } from '@renderer/features/research/ResearchInspector'
-import { ResearchNav } from '@renderer/features/research/ResearchNav'
-import { ResearchStage } from '@renderer/features/research/ResearchStage'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
 import { useImportStore } from '@renderer/store/import-store'
@@ -39,9 +21,29 @@ import { useExportStore } from '@renderer/store/export-store'
 import { useSettingsStore } from '@renderer/store/settings-store'
 import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
+import {
+  EntityInspector,
+  ExportNav,
+  ExportStage,
+  FocusBar,
+  FocusHud,
+  GrammarDialog,
+  ImportDialog,
+  ResearchInspector,
+  ResearchNav,
+  ResearchStage,
+  SearchPanel,
+  SettingsNav,
+  SettingsStage,
+  StatsNav,
+  StatsStage,
+  WorldNav,
+  WorldStage
+} from './lazy-parts'
 import { SECTION_ICONS } from './sections'
 import { Sidebar } from './Sidebar'
 import { StatusBar } from './StatusBar'
+import '@renderer/features/focus/focus.css'
 import './workspace.css'
 import '../project/project.css'
 
@@ -71,6 +73,32 @@ function RecoveryBanner(): React.JSX.Element | null {
   )
 }
 
+/** Liens d'évitement : premiers éléments de la page, visibles seulement quand ils ont le focus. */
+function SkipLinks(): React.JSX.Element {
+  const { t } = useTranslation()
+  const go =
+    (id: string) =>
+    (event: React.MouseEvent): void => {
+      event.preventDefault()
+      const target = document.getElementById(id)
+      if (!target) return
+      // Dans la navigation, on va au premier contrôle ; ailleurs, à la zone elle-même.
+      const first =
+        id === 'nav-panel' ? target.querySelector<HTMLElement>('button, a, input') : null
+      ;(first ?? target).focus()
+    }
+  return (
+    <div className="skip-links">
+      <a className="skip-link" href="#stage" onClick={go('stage')} data-testid="skip-to-content">
+        {t('a11y.skipToContent')}
+      </a>
+      <a className="skip-link" href="#nav-panel" onClick={go('nav-panel')}>
+        {t('a11y.skipToNav')}
+      </a>
+    </div>
+  )
+}
+
 export function Workspace(): React.JSX.Element {
   const { t } = useTranslation()
   const section = useUiStore((s) => s.section)
@@ -95,6 +123,16 @@ export function Workspace(): React.JSX.Element {
   const cartableView = useCartableStore((s) => s.view)
   const loadWorld = useWorldStore((s) => s.load)
   const loadResearch = useResearchStore((s) => s.load)
+
+  // Changement de section : le focus passe au titre de la zone (lecteur d'écran : « Monde, titre
+  // de niveau 1 »), et non à la première entrée de la page. Pas au premier affichage.
+  const previousSection = useRef(section)
+  useEffect(() => {
+    if (previousSection.current === section) return
+    previousSection.current = section
+    if (useUiStore.getState().focusMode) return
+    document.getElementById('section-title')?.focus({ preventScroll: true })
+  }, [section])
 
   // Recherches enregistrées du projet ; la recherche en cours ne survit pas à la fermeture du projet.
   const projectPath = useProjectStore((s) => s.project?.path)
@@ -127,9 +165,15 @@ export function Workspace(): React.JSX.Element {
       data-focus={focusMode}
       data-focus-bg={focusMode && focusBackground !== 'theme' ? focusBackground : undefined}
     >
+      <SkipLinks />
       <Sidebar />
 
-      <aside className="nav-panel" aria-label={t(`sections.${section}.navTitle`)}>
+      <aside
+        className="nav-panel"
+        id="nav-panel"
+        tabIndex={-1}
+        aria-label={t(`sections.${section}.navTitle`)}
+      >
         <h2 className="panel-title">{t(`sections.${section}.navTitle`)}</h2>
         {isCartable ? (
           <OutlinePanel />
@@ -148,9 +192,9 @@ export function Workspace(): React.JSX.Element {
         )}
       </aside>
 
-      <main className="stage" aria-labelledby="section-title">
+      <main className="stage" id="stage" tabIndex={-1} aria-labelledby="section-title">
         <header className="stage__header">
-          <h1 id="section-title" className="stage__title" data-testid="section-title">
+          <h1 id="section-title" className="stage__title" tabIndex={-1} data-testid="section-title">
             {t(`sections.${section}.title`)}
           </h1>
           {isCartable && <ViewSwitcher />}
@@ -182,7 +226,8 @@ export function Workspace(): React.JSX.Element {
               type="button"
               className="btn btn--ghost"
               onClick={openPalette}
-              aria-label={t('palette.open')}
+              // Le nom accessible contient le texte visible (« Ctrl+K ») : exigence WCAG 2.5.3.
+              aria-label={paletteKey ? `${paletteKey} – ${t('palette.open')}` : t('palette.open')}
               title={withShortcut(t('palette.open'), paletteKey)}
             >
               {paletteKey ?? t('palette.openShort')}

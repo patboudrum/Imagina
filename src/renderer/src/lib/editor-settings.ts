@@ -11,6 +11,23 @@ export const FONT_STACKS: Record<EditorFont, string> = {
   system: "system-ui, -apple-system, 'Segoe UI', 'Noto Sans', sans-serif"
 }
 
+/**
+ * Thèmes de la page d'écriture : « auto » suit le thème de l'application ; « paper » et « sepia »
+ * donnent une page claire, même dans l'application sombre (phase 12c). Le mode sans distraction
+ * a son propre fond, qui l'emporte quand il est choisi.
+ */
+export const EDITOR_THEMES = ['auto', 'paper', 'sepia'] as const
+export type EditorTheme = (typeof EDITOR_THEMES)[number]
+
+export function isEditorTheme(value: unknown): value is EditorTheme {
+  return typeof value === 'string' && (EDITOR_THEMES as readonly string[]).includes(value)
+}
+
+/** Attribut `data-editor-theme` à poser sur la page d'écriture (absent pour « auto »). */
+export function editorThemeAttr(settings: Pick<EditorSettings, 'theme'>): EditorTheme | undefined {
+  return settings.theme === 'auto' ? undefined : settings.theme
+}
+
 /** Bornes des réglages numériques (utilisées par l'interface et par la validation). */
 export const EDITOR_LIMITS = {
   fontSize: { min: 14, max: 28, step: 1 },
@@ -24,6 +41,8 @@ export const EDITOR_LIMITS = {
 
 export interface EditorSettings {
   fontFamily: EditorFont
+  /** Couleurs de la page d'écriture. */
+  theme: EditorTheme
   fontSize: number
   lineHeight: number
   columnWidth: number
@@ -38,6 +57,7 @@ export interface EditorSettings {
 
 export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
   fontFamily: 'literata',
+  theme: 'auto',
   fontSize: 18,
   lineHeight: 1.7,
   columnWidth: 70,
@@ -71,6 +91,7 @@ export function sanitizeEditorSettings(raw: unknown): EditorSettings {
   const L = EDITOR_LIMITS
   return {
     fontFamily: isEditorFont(v['fontFamily']) ? v['fontFamily'] : d.fontFamily,
+    theme: isEditorTheme(v['theme']) ? v['theme'] : d.theme,
     fontSize: clamp(v['fontSize'], d.fontSize, L.fontSize.min, L.fontSize.max, L.fontSize.step),
     lineHeight: clamp(
       v['lineHeight'],

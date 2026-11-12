@@ -3,6 +3,7 @@ import {
   DEFAULT_EDITOR_SETTINGS,
   EDITOR_LIMITS,
   editorCssVars,
+  editorThemeAttr,
   sanitizeEditorSettings
 } from '@renderer/lib/editor-settings'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
@@ -39,6 +40,7 @@ describe('réglages d’affichage de l’éditeur', () => {
   it('conserve des valeurs valides', () => {
     const s = sanitizeEditorSettings({
       fontFamily: 'inter',
+      theme: 'sepia',
       fontSize: 20,
       lineHeight: 1.5,
       columnWidth: 80,
@@ -49,6 +51,7 @@ describe('réglages d’affichage de l’éditeur', () => {
     })
     expect(s).toEqual({
       fontFamily: 'inter',
+      theme: 'sepia',
       fontSize: 20,
       lineHeight: 1.5,
       columnWidth: 80,
@@ -57,6 +60,14 @@ describe('réglages d’affichage de l’éditeur', () => {
       grammarEnabled: false,
       sessionGoal: 500
     })
+  })
+
+  it('la page d’écriture : « auto » par défaut, une valeur inconnue y retombe', () => {
+    expect(DEFAULT_EDITOR_SETTINGS.theme).toBe('auto')
+    expect(sanitizeEditorSettings({ theme: 'néon' }).theme).toBe('auto')
+    expect(sanitizeEditorSettings({ theme: 'paper' }).theme).toBe('paper')
+    expect(editorThemeAttr({ theme: 'auto' })).toBeUndefined()
+    expect(editorThemeAttr({ theme: 'sepia' })).toBe('sepia')
   })
 
   it('la correction est active par défaut et une valeur invalide retombe sur le défaut', () => {

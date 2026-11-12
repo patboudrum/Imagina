@@ -102,6 +102,34 @@ describe('Paramètres : navigation et pages', () => {
     expect(screen.getByTestId('settings-theme-dark')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('Apparence : taille de l’interface, contraste renforcé et mouvement réduit', () => {
+    render(<Layout />)
+    fireEvent.change(screen.getByLabelText("Taille de l'interface"), { target: { value: '130' } })
+    expect(useUiStore.getState().uiScale).toBe(130)
+    expect(screen.getByText('130 %')).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('settings-contrast'))
+    fireEvent.click(screen.getByTestId('settings-motion'))
+    expect(useUiStore.getState().highContrast).toBe(true)
+    expect(useUiStore.getState().reduceMotion).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /Rétablir l'apparence/ }))
+    expect(useUiStore.getState().uiScale).toBe(100)
+    expect(useUiStore.getState().highContrast).toBe(false)
+    expect(useUiStore.getState().reduceMotion).toBe(false)
+  })
+
+  it('Éditeur : la page d’écriture (papier, sépia) change l’aperçu et se mémorise', () => {
+    render(<Layout />)
+    fireEvent.click(screen.getByTestId('settings-cat-editor'))
+    const preview = screen.getByTestId('settings-preview')
+    expect(preview).not.toHaveAttribute('data-editor-theme')
+    fireEvent.click(screen.getByTestId('settings-page-sepia'))
+    expect(useEditorSettings.getState().theme).toBe('sepia')
+    expect(preview).toHaveAttribute('data-editor-theme', 'sepia')
+    expect(screen.getByTestId('settings-page-sepia')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByTestId('settings-page-auto'))
+    expect(preview).not.toHaveAttribute('data-editor-theme')
+  })
+
   it('Éditeur : modifie les réglages de l’éditeur (validés) et les rétablit', () => {
     render(<Layout />)
     fireEvent.click(screen.getByTestId('settings-cat-editor'))
@@ -289,7 +317,7 @@ describe('Paramètres : raccourcis', () => {
 describe('Paramètres : à propos', () => {
   it('affiche la version et rétablit les réglages d’interface après confirmation', async () => {
     useEditorSettings.getState().update({ fontSize: 24 })
-    useUiStore.setState({ themeSource: 'dark' })
+    useUiStore.setState({ themeSource: 'dark', uiScale: 140, highContrast: true })
     useShortcuts.getState().add('toggle-theme', 'Alt+J')
     render(<Layout />)
     fireEvent.click(screen.getByTestId('settings-cat-about'))
@@ -300,6 +328,8 @@ describe('Paramètres : à propos', () => {
     fireEvent.click(screen.getByTestId('confirm-ok'))
     expect(useEditorSettings.getState().fontSize).toBe(DEFAULT_EDITOR_SETTINGS.fontSize)
     expect(useUiStore.getState().themeSource).toBe('system')
+    expect(useUiStore.getState().uiScale).toBe(100)
+    expect(useUiStore.getState().highContrast).toBe(false)
     expect(useShortcuts.getState().overrides).toEqual({})
   })
 })

@@ -2,8 +2,11 @@ import { useTranslation } from 'react-i18next'
 import {
   EDITOR_FONTS,
   EDITOR_LIMITS,
+  EDITOR_THEMES,
   editorCssVars,
-  type EditorFont
+  editorThemeAttr,
+  type EditorFont,
+  type EditorTheme
 } from '@renderer/lib/editor-settings'
 import { RangeField } from '@renderer/features/editor/RangeField'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
@@ -21,9 +24,32 @@ export function EditorPage(): React.JSX.Element {
         {t('settings.editor.title')}
       </h2>
 
-      <div className="settings-preview" style={editorCssVars(settings)} aria-hidden="true">
+      <div
+        className="settings-preview"
+        style={editorCssVars(settings)}
+        data-editor-theme={editorThemeAttr(settings)}
+        data-testid="settings-preview"
+        aria-hidden="true"
+      >
         <p>{t('settings.editor.sample')}</p>
       </div>
+
+      <SettingRow label={t('displaySettings.page')} hint={t('displaySettings.pageHint')}>
+        <div className="seg" role="group" aria-label={t('displaySettings.page')}>
+          {EDITOR_THEMES.map((theme: EditorTheme) => (
+            <button
+              key={theme}
+              type="button"
+              className={`seg__btn${settings.theme === theme ? ' seg__btn--on' : ''}`}
+              aria-pressed={settings.theme === theme}
+              onClick={() => settings.update({ theme })}
+              data-testid={`settings-page-${theme}`}
+            >
+              {t(`displaySettings.pages.${theme}`)}
+            </button>
+          ))}
+        </div>
+      </SettingRow>
 
       <SettingRow htmlFor="set-font" label={t('displaySettings.font')}>
         <select

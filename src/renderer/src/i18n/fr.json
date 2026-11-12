@@ -333,8 +333,19 @@
       "reading": "lecture ≈ {{count}} min"
     }
   },
+  "a11y": {
+    "skipToContent": "Aller au contenu principal",
+    "skipToNav": "Aller à la navigation de la section"
+  },
   "displaySettings": {
     "title": "Affichage de l'éditeur",
+    "page": "Page d'écriture",
+    "pageHint": "Couleurs de la page de texte, indépendantes du thème de l'application : une page claire reste lisible dans l'application sombre.",
+    "pages": {
+      "auto": "Selon le thème",
+      "paper": "Papier",
+      "sepia": "Sépia"
+    },
     "font": "Police",
     "fonts": {
       "literata": "Literata (lecture)",
@@ -1487,7 +1498,14 @@
     "appearance": {
       "title": "Apparence",
       "theme": "Thème",
-      "themeHint": "« Système » suit le réglage de votre ordinateur."
+      "themeHint": "« Système » suit le réglage de votre ordinateur.",
+      "scale": "Taille de l'interface",
+      "scaleHint": "Agrandit ou réduit les menus, panneaux et boutons. La taille du texte d'écriture se règle dans « Éditeur ».",
+      "contrast": "Contraste renforcé",
+      "contrastHint": "Texte plus marqué et bordures bien visibles, en clair comme en sombre.",
+      "motion": "Réduire les animations",
+      "motionHint": "Supprime les fondus et glissements. Déjà actif si votre système le demande.",
+      "reset": "Rétablir l'apparence par défaut"
     },
     "editor": {
       "title": "Éditeur",

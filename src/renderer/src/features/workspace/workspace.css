@@ -108,7 +108,9 @@
 
 .stage__tools {
   display: flex;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
   gap: var(--space-1);
   /* Les outils passent à la ligne (alignés à droite) plutôt que de déborder sous l'inspecteur. */
   margin-left: auto;
@@ -169,4 +171,43 @@
     opacity: 0;
     transform: translateX(8px);
   }
+}
+
+/* ── Liens d'évitement (accessibilité) : hors écran jusqu'à ce qu'ils reçoivent le focus ── */
+.skip-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: 0;
+  /* Hors écran tant qu'il n'a pas le focus (sans retour à la ligne : le conteneur est de largeur nulle). */
+  transform: translateY(-200%);
+  white-space: nowrap;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+}
+
+.skip-link:focus {
+  transform: translateY(var(--space-3));
+}
+
+/* Les zones reçoivent le focus par programmation (titre, contenu) : pas de contour parasite. */
+.stage:focus,
+.nav-panel:focus,
+.stage__title:focus {
+  outline: none;
+}
+
+.stage__title:focus-visible {
+  outline: 2px solid var(--color-focus);
 }

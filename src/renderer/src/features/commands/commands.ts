@@ -21,7 +21,7 @@ import { useFocusSettings } from '@renderer/store/focus-settings-store'
 import { toggleFocusMode } from '@renderer/features/focus/focus-actions'
 import { FOCUS_LEVELS } from '@renderer/lib/focus-settings'
 import { useWorldStore } from '@renderer/store/world-store'
-import { mentionIdAt } from '@renderer/features/editor/mention-extension'
+import { mentionIdAt } from '@renderer/features/editor/mention-at'
 
 export interface Command {
   id: string

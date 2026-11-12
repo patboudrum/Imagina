@@ -309,10 +309,11 @@ describe('FocusBar', () => {
     expect(seen).toEqual(['sentence', 'paragraph', 'off'])
   })
 
-  it('ouvre les réglages, qui modifient les préférences, puis les ferme (Échap, sans quitter le mode)', () => {
+  it('ouvre les réglages, qui modifient les préférences, puis les ferme (Échap, sans quitter le mode)', async () => {
     render(<App />) // l'espace de travail affiche lui-même la barre en mode sans distraction
+    act(() => useUiStore.getState().enterWorkspace())
     act(() => useUiStore.getState().setFocusMode(true))
-    fireEvent.click(screen.getByTestId('focus-bar-settings'))
+    fireEvent.click(await screen.findByTestId('focus-bar-settings'))
     const panel = screen.getByTestId('focus-settings')
     expect(panel).toBeInTheDocument()
 

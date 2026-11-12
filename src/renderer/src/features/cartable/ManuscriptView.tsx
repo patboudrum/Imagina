@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pencil } from 'lucide-react'
 import type { ManuscriptItem } from '@shared/project'
 import { api, unwrap } from '@renderer/lib/api'
-import { editorCssVars } from '@renderer/lib/editor-settings'
+import { editorCssVars, editorThemeAttr } from '@renderer/lib/editor-settings'
 import { flushAll } from '@renderer/lib/flush-registry'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useProjectStore } from '@renderer/store/project-store'
@@ -78,6 +78,7 @@ export function ManuscriptView(): React.JSX.Element {
       className="manuscript"
       style={editorCssVars(settings)}
       data-indent={settings.paragraphIndent > 0}
+      data-editor-theme={editorThemeAttr(settings)}
       data-testid="manuscript"
     >
       <div className="manuscript__column">

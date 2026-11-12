@@ -35,18 +35,26 @@
 
   /* Dimensions de la mise en page */
   --sidebar-width: 3.5rem;
-  --nav-panel-width: 16rem;
-  --inspector-width: 18rem;
+  /* Plafonnés à une part de la fenêtre : à 150 % de taille d'interface, les volets ne doivent pas écraser la zone centrale. */
+  --nav-panel-width: min(16rem, 24vw);
+  --inspector-width: min(18rem, 26vw);
   --statusbar-height: 1.75rem;
 
   /* Échelle de police réglable (accessibilité) */
   --ui-scale: 1;
 }
 
+/* Mouvement réduit : demandé par le système, ou choisi dans Paramètres › Apparence. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
   }
+}
+
+:root[data-motion='reduced'] {
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+  --duration-slow: 0ms;
 }

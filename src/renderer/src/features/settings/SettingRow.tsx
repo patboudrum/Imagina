@@ -13,7 +13,9 @@ export function SettingRow({ htmlFor, label, hint, children }: Props): React.JSX
   return (
     <div className="settings-row">
       <div className="settings-row__text">
-        <label htmlFor={htmlFor}>{label}</label>
+        {/* Sans contrôle unique à désigner (groupe de boutons), un simple texte : un `for` vers un
+            identifiant inexistant ne ferait que tromper les lecteurs d'écran. */}
+        {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span>{label}</span>}
         {hint && <small>{hint}</small>}
       </div>
       <div className="settings-row__control">{children}</div>

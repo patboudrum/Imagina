@@ -12,7 +12,7 @@ import {
 } from '@shared/prosemirror-text'
 import { api, unwrap } from '@renderer/lib/api'
 import { Autosaver } from '@renderer/lib/autosave'
-import { editorCssVars } from '@renderer/lib/editor-settings'
+import { editorCssVars, editorThemeAttr } from '@renderer/lib/editor-settings'
 import { registerFlush } from '@renderer/lib/flush-registry'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useFocusSettings } from '@renderer/store/focus-settings-store'
@@ -284,6 +284,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       {!focusMode && <EditorToolbar editor={editor} />}
       <div
         className="scene-editor__scroll"
+        data-editor-theme={editorThemeAttr(settings)}
         onMouseDown={(e) => {
           // Un clic dans la marge ou sous le texte place le curseur à la fin.
           if (e.target === e.currentTarget || (e.target as HTMLElement).dataset['pad'] === '1') {

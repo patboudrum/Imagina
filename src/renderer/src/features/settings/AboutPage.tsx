@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@renderer/components/ConfirmDialog'
 import { DEFAULT_EDITOR_SETTINGS } from '@renderer/lib/editor-settings'
+import { DEFAULT_APPEARANCE } from '@renderer/lib/appearance'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useFocusSettings } from '@renderer/store/focus-settings-store'
 import { useShortcuts } from '@renderer/store/shortcuts-store'
@@ -30,6 +31,7 @@ export function AboutPage(): React.JSX.Element {
     useFocusSettings.getState().reset()
     useShortcuts.getState().resetAll()
     useUiStore.getState().setThemeSource('system')
+    useUiStore.getState().setAppearance(DEFAULT_APPEARANCE)
     setConfirming(false)
   }
 

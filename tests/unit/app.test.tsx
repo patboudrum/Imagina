@@ -5,8 +5,10 @@ import { App } from '@renderer/App'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useUiStore } from '@renderer/store/ui-store'
 
-function enterWorkspace(): void {
+// L'espace de travail est chargé à la demande (phase 12c) : on attend qu'il soit affiché.
+async function enterWorkspace(): Promise<void> {
   act(() => useUiStore.getState().enterWorkspace())
+  await screen.findByTestId('workspace')
 }
 
 describe('application', () => {
@@ -30,9 +32,9 @@ describe('application', () => {
     expect(screen.getByTestId('open-project')).toBeEnabled()
   })
 
-  it("navigue entre les sections de l'espace de travail", () => {
+  it("navigue entre les sections de l'espace de travail", async () => {
     render(<App />)
-    enterWorkspace()
+    await enterWorkspace()
     expect(screen.getByTestId('section-title')).toHaveTextContent('Cartable')
     fireEvent.click(screen.getByTestId('nav-monde'))
     expect(screen.getByTestId('section-title')).toHaveTextContent('Monde')
@@ -40,9 +42,9 @@ describe('application', () => {
     expect(screen.getByTestId('section-title')).toHaveTextContent('Statistiques')
   })
 
-  it("masque et affiche l'inspecteur", () => {
+  it("masque et affiche l'inspecteur", async () => {
     render(<App />)
-    enterWorkspace()
+    await enterWorkspace()
     expect(screen.getByTestId('inspector')).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('toggle-inspector'))
     expect(screen.queryByTestId('inspector')).not.toBeInTheDocument()
@@ -57,9 +59,9 @@ describe('application', () => {
     })
   })
 
-  it('ouvre la palette avec Ctrl+K, filtre et exécute une commande', () => {
+  it('ouvre la palette avec Ctrl+K, filtre et exécute une commande', async () => {
     render(<App />)
-    enterWorkspace()
+    await enterWorkspace()
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     const input = screen.getByRole('combobox')
     fireEvent.change(input, { target: { value: 'monde' } })
@@ -68,17 +70,17 @@ describe('application', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('ferme la palette avec Échap', () => {
+  it('ferme la palette avec Échap', async () => {
     render(<App />)
-    enterWorkspace()
+    await enterWorkspace()
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('propose la sauvegarde manuelle dans la palette', () => {
+  it('propose la sauvegarde manuelle dans la palette', async () => {
     render(<App />)
-    enterWorkspace()
+    await enterWorkspace()
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sauvegarde' } })
     expect(screen.getByText('Créer une sauvegarde maintenant')).toBeInTheDocument()

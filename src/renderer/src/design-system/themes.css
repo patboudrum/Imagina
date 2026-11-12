@@ -9,7 +9,7 @@
   --color-border: #e4ddd0;
   --color-text: #2b2723;
   --color-text-muted: #6b645b;
-  --color-text-faint: #8a8278;
+  --color-text-faint: #6f685f;
   --color-accent: #8a4b2a;
   --color-accent-hover: #73391c;
   --color-accent-soft: #f0dfd3;
@@ -18,10 +18,10 @@
   --color-hover: rgb(43 39 35 / 6%);
   --color-active: rgb(43 39 35 / 11%);
   --color-overlay: rgb(30 25 20 / 35%);
-  --color-success: #3d7a4a;
+  --color-success: #2f6b3c;
   --color-danger: #b3362b;
   --color-grammar: #1f62b5;
-  --color-style: #a86a12;
+  --color-style: #8a5206;
   --shadow-sm: 0 1px 2px rgb(60 40 20 / 8%);
   --shadow-md: 0 4px 16px rgb(60 40 20 / 10%);
   --shadow-lg: 0 16px 48px rgb(60 40 20 / 18%);
@@ -36,7 +36,7 @@
   --color-border: #34312e;
   --color-text: #e6e1d9;
   --color-text-muted: #aaa397;
-  --color-text-faint: #8b857b;
+  --color-text-faint: #9a948a;
   --color-accent: #d9a47f;
   --color-accent-hover: #e8b995;
   --color-accent-soft: #3a2e26;
@@ -52,4 +52,111 @@
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-md: 0 4px 16px rgb(0 0 0 / 35%);
   --shadow-lg: 0 16px 48px rgb(0 0 0 / 55%);
+}
+
+/*
+ * Thèmes de la page d'écriture (réglage « Éditeur › Page »). Posés sur la zone de texte seulement :
+ * le reste de l'application garde son thème. Sans effet en mode sans distraction quand un fond
+ * propre au mode est choisi (focus.css).
+ */
+.workspace:not([data-focus-bg]) [data-editor-theme='paper'] {
+  color-scheme: light;
+  --color-bg: #faf7f2;
+  --color-surface: #fffdf9;
+  --color-surface-raised: #ffffff;
+  --color-border: #e4ddd0;
+  --color-text: #2b2723;
+  --color-text-muted: #6b645b;
+  --color-text-faint: #6f685f;
+  --color-accent: #8a4b2a;
+  --color-accent-hover: #73391c;
+  --color-accent-soft: #f0dfd3;
+  --color-focus: #2f6fdb;
+  --color-hover: rgb(43 39 35 / 6%);
+  --color-active: rgb(43 39 35 / 11%);
+  --color-danger: #b3362b;
+  --color-grammar: #1f62b5;
+  --color-style: #8a5206;
+}
+
+.workspace:not([data-focus-bg]) [data-editor-theme='sepia'] {
+  color-scheme: light;
+  --color-bg: #f3ead6;
+  --color-surface: #f8f1e0;
+  --color-surface-raised: #fbf6ea;
+  --color-border: #ddd0b3;
+  --color-text: #3d2f1e;
+  --color-text-muted: #665641;
+  --color-text-faint: #75634b;
+  --color-accent: #8a4b2a;
+  --color-accent-hover: #73391c;
+  --color-accent-soft: #ecdcc0;
+  --color-focus: #2f6fdb;
+  --color-hover: rgb(61 47 30 / 7%);
+  --color-active: rgb(61 47 30 / 12%);
+  --color-danger: #a83226;
+  --color-grammar: #1f62b5;
+  --color-style: #96590a;
+}
+
+.workspace:not([data-focus-bg]) [data-editor-theme] {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Contraste renforcé (Paramètres › Apparence) : texte et bordures plus marqués, thème clair puis sombre. */
+:root[data-contrast='high'][data-theme='light'] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-sidebar: #f1ece3;
+  --color-border: #6b645b;
+  --color-text: #000000;
+  --color-text-muted: #2b2723;
+  --color-text-faint: #3d3833;
+  --color-accent: #6b3519;
+  --color-accent-hover: #4f2510;
+  --color-focus: #0b3fa8;
+  --color-danger: #8f1d14;
+  --color-success: #1f5a2c;
+  --color-grammar: #0b3fa8;
+  --color-style: #7a4a05;
+}
+
+:root[data-contrast='high'][data-theme='dark'] {
+  --color-bg: #000000;
+  --color-surface: #0d0d0d;
+  --color-surface-raised: #1a1a1a;
+  --color-sidebar: #000000;
+  --color-border: #aaa397;
+  --color-text: #ffffff;
+  --color-text-muted: #e6e1d9;
+  --color-text-faint: #cfc9bf;
+  --color-accent: #f0c19e;
+  --color-accent-hover: #ffd7ba;
+  --color-focus: #a9c6ff;
+  --color-danger: #ffb0a6;
+  --color-success: #a6e3b3;
+  --color-grammar: #a9c6ff;
+  --color-style: #f2cd7f;
+}
+
+/* Mode contraste forcé de Windows / du système : les couleurs du système priment, les bordures restent. */
+@media (forced-colors: active) {
+  .btn,
+  .seg__btn,
+  .tool-btn,
+  .sidebar__btn {
+    border: 1px solid ButtonText;
+  }
+
+  .sidebar__btn--active,
+  .seg__btn--on,
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
 }

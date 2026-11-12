@@ -3,6 +3,7 @@ import '@fontsource-variable/literata'
 import '@renderer/design-system/tokens.css'
 import '@renderer/design-system/themes.css'
 import '@renderer/design-system/base.css'
+import '@renderer/styles'
 import '@renderer/i18n'
 
 import { StrictMode } from 'react'

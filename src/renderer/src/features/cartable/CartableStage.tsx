@@ -1,16 +1,25 @@
 import { useTranslation } from 'react-i18next'
-import { SceneEditor } from '@renderer/features/editor/SceneEditor'
+import { deferred } from '@renderer/lib/deferred'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
 import { useUiStore } from '@renderer/store/ui-store'
-import { ReferencePanel } from '@renderer/features/research/ReferencePanel'
 import { Corkboard } from './Corkboard'
 import { LabelManagers } from './LabelManagers'
-import { ManuscriptView } from './ManuscriptView'
 import { OutlineTable } from './OutlineTable'
 import { SECTION_ICONS } from '@renderer/features/workspace/sections'
 import './cartable.css'
+
+// L'éditeur (ProseMirror) est le plus gros morceau de l'interface : lu à la première scène ouverte.
+const SceneEditor = deferred(() =>
+  import('@renderer/features/editor/SceneEditor').then((m) => ({ default: m.SceneEditor }))
+)
+const ReferencePanel = deferred(() =>
+  import('@renderer/features/research/ReferencePanel').then((m) => ({ default: m.ReferencePanel }))
+)
+const ManuscriptView = deferred(() =>
+  import('./ManuscriptView').then((m) => ({ default: m.ManuscriptView }))
+)
 
 /** Zone centrale du Cartable : éditeur de scène, cartes, tableau du plan ou manuscrit continu. */
 export function CartableStage(): React.JSX.Element {
