@@ -37,7 +37,9 @@
     "recentEmptyHint": "Créez votre premier projet pour commencer à écrire.",
     "openedOn": "ouvert le {{date}}",
     "missing": "Dossier introuvable (déplacé ou supprimé)",
-    "forget": "Retirer « {{title}} » de la liste"
+    "forget": "Retirer « {{title}} » de la liste",
+    "restoreArchive": "Restaurer une archive…",
+    "restoreHint": "Rouvrir un projet depuis une archive ZIP créée par IMAGINA (section Export). Un nouveau dossier est créé ; rien n’est écrasé."
   },
   "newProject": {
     "title": "Nouveau projet",
@@ -92,7 +94,8 @@
       "chapter": "Chapitre",
       "scene": "Scène"
     },
-    "wordsShort": "{{formatted}} mots"
+    "wordsShort": "{{formatted}} mots",
+    "import": "Importer"
   },
   "recovery": {
     "unclean": "IMAGINA ne s'était pas fermé normalement la dernière fois. Vos données ont été vérifiées : aucune perte détectée.",
@@ -121,7 +124,8 @@
     "noSearchResults": "Aucun résultat de recherche : lancez d'abord une recherche.",
     "focusNeedsScene": "Choisissez une scène dans le Cartable pour écrire sans distraction.",
     "typewriterOn": "Mode machine à écrire activé",
-    "typewriterOff": "Mode machine à écrire désactivé"
+    "typewriterOff": "Mode machine à écrire désactivé",
+    "imported": "Manuscrit importé (ajouté à la fin du plan)"
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -152,7 +156,15 @@
     "replace-batch-not-found": "Ce remplacement n'existe plus ou a déjà été annulé.",
     "template-not-found": "Ce modèle n'existe plus.",
     "nothing-to-export": "Rien à exporter : aucune scène ne correspond au périmètre et aux statuts choisis.",
-    "export-failed": "L'export a échoué. Aucun fichier n'a été modifié ; réessayez ou choisissez un autre format."
+    "export-failed": "L'export a échoué. Aucun fichier n'a été modifié ; réessayez ou choisissez un autre format.",
+    "import-unreadable": "Ce fichier n’a pas pu être lu comme un document Word (.docx), Markdown (.md) ou texte (.txt). Les anciens formats .doc, .odt et .rtf ne sont pas pris en charge : enregistrez-le d’abord en .docx.",
+    "import-empty": "Il n’y a aucun texte à importer.",
+    "import-too-large": "Ce document est trop volumineux ou contient trop d’éléments à créer. Importez-le en plusieurs fichiers.",
+    "import-expired": "L’import n’est plus en attente. Choisissez de nouveau le fichier.",
+    "archive-invalid": "Cette archive n’est pas une archive de projet IMAGINA lisible (fichier endommagé, incomplet ou d’un autre type).",
+    "archive-unsafe": "Cette archive contient des éléments dangereux (chemins hors du projet, liens, fichiers chiffrés). Elle n’a pas été restaurée.",
+    "archive-too-large": "Cette archive est trop volumineuse pour être restaurée.",
+    "disk-full": "Il n’y a plus assez de place sur le disque. Rien n’a été restauré."
   },
   "nav": {
     "label": "Navigation principale",
@@ -285,7 +297,9 @@
       "paragraph": "Focus : paragraphe en cours"
     },
     "exportOpen": "Exporter le manuscrit…",
-    "exportArchive": "Créer une archive ZIP du projet…"
+    "exportArchive": "Créer une archive ZIP du projet…",
+    "importManuscript": "Importer un manuscrit (Word, Markdown, texte)…",
+    "restoreArchive": "Restaurer une archive ZIP de projet…"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -1558,5 +1572,47 @@
       "reset": "Tout rétablir",
       "resetConfirm": "Rétablir le thème, l'éditeur, le mode sans distraction et les raccourcis ? Vos textes et vos projets ne sont pas modifiés."
     }
+  },
+  "import": {
+    "title": "Importer un manuscrit",
+    "open": "Importer un manuscrit…",
+    "file": "{{name}} — {{format}}",
+    "formats": {
+      "docx": "document Word",
+      "md": "Markdown",
+      "txt": "texte brut"
+    },
+    "settings": "Réglages du découpage",
+    "preview": "Ce qui sera créé",
+    "chapterLevel": "Les chapitres commencent aux",
+    "chapterLevelHint": "Les titres de niveau supérieur deviennent des parties ; ceux de niveau inférieur restent dans le texte.",
+    "levelNone": "Aucun titre : un seul chapitre",
+    "levelTitle": "Titre du document ({{count}})",
+    "level": "Titres de niveau {{level}} ({{count}})",
+    "levelDetected": "Titres repérés dans le texte ({{count}})",
+    "detectTitles": "Repérer les titres écrits à la main (« Chapitre 3 », « Prologue »…)",
+    "splitBreaks": "Une nouvelle scène à chaque séparateur (* * *)",
+    "splitSubheadings": "Une nouvelle scène à chaque intertitre",
+    "typography": "Mettre en typographie française (guillemets, apostrophes, espaces)",
+    "parent": "Ajouter dans",
+    "parentEnd": "À la fin du manuscrit",
+    "safe": "Rien d’existant n’est modifié : tout est ajouté à la fin, après une copie de sécurité du projet.",
+    "nothing": "Aucun texte à importer avec ces réglages.",
+    "include": "Importer « {{title}} »",
+    "nothingSelected": "Rien à importer",
+    "apply": "Importer",
+    "working": "Import en cours…",
+    "warnImages": "{{count}} image(s) ignorée(s) : les images ne sont pas importées.",
+    "warnFootnotes": "{{count}} note(s) de bas de page ignorée(s) : elles ne sont pas importées.",
+    "warnTables": "{{count}} tableau(x) : leur texte est importé comme des paragraphes.",
+    "warnEncoding": "Ce fichier n’était pas en UTF-8 : il a été lu en {{encoding}}. Vérifiez les accents.",
+    "partsCount_one": "{{count}} partie",
+    "partsCount_other": "{{count}} parties",
+    "chaptersCount_one": "{{count}} chapitre",
+    "chaptersCount_other": "{{count}} chapitres",
+    "scenesCount_one": "{{count}} scène",
+    "scenesCount_other": "{{count}} scènes",
+    "wordsCount_one": "{{formatted}} mot",
+    "wordsCount_other": "{{formatted}} mots"
   }
 }

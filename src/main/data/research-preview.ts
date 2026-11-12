@@ -43,7 +43,7 @@ const ENTITIES: Record<string, string> = {
   apos: "'"
 }
 
-function decodeXml(text: string): string {
+export function decodeXml(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (whole, code: string) => {
     if (code.startsWith('#x') || code.startsWith('#X')) {
       const point = Number.parseInt(code.slice(2), 16)

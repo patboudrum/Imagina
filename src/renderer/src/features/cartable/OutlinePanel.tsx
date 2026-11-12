@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Plus } from 'lucide-react'
+import { FileUp, Plus } from 'lucide-react'
 import { OutlineTree } from './OutlineTree'
 import { TrashPanel } from './TrashPanel'
+import { useImportStore } from '@renderer/store/import-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import './cartable.css'
 
@@ -9,6 +10,8 @@ import './cartable.css'
 export function OutlinePanel(): React.JSX.Element {
   const { t } = useTranslation()
   const createNode = useProjectStore((s) => s.createNode)
+  const startImport = useImportStore((s) => s.start)
+  const choosing = useImportStore((s) => s.choosing)
 
   return (
     <div className="outline">
@@ -36,6 +39,17 @@ export function OutlinePanel(): React.JSX.Element {
           data-testid="add-scene"
         >
           <Plus size={16} aria-hidden="true" /> {t('outline.addScene')}
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          disabled={choosing}
+          onClick={() => void startImport()}
+          title={t('import.open')}
+          aria-label={t('import.open')}
+          data-testid="import-open"
+        >
+          <FileUp size={16} aria-hidden="true" /> {t('outline.import')}
         </button>
       </div>
       <OutlineTree />

@@ -23,6 +23,7 @@ src/
     stats-ipc.ts       Handlers IPC des statistiques (aperçu, analyse du texte, date limite, export CSV via boîte de dialogue)
     export-ipc.ts      Handlers IPC de l'export (aperçu, export avec boîte « Enregistrer sous », modèles, couverture, archive du projet, « afficher dans le dossier »)
     (réglages)         `data/app-settings.ts` : `settings.json` du dossier utilisateur (sauvegarde automatique) ; `shared/app-settings.ts` : types, bornes, validation (pure)
+    import-ipc.ts      Handlers IPC de l'import (choix du fichier, aperçu, application, annulation) et de la restauration d'une archive de projet (deux boîtes natives)
     export-pdf.ts      PDF : fenêtre Chromium cachée (sans script, sans réseau, session isolée) + `printToPDF` ; seule partie de l'export qui dépend d'Electron
     export/            Composition des exports SANS dépendance à Electron (testable seule) : model, typography, text, html, docx, epub, zip-writer, image, labels, export-service
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
@@ -49,7 +50,11 @@ src/
       search-guard.ts    Délai de garde d'un calcul de recherche (`vm` + `timeout`) : une regex catastrophique est interrompue
       research-text.ts   Texte extrait des fichiers texte / Markdown / Word (table dérivée `research_text`), indexation à l'import et rattrapage
       export-store.ts    Export : lecture du manuscrit (SQL), modèles enregistrés, couverture (`assets/export/`), archive ZIP complète du projet
+      import-store.ts    Insertion d'un plan importé (une transaction, à la fin du plan ou d'une partie)
+      zip-file.ts        Lecture d'un ZIP sur disque, entrée par entrée, vérifiée (taille annoncée, CRC)
+      archive-restore.ts Restauration d'une archive de projet : plan d'extraction sûr, dossier temporaire, base vérifiée, renommage
       zip-reader.ts      Lecture minimale d'un ZIP en mémoire (répertoire central, stocké/deflate, taille décompressée bornée)
+    import/            Import d'un manuscrit SANS dépendance à Electron : model (blocs intermédiaires, nettoyage, titres repérés, typographie, blocs → document de l'éditeur), text-import / markdown-import / docx-import (un lecteur par format), plan (blocs → parties / chapitres / scènes, aperçu, arbre à insérer), import-service (lecture du fichier, aperçu, application, import en attente)
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
       engine.ts          Charge Grammalecte dans un contexte `vm` (même ordre que le worker officiel) ; check, suggest, dictionnaire, règles, catégories
@@ -60,7 +65,7 @@ src/
       grammar-service.ts Relie le fournisseur au projet ouvert (dictionnaire, règles, réglages)
       vendor-dir.ts      Localise `vendor/grammalecte` (développement) ou `resources/grammalecte` (empaqueté)
   preload/     Pont IPC typé (contextIsolation) → window.imagina
-  shared/      Types et logique pure partagés : ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts, search.ts (types, limites, clés d'occurrence), search-engine.ts (moteur PUR : correspondance, accents, remplacement dans le JSON ProseMirror), search-validation.ts, sentences.ts (découpage en phrases), stats.ts (types, limites), stats-engine.ts (moteur PUR : périodes, séries, séries de jours, calendrier de chaleur, estimation, séances, plan, CSV), text-stats.ts (analyse du texte), stats-validation.ts
+  shared/      Types et logique pure partagés : import.ts (types de l'import, bornes, validation, éléments écartés), ipc.ts, project.ts, errors.ts, validation.ts, prosemirror-text.ts (extraction de texte, compteurs), french-typography.ts (règles de frappe), outline-ops.ts (règles de déplacement/dépôt, utilisées par le main ET l'interface), doc-ops.ts (fusion de documents), text-diff.ts (comparaison de textes), sections.ts, world.ts (types, modèles de fiche, détection des noms, suggestions `@`), world-validation.ts, research.ts (types, limites, adresses, noms de fichier, filtres et tri), research-validation.ts, search.ts (types, limites, clés d'occurrence), search-engine.ts (moteur PUR : correspondance, accents, remplacement dans le JSON ProseMirror), search-validation.ts, sentences.ts (découpage en phrases), stats.ts (types, limites), stats-engine.ts (moteur PUR : périodes, séries, séries de jours, calendrier de chaleur, estimation, séances, plan, CSV), text-stats.ts (analyse du texte), stats-validation.ts
   renderer/
     index.html
     src/
@@ -117,6 +122,7 @@ Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.
 | `features/commands`            | Palette de commandes (filtre insensible aux accents)                                               |
 | `features/export`              | Modèles, format et mode, périmètre, contenu, mise en page, couverture, aperçu, archive             |
 | `features/settings`            | Paramètres : apparence, éditeur, sans distraction, correction, sauvegardes, raccourcis, à propos   |
+| `features/import`              | Boîte « Importer un manuscrit » : réglages du découpage, aperçu à cases, totaux, avertissements    |
 | `lib/shortcuts.ts`             | Raccourcis : combinaisons, validation, défauts, conflits, filtrage du stockage (pur)               |
 
 ## Modèle de données (schéma v9)
@@ -255,6 +261,14 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **IPC** : `settings:get`, `settings:set-backup` (validation **stricte** : une valeur invalide est refusée, pas corrigée), `backup:open-folder` (`shell.openPath` sur le dossier du projet seulement), `project:check-integrity` (`checkIntegrity` dans `data/database.ts`).
 - **Raccourcis** : `lib/shortcuts.ts` (pur : `eventToCombo`, `comboProblem`, `resolveBindings`, `findConflict`, `sanitizeOverrides`, défauts) ← `store/shortcuts-store.ts` (overrides par action, `recording`) ← `features/commands/use-shortcuts.ts` (**une seule** écoute `keydown` globale dans `App`) → `shortcut-actions.ts` (`runShortcut` : les quelques actions particulières — palette, recherche avec sélection, `F3` — puis la commande de même identifiant dans `buildCommands`). Un id de raccourci = un id de commande ; ajouter un raccourci à une nouvelle commande = l'ajouter à `SHORTCUT_IDS` et `DEFAULT_SHORTCUTS`.
 - **Interface** : `SettingsNav` (catégories), `SettingsStage` + une page par catégorie, `SettingRow` (ligne étiquette / aide / contrôle), `ShortcutsPage` (enregistrement par écoute `keydown` en capture, qui suspend les raccourcis globaux via `recording`).
+
+## Import et restauration (phase 12b)
+
+- **Chaîne** : fichier → lecteur du format → **blocs intermédiaires** (`ImportBlock` : titre à niveau, paragraphe, citation, liste, séparateur ; segments de texte avec gras / italique / souligné) → `buildPlan` (parties, chapitres, scènes selon `ImportOptions`) → `flattenPlan` (éléments numérotés pour l'aperçu) ou `toInsertTree` (documents de l'éditeur) → `ProjectSession.importManuscript` → `insertImported`. Le découpage est décidé **une seule fois**, quel que soit le format ; l'aperçu et l'import passent par la même fonction.
+- **Niveaux de titre** : 0 = style « Titre » de Word (ignoré avant le premier chapitre), 1 à 9 = titres, 101 / 102 = parties / chapitres repérés à la main (`detectTitles`, appliqué à la demande sur les paragraphes courts). Niveau de chapitre `L` : titres `1..L-1` = parties (à la racine), titres `L` = chapitres, plus bas = intertitres du texte (ramenés aux niveaux 1 à 3 de l'éditeur, relativement au plus haut niveau de la scène). Le texte avant le premier chapitre forme un chapitre « Début du document ».
+- **Import en attente** : `PendingImport` (un seul, rattaché au dossier du projet ouvert au moment du choix) ; le jeton est un UUID, validé à chaque appel ; l'interface ne fournit jamais de chemin (la boîte de dialogue est native) ni de contenu. `import:apply` **recalcule** le plan depuis les blocs gardés côté processus principal et ne prend de l'interface que les options, les clés écartées et la partie d'accueil.
+- **Écriture** : `importManuscript` = copie `auto` (hors transaction) puis une transaction `BEGIN IMMEDIATE` : insertion des éléments, `writeContent(…, log = false)` pour chaque scène (index plein texte, compteurs et liens du Monde suivent ; journal d'écriture et séances intacts). `canBeChildOf` revalide la hiérarchie : une scène importée ne peut pas aller dans une partie, etc.
+- **Restauration** : `ZipFile` lit le répertoire central puis chaque entrée à la demande (`pread`) ; `planRestore` (pur, sans disque) valide **tous** les noms avant la première écriture ; l'extraction écrit dans `.imagina-restauration-….partial/projet`, vérifie la base (`isDatabaseFileHealthy`), choisit un nom libre (`uniqueProjectDir`) et renomme ; le dossier temporaire est supprimé dans tous les cas. Le projet est ensuite ouvert par `ProjectManager.open` comme n'importe quel projet (migrations, détection de projet trop récent).
 
 ## Données et fiabilité
 

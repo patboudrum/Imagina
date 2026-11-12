@@ -12,6 +12,7 @@ import { registerIpc } from './ipc'
 import { registerResearchIpc } from './research-ipc'
 import { registerSearchIpc } from './search-ipc'
 import { registerExportIpc } from './export-ipc'
+import { registerImportIpc } from './import-ipc'
 import { registerStatsIpc } from './stats-ipc'
 import { registerWorldIpc } from './world-ipc'
 import { ProjectManager } from './project-manager'
@@ -167,6 +168,7 @@ if (!app.requestSingleInstanceLock()) {
     registerSearchIpc(manager)
     registerStatsIpc(manager)
     registerExportIpc(manager)
+    registerImportIpc(manager)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

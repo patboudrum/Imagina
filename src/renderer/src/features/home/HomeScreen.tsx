@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderOpen, Plus, Feather, X, TriangleAlert } from 'lucide-react'
+import { ArchiveRestore, FolderOpen, Plus, Feather, X, TriangleAlert } from 'lucide-react'
 import { ThemeToggle } from '@renderer/components/ThemeToggle'
 import { ErrorBanner } from '@renderer/features/project/ErrorBanner'
 import { formatDate } from '@renderer/lib/format'
@@ -14,6 +14,7 @@ export function HomeScreen(): React.JSX.Element {
   const busy = useProjectStore((s) => s.busy)
   const loadRecent = useProjectStore((s) => s.loadRecent)
   const openProject = useProjectStore((s) => s.openProject)
+  const restoreArchive = useProjectStore((s) => s.restoreArchive)
   const forgetRecent = useProjectStore((s) => s.forgetRecent)
   const [creating, setCreating] = useState(false)
 
@@ -51,6 +52,16 @@ export function HomeScreen(): React.JSX.Element {
             data-testid="open-project"
           >
             <FolderOpen size={18} aria-hidden="true" /> {t('home.openProject')}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={() => void restoreArchive()}
+            title={t('home.restoreHint')}
+            data-testid="restore-archive"
+          >
+            <ArchiveRestore size={18} aria-hidden="true" /> {t('home.restoreArchive')}
           </button>
         </div>
         <ErrorBanner />

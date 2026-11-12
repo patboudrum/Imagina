@@ -417,3 +417,32 @@ Le panneau de gauche liste les **sept catégories** ; la zone centrale affiche u
 - **Sauvegardes** : deux cartes — « Sauvegarde automatique » (fréquence, copies récentes, une copie par jour pendant N jours ; réglages de l'application) et « Ce projet » (dernière copie et nombre, **Sauvegarder maintenant**, **Ouvrir le dossier**, **Vérifier** l'intégrité avec résultat annoncé dans une zone `role="status"`).
 - **Raccourcis** : « + » démarre l'enregistrement (« Appuyez sur la combinaison… », `Échap` annule) ; « × » retire une combinaison ; « ↺ » rétablit l'action ; trois combinaisons au plus par action ; un conflit ou une combinaison refusée est expliqué sur la ligne.
 - **À propos** : version, système, « Tout rétablir » (confirmation ; thème, éditeur, mode sans distraction et raccourcis ; jamais les projets).
+
+## 14. Import d'un manuscrit (phase 12b, bouton « Importer » du plan du Cartable)
+
+Boîte modale large (réglages à gauche, aperçu à droite ; en dessous de 760 px, l'un sous l'autre). Rien n'est écrit avant « Importer ».
+
+```
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│ Importer un manuscrit                                                         ✕  │
+│ roman.docx — document Word                                                       │
+├───────────────────────────────────┬──────────────────────────────────────────────┤
+│ Les chapitres commencent aux      │ Ce qui sera créé                             │
+│ [Titres de niveau 2 (30) — « … » ▾]│ ┌──────────────────────────────────────────┐ │
+│ Les titres de niveau supérieur    │ │ ☑ ▤ Livre I                              │ │
+│ deviennent des parties…           │ │   ☑ ▤ Le départ                          │ │
+│ ☑ Une nouvelle scène à chaque     │ │     ☑ ▭ Scène 1             1 204 mots   │ │
+│   séparateur (* * *)              │ │       Il pleuvait ce matin-là…           │ │
+│ ☐ Une nouvelle scène à chaque     │ │     ☐ ▭ Scène 2               860 mots   │ │
+│   intertitre                      │ │ ☑ ▤ Livre II …                           │ │
+│ ☐ Typographie française           │ └──────────────────────────────────────────┘ │
+│ Ajouter dans [À la fin du manuscrit ▾]│ ⚠ 3 images ignorées · 2 notes de bas de page │
+│ Rien d'existant n'est modifié…    │                                              │
+├───────────────────────────────────┴──────────────────────────────────────────────┤
+│ 2 parties · 30 chapitres · 61 scènes · 96 410 mots        [Annuler]  [Importer]  │
+└──────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Les réglages **sans effet ne sont pas affichés** (pas de séparateur dans le document : pas de case « séparateur » ; pas d'intertitre sous les chapitres : pas de case « intertitre » ; « Ajouter dans » seulement si l'import ne crée pas de parties et que le projet en a). Un élément écarté (case décochée) est barré ; ses scènes sont grisées et ne se rétablissent pas seules.
+- `Échap` ou ✕ : abandon (rien n'est écrit). Pendant l'import : bouton « Import en cours… », boîte non fermable. Une erreur s'affiche dans la boîte (bandeau rouge) sans la fermer.
+- **Accueil** : à côté de « Ouvrir un projet… », « Restaurer une archive… » (deux boîtes natives : l'archive ZIP, puis le dossier où créer le projet).

@@ -9,6 +9,7 @@ import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useExportStore } from '@renderer/store/export-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
+import { useImportStore } from '@renderer/store/import-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
 import { useResearchStore } from '@renderer/store/research-store'
@@ -390,6 +391,21 @@ export function buildCommands(t: TFunction): Command[] {
         ui.setSection('export')
         void useExportStore.getState().archive()
       }
+    },
+    {
+      id: 'import-manuscript',
+      label: t('palette.importManuscript'),
+      keywords: 'importer import manuscrit word docx markdown texte txt fichier chapitres',
+      run: () => {
+        ui.setSection('cartable')
+        void useImportStore.getState().start()
+      }
+    },
+    {
+      id: 'restore-archive',
+      label: t('palette.restoreArchive'),
+      keywords: 'restaurer archive zip projet sauvegarde complete rouvrir importer',
+      run: () => void project.restoreArchive()
     },
     { id: 'go-home', label: t('palette.goHome'), run: () => void project.closeProject() }
   ]

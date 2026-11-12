@@ -58,6 +58,8 @@ export interface ProjectState {
   loadRecent: () => Promise<void>
   createProject: (input: NewProjectInput) => Promise<boolean>
   openProject: (path?: string) => Promise<boolean>
+  /** Restaure une archive ZIP dans un nouveau dossier et l'ouvre ; faux si annulé ou en échec. */
+  restoreArchive: () => Promise<boolean>
   closeProject: () => Promise<void>
   restoreSession: () => Promise<void>
   forgetRecent: (path: string) => Promise<void>
@@ -259,6 +261,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
 
     openProject: async (path) => {
       const opened = await runOpen(() => api().projects.open(path))
+      if (!opened) await get().loadRecent()
+      return opened
+    },
+
+    restoreArchive: async () => {
+      const opened = await runOpen(() => api().projects.restoreArchive())
       if (!opened) await get().loadRecent()
       return opened
     },

@@ -92,6 +92,7 @@ import { ensureResearchIndex, indexResearchItem } from './research-text'
 import { runGuarded } from './search-guard'
 import * as searchStore from './search-store'
 import * as exportStore from './export-store'
+import { insertImported, type ImportedNode } from './import-store'
 import type { ExportSource } from '../export/model'
 import type { CoverImage } from '../export/image'
 import type { ExportTemplate, TemplateOptions } from '@shared/export'
@@ -589,6 +590,17 @@ export class ProjectSession {
   getManuscript(): ManuscriptItem[] {
     this.assertOpen()
     return plan.manuscript(this.db)
+  }
+
+  /**
+   * Ajoute un manuscrit importé (parties, chapitres, scènes) à la fin du plan, ou à la fin d'une
+   * partie. Rien d'existant n'est modifié ; une copie de sécurité est faite d'abord, puis tout
+   * est inséré dans une seule transaction (tout ou rien).
+   */
+  importManuscript(roots: readonly ImportedNode[], parentId: number | null): PlanChange {
+    this.assertOpen()
+    this.createBackup('auto')
+    return this.transaction(() => this.change(insertImported(this.db, this.now(), roots, parentId)))
   }
 
   // ───────────────────────── Statuts et étiquettes ─────────────────────────

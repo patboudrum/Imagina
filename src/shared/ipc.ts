@@ -12,6 +12,7 @@ import type {
   ExportTemplate,
   TemplateOptions
 } from './export'
+import type { ImportApplyInput, ImportOptions, ImportOutcome, ImportPreview } from './import'
 import type { CheckItem, CheckedItem, GrammarState } from './grammar'
 import type {
   BackupInfo,
@@ -189,6 +190,11 @@ export const IPC = {
   exportCoverRemove: 'export:cover-remove',
   exportArchive: 'export:archive',
   exportReveal: 'export:reveal',
+  importChoose: 'import:choose',
+  importPreview: 'import:preview',
+  importApply: 'import:apply',
+  importCancel: 'import:cancel',
+  projectRestoreArchive: 'project:restore-archive',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -262,6 +268,11 @@ export interface ImaginaApi {
     setWordGoal(goal: number | null): Promise<Result<number | null>>
     /** Objectif de mots par jour ; `null` le retire. */
     setDailyGoal(goal: number | null): Promise<Result<number | null>>
+    /**
+     * Restaure une archive ZIP du projet dans un nouveau dossier (deux boîtes de dialogue natives :
+     * l'archive, puis le dossier d'accueil) et l'ouvre ; `null` si annulé. Rien n'est écrasé.
+     */
+    restoreArchive(): Promise<Result<OpenedProject | null>>
   }
 
   nodes: {
@@ -488,6 +499,17 @@ export interface ImaginaApi {
     archive(): Promise<Result<ArchiveResult | null>>
     /** Affiche dans le gestionnaire de fichiers le dernier fichier exporté pendant cette session. */
     reveal(): Promise<Result<boolean>>
+  }
+
+  import: {
+    /** Choix d'un fichier (.docx, .md, .txt) par une boîte de dialogue native ; aperçu, ou `null` si annulé. */
+    choose(): Promise<Result<ImportPreview | null>>
+    /** Nouvel aperçu du même fichier avec d'autres réglages. */
+    preview(token: string, options: ImportOptions): Promise<Result<ImportPreview>>
+    /** Ajoute le manuscrit au projet (copie de sécurité d'abord ; rien d'existant n'est modifié). */
+    apply(input: ImportApplyInput): Promise<Result<ImportOutcome>>
+    /** Abandonne l'import en attente. */
+    cancel(token: string): Promise<Result<null>>
   }
 
   /**

@@ -60,7 +60,11 @@ Section **Statistiques** de la barre latérale, trois vues. **Écriture** : mots
 
 ## Export
 
-Section **Export** : **PDF, EPUB 3, Word (DOCX), TXT, Markdown, HTML**, en mode **Brouillon** (mise en forme simple, avec synopsis, notes, statuts, numéros de scène, filigrane) ou **Final** (page de titre, sommaire, numéros de page, en-tête, typographie française, sans notes). Périmètre : tout le manuscrit ou une sélection de parties, chapitres et scènes, filtrés par **statut**. **Aperçu** avant d'exporter, **modèles** intégrés et personnels, **couverture** (PNG ou JPEG). **Créer une archive ZIP** sauvegarde le projet entier (texte, fiches, images, documents de recherche) ; pour le retrouver, décompresser l'archive puis ouvrir le dossier `.imagina`. Le PDF est imprimé par Chromium (rien n'est envoyé nulle part) ; pour l'EPUB, passer `epubcheck` avant une publication.
+Section **Export** : **PDF, EPUB 3, Word (DOCX), TXT, Markdown, HTML**, en mode **Brouillon** (mise en forme simple, avec synopsis, notes, statuts, numéros de scène, filigrane) ou **Final** (page de titre, sommaire, numéros de page, en-tête, typographie française, sans notes). Périmètre : tout le manuscrit ou une sélection de parties, chapitres et scènes, filtrés par **statut**. **Aperçu** avant d'exporter, **modèles** intégrés et personnels, **couverture** (PNG ou JPEG). **Créer une archive ZIP** sauvegarde le projet entier (texte, fiches, images, documents de recherche) ; pour le retrouver, utiliser **Restaurer une archive…** sur l'écran d'accueil (ou décompresser l'archive puis ouvrir le dossier `.imagina`). Le PDF est imprimé par Chromium (rien n'est envoyé nulle part) ; pour l'EPUB, passer `epubcheck` avant une publication.
+
+## Importer un manuscrit, restaurer une archive
+
+Dans le plan du Cartable, **Importer** (ou la palette `Ctrl+K`) lit un fichier **Word (.docx), Markdown (.md) ou texte (.txt)** : une boîte d'**aperçu** montre les parties, chapitres et scènes qui seront créés (niveau de titre des chapitres, séparateurs de scène, intertitres, titres écrits à la main, typographie française) et permet d'écarter des éléments. L'import **ajoute à la fin du plan** sans rien modifier d'existant, après une copie de sécurité. **Restaurer une archive…** (écran d'accueil) rouvre un projet depuis l'archive ZIP de la section Export, dans un **nouveau** dossier choisi (un projet existant n'est jamais écrasé) ; les archives aux chemins ou fichiers dangereux sont refusées.
 
 ## Paramètres et raccourcis
 

@@ -19,6 +19,7 @@ import { useUiStore } from '@renderer/store/ui-store'
 import { EntityInspector } from '@renderer/features/world/EntityInspector'
 import { WorldNav } from '@renderer/features/world/WorldNav'
 import { WorldStage } from '@renderer/features/world/WorldStage'
+import { ImportDialog } from '@renderer/features/import/ImportDialog'
 import { SearchPanel } from '@renderer/features/search/SearchPanel'
 import { ExportNav } from '@renderer/features/export/ExportNav'
 import { ExportStage } from '@renderer/features/export/ExportStage'
@@ -32,6 +33,7 @@ import { ResearchNav } from '@renderer/features/research/ResearchNav'
 import { ResearchStage } from '@renderer/features/research/ResearchStage'
 import { useCartableStore } from '@renderer/store/cartable-store'
 import { useResearchStore } from '@renderer/store/research-store'
+import { useImportStore } from '@renderer/store/import-store'
 import { useSearchStore } from '@renderer/store/search-store'
 import { useExportStore } from '@renderer/store/export-store'
 import { useSettingsStore } from '@renderer/store/settings-store'
@@ -104,6 +106,7 @@ export function Workspace(): React.JSX.Element {
       useStatsStore.getState().reset()
       useExportStore.getState().reset()
       useSettingsStore.getState().reset()
+      void useImportStore.getState().close()
     }
   }, [projectPath])
 
@@ -239,6 +242,7 @@ export function Workspace(): React.JSX.Element {
 
       <StatusBar />
       <GrammarDialog />
+      <ImportDialog />
       {!focusMode && <SearchPanel />}
       <FocusController />
       {focusMode && <FocusBar />}

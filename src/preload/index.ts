@@ -24,7 +24,8 @@ const api: ImaginaApi = {
     listRecent: () => ipcRenderer.invoke(IPC.projectListRecent),
     forgetRecent: (path) => ipcRenderer.invoke(IPC.projectForgetRecent, path),
     setWordGoal: (goal) => ipcRenderer.invoke(IPC.projectSetWordGoal, goal),
-    setDailyGoal: (goal) => ipcRenderer.invoke(IPC.projectSetDailyGoal, goal)
+    setDailyGoal: (goal) => ipcRenderer.invoke(IPC.projectSetDailyGoal, goal),
+    restoreArchive: () => ipcRenderer.invoke(IPC.projectRestoreArchive)
   },
 
   nodes: {
@@ -167,6 +168,12 @@ const api: ImaginaApi = {
     removeCover: () => ipcRenderer.invoke(IPC.exportCoverRemove),
     archive: () => ipcRenderer.invoke(IPC.exportArchive),
     reveal: () => ipcRenderer.invoke(IPC.exportReveal)
+  },
+  import: {
+    choose: () => ipcRenderer.invoke(IPC.importChoose),
+    preview: (token, options) => ipcRenderer.invoke(IPC.importPreview, token, options),
+    apply: (input) => ipcRenderer.invoke(IPC.importApply, input),
+    cancel: (token) => ipcRenderer.invoke(IPC.importCancel, token)
   },
 
   onFlushRequest: (handler) => {
