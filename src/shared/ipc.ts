@@ -1,5 +1,12 @@
 /** Contrat IPC partagé entre le processus principal, le preload et l'interface. */
-import type { AiChatRequest, AiModelInfo, AiState, AiStreamEvent, AiSettings } from './ai'
+import type {
+  AiAssistRequest,
+  AiChatRequest,
+  AiModelInfo,
+  AiState,
+  AiStreamEvent,
+  AiSettings
+} from './ai'
 import type { AppSettings, BackupSettings, IntegrityReport } from './app-settings'
 import type { Result } from './errors'
 import type { StatsOverview, TextScope, TextStats } from './stats'
@@ -203,6 +210,7 @@ export const IPC = {
   aiSetProjectEnabled: 'ai:set-project-enabled',
   aiModels: 'ai:models',
   aiChat: 'ai:chat',
+  aiAssist: 'ai:assist',
   aiCancel: 'ai:cancel',
   /** main → renderer : morceau, fin ou erreur d'une réponse de l'IA. */
   aiStream: 'ai:stream',
@@ -537,6 +545,8 @@ export interface ImaginaApi {
     models(): Promise<Result<AiModelInfo[]>>
     /** Lance une réponse ; le texte arrive par `onStream`. */
     chat(request: AiChatRequest): Promise<Result<null>>
+    /** Reformule ou enrichit un passage choisi par l'auteur (phase 13b) ; la réponse arrive par `onStream`. */
+    assist(request: AiAssistRequest): Promise<Result<null>>
     cancel(requestId: string): Promise<Result<null>>
     /** Écoute les réponses en flux ; retourne la fonction de désinscription. */
     onStream(handler: (event: AiStreamEvent) => void): () => void

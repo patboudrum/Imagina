@@ -1,6 +1,7 @@
 import {
   activeModel,
   isRemote,
+  type AiAssistRequest,
   type AiChatRequest,
   type AiModelInfo,
   type AiSettings,
@@ -11,6 +12,7 @@ import { AppError, type ErrorCode } from '@shared/errors'
 import type { ProjectSession } from '../data/project-session'
 import { OllamaProvider } from './ollama-provider'
 import { OpenRouterProvider } from './openrouter-provider'
+import { buildAssistMessages } from './prompts'
 import type { AiProvider, AiProviderMessage, FetchLike } from './provider'
 import type { SecretStore } from './secret-store'
 
@@ -141,6 +143,19 @@ export class AiService {
    * préparation (IA coupée, consentement manquant…) sont levées ; celles du réseau, émises.
    */
   startChat(request: AiChatRequest): void {
+    this.start(request.requestId, [{ role: 'system', content: SYSTEM_PROMPT }, ...request.messages])
+  }
+
+  /**
+   * Aide à l'écriture (phase 13b) : reformuler ou enrichir un passage que l'auteur a choisi d'envoyer.
+   * Mêmes garde-fous que la conversation ; seuls le passage et la consigne sont transmis, avec les
+   * consignes de la tâche (jamais le reste du manuscrit).
+   */
+  startAssist(request: AiAssistRequest): void {
+    this.start(request.requestId, buildAssistMessages(request))
+  }
+
+  private start(requestId: string, messages: AiProviderMessage[]): void {
     const settings = this.options.getSettings()
     const session = this.options.currentSession()
     if (!session) throw new AppError('no-project')
@@ -149,12 +164,8 @@ export class AiService {
 
     this.cancel()
     const controller = new AbortController()
-    this.active = { requestId: request.requestId, controller }
-    const messages: AiProviderMessage[] = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...request.messages
-    ]
-    void this.run(request.requestId, controller, settings, messages)
+    this.active = { requestId, controller }
+    void this.run(requestId, controller, settings, messages)
   }
 
   private async run(

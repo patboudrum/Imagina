@@ -8,6 +8,7 @@ import { useCartableStore, type CartableView } from '@renderer/store/cartable-st
 import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useExportStore } from '@renderer/store/export-store'
+import { useAiAssistStore } from '@renderer/store/ai-assist-store'
 import { useAiStore } from '@renderer/store/ai-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useImportStore } from '@renderer/store/import-store'
@@ -84,6 +85,7 @@ export function buildCommands(t: TFunction): Command[] {
       keywords: 'ia intelligence artificielle assistant ollama openrouter reformuler idees',
       run: () => {
         const ai = useAiStore.getState()
+        if (useAiAssistStore.getState().open) return
         if (ai.isAvailable()) {
           ai.openDialog()
         } else {
@@ -92,6 +94,20 @@ export function buildCommands(t: TFunction): Command[] {
           ui.setSection('parametres')
         }
       }
+    },
+    {
+      id: 'ai-rephrase',
+      label: t('palette.aiRephrase'),
+      keywords:
+        'ia intelligence artificielle reformuler reecrire paraphrase style selection assistant',
+      run: () => void useAiAssistStore.getState().openFor('rephrase')
+    },
+    {
+      id: 'ai-describe',
+      label: t('palette.aiDescribe'),
+      keywords:
+        'ia intelligence artificielle decrire description lieu objet ambiance enrichir assistant',
+      run: () => void useAiAssistStore.getState().openFor('describe')
     },
     { id: 'toggle-inspector', label: t('panels.toggleInspector'), run: () => ui.toggleInspector() },
     {

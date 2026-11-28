@@ -493,3 +493,32 @@ Paramètres › Assistant IA
 
 - Le focus reste dans la zone de texte après « Envoyer », « Arrêter » ou « Nouvelle conversation » (le bouton cliqué change ou se désactive) : `Échap` ferme toujours la fenêtre.
 - Fermer la fenêtre n'interrompt pas la réponse en cours ; « Arrêter » l'interrompt (la partie reçue reste, marquée « réponse interrompue »).
+
+## 16. Aide à l'écriture dans l'éditeur (phase 13b)
+
+Deux boutons (**Reformuler la sélection** ✦, désactivé sans sélection, et **Aider à décrire** 🪶) apparaissent dans la barre d'outils de l'éditeur **quand l'IA est prête** ; mêmes actions par la palette (`Ctrl+K`) et les raccourcis `Alt+Maj+R` / `Alt+Maj+D` (personnalisables dans Paramètres › Raccourcis).
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Reformuler la sélection                                                   ✕ │
+│ ┌ Ollama · gemma3:12b — sur cet ordinateur, rien n'est envoyé sur Internet. ┐ │
+│ Seuls le texte ci-dessous et votre consigne sont envoyés… rien n'est modifié │
+│ sans votre accord.                                                           │
+│ Passage envoyé à l'assistant                                                 │
+│ ┌──────────────────────────────────────────────────────────────────────────┐ │
+│ │ Il fait nuit sur la gare.      (lecture seule ; modifiable pour décrire) │ │
+│ └──────────────────────────────────────────────────────────────────────────┘ │
+│ 25 / 12 000 caractères                                                       │
+│ Consigne (facultatif)  [ plus sombre                                      ]  │
+│                                                   [ Proposer | Arrêter ]     │
+│ ┌ Proposition ─────────────────────────────────────────────────────────────┐ │
+│ │ La nuit écrase la gare.                                                  │ │
+│ │ Proposition prête. Elle n'est appliquée que si vous le choisissez.       │ │
+│ └──────────────────────────────────────────────────────────────────────────┘ │
+│ [Remplacer la sélection] [Insérer après la sélection] [Copier] [Refuser…]    │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **« Aider à décrire »** : la zone du haut est **modifiable** et contient la sélection (ou reste vide : l'auteur écrit quelques notes) ; sans sélection, il n'y a pas « Remplacer », et « Insérer » devient **« Insérer au curseur »**.
+- Les boutons d'application n'apparaissent **qu'une fois la réponse terminée** ; pendant l'écriture, seul « Arrêter » est proposé (la réponse arrive au fil de l'eau ; la zone d'état `role="status"` dit « L'assistant écrit… » puis « Proposition prête… »). « Autre proposition » refait la demande avec la consigne actuelle.
+- `Échap` ou ✕ ferme la fenêtre **et interrompt** la réponse ; rien n'a été modifié. Après « Remplacer » ou « Insérer », `Ctrl+Z` rétablit le texte d'origine en un geste. Si le texte visé a changé entre-temps, un message l'explique et rien n'est appliqué.

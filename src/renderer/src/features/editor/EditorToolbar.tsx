@@ -4,6 +4,7 @@ import { useEditorState } from '@tiptap/react'
 import type { Editor } from '@tiptap/core'
 import {
   Bold,
+  Feather,
   Italic,
   List,
   ListOrdered,
@@ -11,9 +12,13 @@ import {
   Redo2,
   SeparatorHorizontal,
   SlidersHorizontal,
+  Sparkles,
   Underline,
   Undo2
 } from 'lucide-react'
+import { useShortcutLabel } from '@renderer/features/commands/use-shortcut-label'
+import { useAiAssistStore } from '@renderer/store/ai-assist-store'
+import { useAiStore } from '@renderer/store/ai-store'
 import { DisplaySettings } from './DisplaySettings'
 
 type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3'
@@ -62,6 +67,12 @@ function ToolButton({
 export function EditorToolbar({ editor }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const aiAvailable = useAiStore(
+    (s) => s.state !== null && s.state.blocked === null && s.state.projectEnabled !== null
+  )
+  const openAssist = useAiAssistStore((s) => s.openFor)
+  const rephraseKey = useShortcutLabel('ai-rephrase')
+  const describeKey = useShortcutLabel('ai-describe')
 
   const state = useEditorState({
     editor,
@@ -79,6 +90,7 @@ export function EditorToolbar({ editor }: Props): React.JSX.Element {
           : e?.isActive('heading', { level: 3 })
             ? 'h3'
             : 'paragraph') as BlockStyle,
+      hasSelection: e ? !e.state.selection.empty : false,
       canUndo: e?.can().undo() ?? false,
       canRedo: e?.can().redo() ?? false
     })
@@ -196,6 +208,29 @@ export function EditorToolbar({ editor }: Props): React.JSX.Element {
       >
         <SeparatorHorizontal size={16} aria-hidden="true" />
       </ToolButton>
+
+      {aiAvailable && (
+        <>
+          <span className="editor-toolbar__sep" aria-hidden="true" />
+          <ToolButton
+            label={t('editor.toolbar.aiRephrase')}
+            shortcut={rephraseKey ?? undefined}
+            testId="tb-ai-rephrase"
+            disabled={!state?.hasSelection}
+            onClick={() => openAssist('rephrase')}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+          </ToolButton>
+          <ToolButton
+            label={t('editor.toolbar.aiDescribe')}
+            shortcut={describeKey ?? undefined}
+            testId="tb-ai-describe"
+            onClick={() => openAssist('describe')}
+          >
+            <Feather size={16} aria-hidden="true" />
+          </ToolButton>
+        </>
+      )}
 
       <span className="editor-toolbar__spacer" />
 

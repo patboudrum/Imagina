@@ -27,7 +27,9 @@ export const SHORTCUT_IDS = [
   'backup-now',
   'next-grammar-issue',
   'previous-grammar-issue',
-  'export-open'
+  'export-open',
+  'ai-rephrase',
+  'ai-describe'
 ] as const
 
 export type ShortcutId = (typeof SHORTCUT_IDS)[number]
@@ -54,7 +56,9 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<ShortcutId, readonly string[]>> 
   'backup-now': ['Mod+Shift+S'],
   'next-grammar-issue': ['Alt+ArrowDown'],
   'previous-grammar-issue': ['Alt+ArrowUp'],
-  'export-open': ['Mod+E']
+  'export-open': ['Mod+E'],
+  'ai-rephrase': ['Alt+Shift+R'],
+  'ai-describe': ['Alt+Shift+D']
 }
 
 export function isShortcutId(value: unknown): value is ShortcutId {

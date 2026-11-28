@@ -1,6 +1,12 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, safeStorage } from 'electron'
-import { parseAiSettingsPatch, parseApiKey, parseChatRequest, parseRequestId } from '@shared/ai'
+import {
+  parseAiSettingsPatch,
+  parseApiKey,
+  parseAssistRequest,
+  parseChatRequest,
+  parseRequestId
+} from '@shared/ai'
 import { parseBoolean } from '@shared/grammar-validation'
 import { AppError, fail, ok, type Result } from '@shared/errors'
 import { IPC } from '@shared/ipc'
@@ -68,6 +74,12 @@ export function registerAiIpc(manager: ProjectManager): AiService {
   ipcMain.handle(IPC.aiChat, (_event, request: unknown) =>
     guarded(() => {
       service.startChat(parseChatRequest(request))
+      return null
+    })
+  )
+  ipcMain.handle(IPC.aiAssist, (_event, request: unknown) =>
+    guarded(() => {
+      service.startAssist(parseAssistRequest(request))
       return null
     })
   )

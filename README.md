@@ -72,7 +72,7 @@ Dans le plan du Cartable, **Importer** (ou la palette `Ctrl+K`) lit un fichier *
 
 ## Assistant IA (facultatif)
 
-Désactivé par défaut. **Paramètres › Assistant IA** : l'activer, choisir **Ollama** (modèle local : rien ne quitte l'ordinateur) ou **OpenRouter** (clé d'API personnelle, chiffrée par le trousseau du système ; il faut **accepter explicitement** l'envoi des messages). Une fenêtre de conversation (bouton ✦ de l'en-tête ou palette) permet de discuter avec le modèle : **seul ce que vous y écrivez est transmis, jamais le manuscrit**. L'IA se coupe aussi **par projet**.
+Désactivé par défaut. **Paramètres › Assistant IA** : l'activer, choisir **Ollama** (modèle local : rien ne quitte l'ordinateur) ou **OpenRouter** (clé d'API personnelle, chiffrée par le trousseau du système ; il faut **accepter explicitement** l'envoi des messages). Une fenêtre de conversation (bouton ✦ de l'en-tête ou palette) permet de discuter avec le modèle : **seul ce que vous y écrivez est transmis, jamais le manuscrit**. L'IA se coupe aussi **par projet**. Dans l'éditeur, **Reformuler la sélection** (`Alt+Maj+R`) et **Aider à décrire** (`Alt+Maj+D`) montrent le texte qui sera envoyé et affichent une **proposition** que vous acceptez, refusez ou copiez : rien n'est modifié sans votre geste, et `Ctrl+Z` annule.
 
 ## Packaging
 

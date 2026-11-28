@@ -92,6 +92,21 @@ describe('i18n : familles de clés construites dynamiquement', () => {
     }
   })
 
+  it('couvre les erreurs et les libellés de l’aide à l’écriture (IA)', () => {
+    const wanted = [
+      ...['too-long', 'empty', 'empty-source', 'stale'].map((c) => `ai.assist.error.${c}`),
+      ...['titleRephrase', 'titleDescribe', 'sourceRephrase', 'sourceDescribe'].map(
+        (k) => `ai.assist.${k}`
+      ),
+      'notices.aiNoScene',
+      'notices.aiSelectText',
+      'notices.aiApplied',
+      'palette.aiRephrase',
+      'palette.aiDescribe'
+    ]
+    expect(wanted.filter((k) => !has(k))).toEqual([])
+  })
+
   it('traduit tous les codes d’erreur', () => {
     for (const code of ERROR_CODES) expect(has(`errors.${code}`), code).toBe(true)
   })

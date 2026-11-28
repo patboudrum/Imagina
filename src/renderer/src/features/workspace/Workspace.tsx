@@ -18,11 +18,13 @@ import { useResearchStore } from '@renderer/store/research-store'
 import { useImportStore } from '@renderer/store/import-store'
 import { useSearchStore } from '@renderer/store/search-store'
 import { useExportStore } from '@renderer/store/export-store'
+import { useAiAssistStore } from '@renderer/store/ai-assist-store'
 import { useAiStore } from '@renderer/store/ai-store'
 import { useSettingsStore } from '@renderer/store/settings-store'
 import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import {
+  AiAssistDialog,
   AiDialog,
   EntityInspector,
   ExportNav,
@@ -147,6 +149,7 @@ export function Workspace(): React.JSX.Element {
     void useSearchStore.getState().loadSaved()
     void useAiStore.getState().load()
     return () => {
+      useAiAssistStore.getState().reset()
       useAiStore.getState().reset()
       useSearchStore.getState().reset()
       useStatsStore.getState().reset()
@@ -308,6 +311,7 @@ export function Workspace(): React.JSX.Element {
       <StatusBar />
       <GrammarDialog />
       <AiDialog />
+      <AiAssistDialog />
       <ImportDialog />
       {!focusMode && <SearchPanel />}
       <FocusController />

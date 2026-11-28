@@ -23,7 +23,7 @@ import { useProjectStore } from '@renderer/store/project-store'
 import { useSearchStore } from '@renderer/store/search-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import { matchMentionCandidates } from '@shared/world'
-import { setCurrentEditor } from './editor-bridge'
+import { clearCurrentEditor, setCurrentEditor } from './editor-bridge'
 import { EditorToolbar } from './EditorToolbar'
 import { createEditorExtensions } from './extensions'
 import type { IssueMenuRequest } from './grammar-extension'
@@ -204,7 +204,6 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
     },
     onCreate: ({ editor: created }) => {
       editorRef.current = created
-      setCurrentEditor(created)
       publishStats(JSON.stringify(created.getJSON()))
       revealSearchHit(created, nodeId)
     },
@@ -216,6 +215,16 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       }, EMIT_INTERVAL_MS)
     }
   })
+
+  // L'éditeur affiché est celui que retrouvent la palette, les raccourcis et l'assistant IA. Il est
+  // inscrit d'après l'instance rendue (et non à sa création) : en développement, React monte puis
+  // remonte les composants (StrictMode) et deux instances peuvent exister l'une après l'autre ; on
+  // ne retire la référence que si elle désigne encore celle-ci.
+  useEffect(() => {
+    if (!editor) return
+    setCurrentEditor(editor)
+    return () => clearCurrentEditor(editor)
+  }, [editor])
 
   // Un résultat de recherche demande d'afficher une occurrence : on la sélectionne. Un éditeur qui
   // vient d'être monté se positionne lui-même en fin de texte juste après sa création : la demande
@@ -261,7 +270,6 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       emitNow()
       void autosaver.flush().finally(() => autosaver.dispose())
       saver.current = null
-      setCurrentEditor(null)
       setStats(null)
     }
   }, [nodeId, emitNow, publishStats, setStats])

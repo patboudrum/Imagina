@@ -125,7 +125,10 @@
     "focusNeedsScene": "Choisissez une scène dans le Cartable pour écrire sans distraction.",
     "typewriterOn": "Mode machine à écrire activé",
     "typewriterOff": "Mode machine à écrire désactivé",
-    "imported": "Manuscrit importé (ajouté à la fin du plan)"
+    "imported": "Manuscrit importé (ajouté à la fin du plan)",
+    "aiNoScene": "Ouvrez une scène pour utiliser l’assistant dans le texte",
+    "aiSelectText": "Sélectionnez d’abord le passage à reformuler",
+    "aiApplied": "Proposition appliquée (Ctrl+Z pour annuler)"
   },
   "errors": {
     "invalid-input": "Les informations saisies ne sont pas valides.",
@@ -309,7 +312,9 @@
     "exportOpen": "Exporter le manuscrit…",
     "exportArchive": "Créer une archive ZIP du projet…",
     "importManuscript": "Importer un manuscrit (Word, Markdown, texte)…",
-    "restoreArchive": "Restaurer une archive ZIP de projet…"
+    "restoreArchive": "Restaurer une archive ZIP de projet…",
+    "aiRephrase": "Reformuler la sélection (IA)…",
+    "aiDescribe": "Aider à décrire (IA)…"
   },
   "editor": {
     "titleLabel": "Titre de la scène",
@@ -333,7 +338,9 @@
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée",
       "sceneBreak": "Séparateur de scène",
-      "display": "Affichage de l'éditeur"
+      "display": "Affichage de l'éditeur",
+      "aiRephrase": "Reformuler la sélection (IA)",
+      "aiDescribe": "Aider à décrire (IA)"
     },
     "stats": {
       "words": "{{formatted}} mot",
@@ -1710,6 +1717,34 @@
       "thinking": "L’assistant répond…",
       "log": "Conversation avec l’assistant"
     },
-    "indicator": "IA : {{provider}}"
+    "indicator": "IA : {{provider}}",
+    "assist": {
+      "titleRephrase": "Reformuler la sélection",
+      "titleDescribe": "Aider à décrire",
+      "scope": "Seuls le texte ci-dessous et votre consigne sont envoyés à l’assistant : le reste du manuscrit n’est pas joint, et rien n’est modifié sans votre accord.",
+      "sourceRephrase": "Passage envoyé à l’assistant",
+      "sourceDescribe": "Ébauche ou notes envoyées à l’assistant",
+      "sourcePlaceholder": "Quelques mots suffisent : « la cuisine de ma grand-mère, odeur de pain, lumière du matin »",
+      "count": "{{used}} / {{max}} caractères",
+      "instruction": "Consigne (facultatif)",
+      "instructionRephrase": "Par exemple : plus court, plus soutenu, ton plus familier…",
+      "instructionDescribe": "Par exemple : ambiance inquiétante, davantage d’odeurs…",
+      "propose": "Proposer",
+      "again": "Autre proposition",
+      "proposal": "Proposition",
+      "writing": "L’assistant écrit…",
+      "ready": "Proposition prête. Elle n’est appliquée que si vous le choisissez.",
+      "replace": "Remplacer la sélection",
+      "insertAfter": "Insérer après la sélection",
+      "insertCursor": "Insérer au curseur",
+      "reject": "Refuser et fermer",
+      "close": "Fermer",
+      "error": {
+        "too-long": "Le texte est trop long ({{max}} caractères au plus). Réduisez la sélection.",
+        "empty": "L’assistant n’a rien proposé. Réessayez.",
+        "empty-source": "Il n’y a aucun texte à envoyer.",
+        "stale": "Le texte a changé depuis l’envoi : la proposition n’a pas été appliquée. Fermez la fenêtre et recommencez."
+      }
+    }
   }
 }

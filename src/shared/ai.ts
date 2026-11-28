@@ -32,7 +32,11 @@ export const AI_LIMITS = {
   /** Longueur totale maximale d'une conversation envoyée. */
   totalLength: 80_000,
   /** Longueur maximale d'une adresse de serveur. */
-  urlLength: 200
+  urlLength: 200,
+  /** Longueur maximale du passage envoyé pour être reformulé ou enrichi (≈ 2 000 mots). */
+  assistTextLength: 12_000,
+  /** Longueur maximale de la consigne facultative de l'auteur. */
+  assistInstructionLength: 300
 } as const
 
 /** Réglages de l'IA, communs à tous les projets (fichier `settings.json`). */
@@ -68,6 +72,27 @@ export interface AiChatRequest {
   /** Identifiant choisi par l'interface, répété dans chaque événement de la réponse. */
   requestId: string
   messages: AiMessage[]
+}
+
+/** Cas d'usage dans l'éditeur (phase 13b) : reformuler un passage, ou aider à décrire. */
+export const AI_ASSIST_TASKS = ['rephrase', 'describe'] as const
+export type AiAssistTask = (typeof AI_ASSIST_TASKS)[number]
+
+export function isAssistTask(value: unknown): value is AiAssistTask {
+  return typeof value === 'string' && (AI_ASSIST_TASKS as readonly string[]).includes(value)
+}
+
+/**
+ * Demande d'aide à l'écriture. L'interface ne fournit que la tâche, le passage choisi par l'auteur
+ * et sa consigne : les consignes au modèle et la mise en forme du message sont du ressort du service.
+ */
+export interface AiAssistRequest {
+  requestId: string
+  task: AiAssistTask
+  /** Le passage envoyé (sélection, ou notes de l'auteur pour « décrire »). */
+  text: string
+  /** Consigne facultative de l'auteur (« plus court », « ton plus sombre »…). */
+  instruction: string
 }
 
 /** Événement d'une réponse en flux, envoyé par le processus principal. */
@@ -269,4 +294,29 @@ export function parseChatRequest(raw: unknown): AiChatRequest {
   if (total > AI_LIMITS.totalLength) throw new AppError('invalid-input')
   if (messages[messages.length - 1]?.role !== 'user') throw new AppError('invalid-input')
   return { requestId, messages }
+}
+
+/** Demande d'aide à l'écriture : tâche connue, passage non vide et borné, consigne facultative bornée. */
+export function parseAssistRequest(raw: unknown): AiAssistRequest {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new AppError('invalid-input')
+  }
+  const v = raw as Record<string, unknown>
+  const allowed = ['requestId', 'task', 'text', 'instruction']
+  if (Object.keys(v).some((k) => !allowed.includes(k))) throw new AppError('invalid-input')
+  const requestId = parseRequestId(v['requestId'])
+  if (!isAssistTask(v['task'])) throw new AppError('invalid-input')
+  const text = v['text']
+  if (
+    typeof text !== 'string' ||
+    text.trim().length === 0 ||
+    text.length > AI_LIMITS.assistTextLength
+  ) {
+    throw new AppError('invalid-input')
+  }
+  const instruction = v['instruction'] ?? ''
+  if (typeof instruction !== 'string' || instruction.length > AI_LIMITS.assistInstructionLength) {
+    throw new AppError('invalid-input')
+  }
+  return { requestId, task: v['task'], text, instruction: instruction.trim() }
 }

@@ -1,9 +1,11 @@
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { Editor } from '@tiptap/core'
 import { DOMParser as PmDOMParser } from '@tiptap/pm/model'
 import '@renderer/i18n'
 import { createEditorExtensions, editorSchema } from '@renderer/features/editor/extensions'
+import { getCurrentEditor } from '@renderer/features/editor/editor-bridge'
 import { SceneEditor } from '@renderer/features/editor/SceneEditor'
 import { loadSceneDoc } from '@renderer/features/editor/scene-doc'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
@@ -271,6 +273,23 @@ describe('composant SceneEditor', () => {
     expect(screen.getByTestId('stat-chars')).toHaveTextContent('21 caractères')
     expect(screen.getByTestId('stat-chars-no-spaces')).toHaveTextContent('18 sans espaces')
     expect(screen.getByTestId('stat-reading')).toHaveTextContent('1 min')
+  })
+
+  it('l’éditeur affiché est celui que les commandes et l’assistant IA retrouvent (aussi en mode développement)', async () => {
+    installApi(textToDocJson('Il pleuvait sur Aval.'))
+    // En développement, React monte, démonte puis remonte les composants (StrictMode) : la
+    // référence à l'éditeur ne doit pas être perdue par ce démontage factice.
+    const { unmount } = render(
+      <StrictMode>
+        <SceneEditor nodeId={7} />
+      </StrictMode>
+    )
+    await screen.findByTestId('editor-content')
+    await waitFor(() => expect(getCurrentEditor()).not.toBeNull())
+    expect(getCurrentEditor()?.getText()).toContain('Il pleuvait sur Aval.')
+    // Au vrai démontage, elle est bien retirée.
+    unmount()
+    expect(getCurrentEditor()).toBeNull()
   })
 
   it('en mode sans distraction : outils et compteurs masqués, texte et enregistrement intacts', async () => {

@@ -185,6 +185,7 @@ const api: ImaginaApi = {
     setProjectEnabled: (enabled) => ipcRenderer.invoke(IPC.aiSetProjectEnabled, enabled),
     models: () => ipcRenderer.invoke(IPC.aiModels),
     chat: (request) => ipcRenderer.invoke(IPC.aiChat, request),
+    assist: (request) => ipcRenderer.invoke(IPC.aiAssist, request),
     cancel: (requestId) => ipcRenderer.invoke(IPC.aiCancel, requestId),
     onStream: (handler) => {
       const listener = (_event: Electron.IpcRendererEvent, payload: AiStreamEvent): void =>
