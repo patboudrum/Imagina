@@ -84,13 +84,21 @@ test('export d’un gros manuscrit : PDF complet, aperçu limité', async () => 
       const pages = Number(/Pages:\s+(\d+)/u.exec(info)?.[1])
       console.log(`${pages} pages`)
       expect(pages).toBeGreaterThan(200)
-      const last = execFileSync('pdftotext', ['-f', String(pages), '-l', String(pages), pdf, '-'], {
-        encoding: 'utf8'
-      })
+      const last = execFileSync(
+        'pdftotext',
+        ['-enc', 'UTF-8', '-f', String(pages), '-l', String(pages), pdf, '-'],
+        {
+          encoding: 'utf8'
+        }
+      )
       expect(last).toContain('forêt')
-      const first = execFileSync('pdftotext', ['-f', '1', '-l', '3', '-layout', pdf, '-'], {
-        encoding: 'utf8'
-      })
+      const first = execFileSync(
+        'pdftotext',
+        ['-enc', 'UTF-8', '-f', '1', '-l', '3', '-layout', pdf, '-'],
+        {
+          encoding: 'utf8'
+        }
+      )
       expect(first).toContain('Le chapitre 30')
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error

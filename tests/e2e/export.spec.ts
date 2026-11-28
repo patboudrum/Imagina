@@ -137,7 +137,9 @@ test('export : aperçu, formats, brouillon, modèles, statuts, archive', async (
     expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-')
     expect(statSync(pdf).size).toBeGreaterThan(2000)
     if (hasTool('pdftotext')) {
-      const out = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' })
+      const out = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', pdf, '-'], {
+        encoding: 'utf8'
+      })
       expect(out).toContain('Le Phare')
       expect(out).toContain('Table des matières')
       expect(out).toContain('Il dit')
@@ -157,7 +159,9 @@ test('export : aperçu, formats, brouillon, modèles, statuts, archive', async (
     await expect(page.getByTestId('export-done')).toBeVisible({ timeout: 60_000 })
     expect(readFileSync(draftPdf).subarray(0, 5).toString()).toBe('%PDF-')
     if (hasTool('pdftotext')) {
-      const out = execFileSync('pdftotext', ['-layout', draftPdf, '-'], { encoding: 'utf8' })
+      const out = execFileSync('pdftotext', ['-enc', 'UTF-8', '-layout', draftPdf, '-'], {
+        encoding: 'utf8'
+      })
       // Le filigrane est tourné : pdftotext le découpe lettre à lettre, on ne le cherche pas ici.
       expect(out).toContain('Scène 1')
     }
