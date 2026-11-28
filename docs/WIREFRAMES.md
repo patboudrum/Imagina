@@ -394,7 +394,7 @@ Le panneau de gauche liste les **modèles** (cinq intégrés, puis les vôtres) 
 
 ## 13. Paramètres (phase 12a, `Ctrl+,`)
 
-Le panneau de gauche liste les **sept catégories** ; la zone centrale affiche une carte par catégorie (l'inspecteur n'est pas affiché). Chaque ligne : étiquette et aide à gauche, contrôle à droite.
+Le panneau de gauche liste les **huit catégories** (la huitième, « Assistant IA », est décrite au §15) ; la zone centrale affiche une carte par catégorie (l'inspecteur n'est pas affiché). Chaque ligne : étiquette et aide à gauche, contrôle à droite.
 
 ```
 ┌────┬──────────────────┬────────────────────────────────────────────────────────────────┐
@@ -446,3 +446,50 @@ Boîte modale large (réglages à gauche, aperçu à droite ; en dessous de 760 
 - Les réglages **sans effet ne sont pas affichés** (pas de séparateur dans le document : pas de case « séparateur » ; pas d'intertitre sous les chapitres : pas de case « intertitre » ; « Ajouter dans » seulement si l'import ne crée pas de parties et que le projet en a). Un élément écarté (case décochée) est barré ; ses scènes sont grisées et ne se rétablissent pas seules.
 - `Échap` ou ✕ : abandon (rien n'est écrit). Pendant l'import : bouton « Import en cours… », boîte non fermable. Une erreur s'affiche dans la boîte (bandeau rouge) sans la fermer.
 - **Accueil** : à côté de « Ouvrir un projet… », « Restaurer une archive… » (deux boîtes natives : l'archive ZIP, puis le dossier où créer le projet).
+
+## 15. Assistant IA (phase 13a)
+
+**Paramètres › Assistant IA** (catégorie ajoutée entre « Correction » et « Sauvegardes ») et **fenêtre de conversation** (bouton ✦ de l'en-tête, visible seulement quand l'IA est prête ; ou palette « Assistant d'écriture (IA)… », qui mène aux réglages si elle n'est pas prête).
+
+```
+Paramètres › Assistant IA
+┌─ Assistant d'écriture (IA) ──────────────────────────────────────────────────────┐
+│ Facultatif et désactivé par défaut. L'assistant n'envoie jamais votre manuscrit… │
+│ Activer l'assistant IA                                                      [☑]  │
+│ Assistant IA dans ce projet                                                 [☑]  │
+│ Fournisseur                                   [OpenRouter (en ligne, clé d'API) ▾]│
+│ J'accepte que mes messages soient envoyés à openrouter.ai                   [☐]  │
+│   Ce que vous écrivez… quittera cet ordinateur… changer de fournisseur retire…   │
+│ Clé d'API OpenRouter                    [••••••••••] [Enregistrer] [Supprimer]   │
+│ Clé enregistrée, chiffrée par le trousseau du système.                           │
+│ Modèle                      [mistralai/mistral-small ▾] [Charger la liste]       │
+│ 475 modèles trouvés.                                                             │
+│ État : Prêt : OpenRouter · mistralai/mistral-small.                              │
+└──────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Désactivée : seul l'interrupteur s'affiche. **Ollama** : adresse (par défaut `http://127.0.0.1:11434`), modèle, **Détecter les modèles** ; pas de consentement ni de clé tant que l'adresse est cette machine.
+- Le champ de clé est **en écriture seule** (jamais relu) ; sans trousseau système, un avertissement explique que la clé reste en mémoire pour la session.
+- L'**état** (zone `role="status"`) dit ce qui manque : désactivé, coupé pour ce projet, accord requis, ou modèle / clé à configurer.
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Assistant d'écriture                                                      ✕ │
+│ ┌ OpenRouter · mistralai/mistral-small — vos messages sont envoyés à       ┐ │
+│ └ openrouter.ai.   (bordure d'accent si distant ; « sur cet ordinateur,    ┘ │
+│   rien n'est envoyé sur Internet » si local)                                 │
+│ Seul ce que vous écrivez ici est transmis : le manuscrit n'est pas joint.    │
+│ ┌ Conversation (role="log", aria-live) ───────────────────────────────────┐  │
+│ │                                    ┌ Vous ─────────────────────────────┐ │  │
+│ │                                    │ Un nom de ville brumeuse ?        │ │  │
+│ │ ┌ Assistant                 [Copier] ┐                                  │ │  │
+│ │ │ Havrebrume…                       │                                  │ │  │
+│ └─┴───────────────────────────────────┴──────────────────────────────────┘  │
+│ Votre message à l'assistant                                                  │
+│ [ zone de texte — Ctrl+Entrée pour envoyer                               ]   │
+│                              [Nouvelle conversation]  [Envoyer | Arrêter]    │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- Le focus reste dans la zone de texte après « Envoyer », « Arrêter » ou « Nouvelle conversation » (le bouton cliqué change ou se désactive) : `Échap` ferme toujours la fenêtre.
+- Fermer la fenêtre n'interrompt pas la réponse en cours ; « Arrêter » l'interrompt (la partie reçue reste, marquée « réponse interrompue »).

@@ -1,5 +1,14 @@
 import { useTranslation } from 'react-i18next'
-import { Archive, Keyboard, Info, Palette, PenLine, SpellCheck, Maximize2 } from 'lucide-react'
+import {
+  Archive,
+  Keyboard,
+  Info,
+  Palette,
+  PenLine,
+  Sparkles,
+  SpellCheck,
+  Maximize2
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   SETTINGS_CATEGORIES,
@@ -12,6 +21,7 @@ const ICONS: Record<SettingsCategory, LucideIcon> = {
   editor: PenLine,
   focus: Maximize2,
   correction: SpellCheck,
+  ai: Sparkles,
   backups: Archive,
   shortcuts: Keyboard,
   about: Info

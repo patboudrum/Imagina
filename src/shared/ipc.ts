@@ -1,4 +1,5 @@
 /** Contrat IPC partagé entre le processus principal, le preload et l'interface. */
+import type { AiChatRequest, AiModelInfo, AiState, AiStreamEvent, AiSettings } from './ai'
 import type { AppSettings, BackupSettings, IntegrityReport } from './app-settings'
 import type { Result } from './errors'
 import type { StatsOverview, TextScope, TextStats } from './stats'
@@ -195,6 +196,16 @@ export const IPC = {
   importApply: 'import:apply',
   importCancel: 'import:cancel',
   projectRestoreArchive: 'project:restore-archive',
+  aiState: 'ai:state',
+  aiUpdateSettings: 'ai:update-settings',
+  aiSetKey: 'ai:set-key',
+  aiClearKey: 'ai:clear-key',
+  aiSetProjectEnabled: 'ai:set-project-enabled',
+  aiModels: 'ai:models',
+  aiChat: 'ai:chat',
+  aiCancel: 'ai:cancel',
+  /** main → renderer : morceau, fin ou erreur d'une réponse de l'IA. */
+  aiStream: 'ai:stream',
   /** main → renderer : enregistrer immédiatement ce qui est en attente (fermeture imminente). */
   flushRequest: 'app:flush-request',
   /** renderer → main : l'enregistrement demandé est terminé. */
@@ -510,6 +521,25 @@ export interface ImaginaApi {
     apply(input: ImportApplyInput): Promise<Result<ImportOutcome>>
     /** Abandonne l'import en attente. */
     cancel(token: string): Promise<Result<null>>
+  }
+
+  ai: {
+    /** Réglages, clé (état seulement), interrupteur du projet, et ce qui bloque l'usage. */
+    state(): Promise<Result<AiState>>
+    /** Modifie les réglages de l'IA (changer de destination retire le consentement). */
+    updateSettings(patch: Partial<AiSettings>): Promise<Result<AiState>>
+    /** Enregistre la clé d'API ; elle ne revient jamais à l'interface. */
+    setKey(key: string): Promise<Result<AiState>>
+    clearKey(): Promise<Result<AiState>>
+    /** Autorise ou coupe l'IA pour le projet ouvert. */
+    setProjectEnabled(enabled: boolean): Promise<Result<AiState>>
+    /** Modèles du fournisseur choisi (sert aussi de test de connexion). */
+    models(): Promise<Result<AiModelInfo[]>>
+    /** Lance une réponse ; le texte arrive par `onStream`. */
+    chat(request: AiChatRequest): Promise<Result<null>>
+    cancel(requestId: string): Promise<Result<null>>
+    /** Écoute les réponses en flux ; retourne la fonction de désinscription. */
+    onStream(handler: (event: AiStreamEvent) => void): () => void
   }
 
   /**

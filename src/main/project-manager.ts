@@ -1,7 +1,8 @@
 import { AppError } from '@shared/errors'
 import type { NewProjectInput, OpenedProject, RecentProject } from '@shared/project'
+import type { AiSettings } from '@shared/ai'
 import { DEFAULT_APP_SETTINGS, type AppSettings, type BackupSettings } from '@shared/app-settings'
-import { readAppSettings, updateBackupSettings } from './data/app-settings'
+import { readAppSettings, updateAiSettings, updateBackupSettings } from './data/app-settings'
 import { addRecent, listRecents, removeRecent } from './data/recents'
 import { ProjectSession } from './data/project-session'
 
@@ -111,7 +112,7 @@ export class ProjectManager {
   getSettings(): AppSettings {
     return this.options.settingsFile
       ? readAppSettings(this.options.settingsFile)
-      : { backup: { ...DEFAULT_APP_SETTINGS.backup } }
+      : structuredClone(DEFAULT_APP_SETTINGS)
   }
 
   /** Enregistre une modification des réglages de sauvegarde ; effet immédiat sur le projet ouvert. */
@@ -120,6 +121,12 @@ export class ProjectManager {
     const next = updateBackupSettings(this.options.settingsFile, patch)
     if (this.session) this.applyBackupSettings(this.session)
     return next
+  }
+
+  /** Enregistre une modification des réglages de l'IA. */
+  updateAiSettings(patch: Partial<AiSettings>): AppSettings {
+    if (!this.options.settingsFile) throw new AppError('io-error')
+    return updateAiSettings(this.options.settingsFile, patch)
   }
 
   /** (Ré)installe la sauvegarde périodique et la rétention selon les réglages. */

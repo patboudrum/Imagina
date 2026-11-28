@@ -37,6 +37,15 @@ export const ERROR_CODES = [
   'disk-full',
   'io-error',
   'grammar-unavailable',
+  'ai-disabled',
+  'ai-not-configured',
+  'ai-consent-required',
+  'ai-unreachable',
+  'ai-auth',
+  'ai-credits',
+  'ai-rate-limit',
+  'ai-model-missing',
+  'ai-failed',
   'unknown'
 ] as const
 

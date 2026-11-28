@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSettingsStore } from '@renderer/store/settings-store'
 import { AboutPage } from './AboutPage'
+import { AiPage } from './AiPage'
 import { AppearancePage } from './AppearancePage'
 import { BackupsPage } from './BackupsPage'
 import { CorrectionPage } from './CorrectionPage'
@@ -33,6 +34,7 @@ export function SettingsStage(): React.JSX.Element {
         {category === 'editor' && <EditorPage />}
         {category === 'focus' && <FocusPage />}
         {category === 'correction' && <CorrectionPage />}
+        {category === 'ai' && <AiPage />}
         {category === 'backups' && <BackupsPage />}
         {category === 'shortcuts' && <ShortcutsPage />}
         {category === 'about' && <AboutPage />}

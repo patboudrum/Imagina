@@ -8,12 +8,14 @@ import { useCartableStore, type CartableView } from '@renderer/store/cartable-st
 import { normalize } from '@renderer/lib/normalize'
 import { useEditorSettings } from '@renderer/store/editor-settings-store'
 import { useExportStore } from '@renderer/store/export-store'
+import { useAiStore } from '@renderer/store/ai-store'
 import { useGrammarStore } from '@renderer/store/grammar-store'
 import { useImportStore } from '@renderer/store/import-store'
 import { useProjectStore } from '@renderer/store/project-store'
 import { useReferenceStore } from '@renderer/store/reference-store'
 import { useResearchStore } from '@renderer/store/research-store'
 import { useSearchStore } from '@renderer/store/search-store'
+import { useSettingsStore } from '@renderer/store/settings-store'
 import { stepHit } from '@renderer/features/search/search-actions'
 import { showInEditor } from '@renderer/features/research/reference-actions'
 import { useUiStore } from '@renderer/store/ui-store'
@@ -76,6 +78,21 @@ export function buildCommands(t: TFunction): Command[] {
       keywords: 'focus estomper phrase paragraphe sans distraction',
       run: () => useFocusSettings.getState().update({ focusLevel: level })
     })),
+    {
+      id: 'ai-assistant',
+      label: t('palette.aiAssistant'),
+      keywords: 'ia intelligence artificielle assistant ollama openrouter reformuler idees',
+      run: () => {
+        const ai = useAiStore.getState()
+        if (ai.isAvailable()) {
+          ai.openDialog()
+        } else {
+          // Pas encore prête : on mène l'auteur à la page de réglage.
+          useSettingsStore.getState().setCategory('ai')
+          ui.setSection('parametres')
+        }
+      }
+    },
     { id: 'toggle-inspector', label: t('panels.toggleInspector'), run: () => ui.toggleInspector() },
     {
       id: 'toggle-french-typography',

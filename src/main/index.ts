@@ -8,6 +8,8 @@ import type { WorkerData } from './grammar/protocol'
 import grammarWorkerPath from './grammar/worker?modulePath'
 import { resolveGrammarVendorDir } from './grammar/vendor-dir'
 import { WorkerGrammarProvider, type WorkerLike } from './grammar/worker-provider'
+import type { AiService } from './ai/ai-service'
+import { registerAiIpc } from './ai-ipc'
 import { registerIpc } from './ipc'
 import { registerResearchIpc } from './research-ipc'
 import { registerSearchIpc } from './search-ipc'
@@ -26,6 +28,7 @@ const FLUSH_TIMEOUT_MS = 4000
 
 let manager: ProjectManager
 let grammarProvider: WorkerGrammarProvider
+let aiService: AiService | undefined
 
 /** Dossier de Grammalecte : `vendor/` en développement, ressources de l'application une fois empaquetée. */
 function grammarVendorDir(): string {
@@ -169,6 +172,7 @@ if (!app.requestSingleInstanceLock()) {
     registerStatsIpc(manager)
     registerExportIpc(manager)
     registerImportIpc(manager)
+    aiService = registerAiIpc(manager)
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -186,6 +190,7 @@ if (!app.requestSingleInstanceLock()) {
     } catch (error) {
       console.error('[imagina] erreur à la fermeture du projet', error)
     }
+    aiService?.cancel()
     void grammarProvider?.dispose()
   })
 }

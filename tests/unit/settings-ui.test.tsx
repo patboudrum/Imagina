@@ -86,9 +86,9 @@ function Layout(): React.JSX.Element {
 }
 
 describe('Paramètres : navigation et pages', () => {
-  it('propose les sept catégories et change de page', () => {
+  it('propose les huit catégories et change de page', () => {
     render(<Layout />)
-    expect(within(screen.getByTestId('settings-nav')).getAllByRole('button')).toHaveLength(7)
+    expect(within(screen.getByTestId('settings-nav')).getAllByRole('button')).toHaveLength(8)
     expect(screen.getByRole('heading', { name: 'Apparence' })).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('settings-cat-editor'))
     expect(screen.getByRole('heading', { name: 'Éditeur' })).toBeInTheDocument()

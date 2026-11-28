@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AiStreamEvent } from '@shared/ai'
 import { IPC, type ImaginaApi } from '@shared/ipc'
 
 // Surface minimale et typée exposée à l'interface (aucun accès Node direct).
@@ -174,6 +175,25 @@ const api: ImaginaApi = {
     preview: (token, options) => ipcRenderer.invoke(IPC.importPreview, token, options),
     apply: (input) => ipcRenderer.invoke(IPC.importApply, input),
     cancel: (token) => ipcRenderer.invoke(IPC.importCancel, token)
+  },
+
+  ai: {
+    state: () => ipcRenderer.invoke(IPC.aiState),
+    updateSettings: (patch) => ipcRenderer.invoke(IPC.aiUpdateSettings, patch),
+    setKey: (key) => ipcRenderer.invoke(IPC.aiSetKey, key),
+    clearKey: () => ipcRenderer.invoke(IPC.aiClearKey),
+    setProjectEnabled: (enabled) => ipcRenderer.invoke(IPC.aiSetProjectEnabled, enabled),
+    models: () => ipcRenderer.invoke(IPC.aiModels),
+    chat: (request) => ipcRenderer.invoke(IPC.aiChat, request),
+    cancel: (requestId) => ipcRenderer.invoke(IPC.aiCancel, requestId),
+    onStream: (handler) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: AiStreamEvent): void =>
+        handler(payload)
+      ipcRenderer.on(IPC.aiStream, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC.aiStream, listener)
+      }
+    }
   },
 
   onFlushRequest: (handler) => {

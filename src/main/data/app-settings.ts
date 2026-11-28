@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { sanitizeAiSettings, type AiSettings } from '@shared/ai'
 import {
   sanitizeAppSettings,
   sanitizeBackupSettings,
@@ -23,6 +24,14 @@ export function updateBackupSettings(file: string, patch: Partial<BackupSettings
     ...current,
     backup: sanitizeBackupSettings({ ...current.backup, ...patch })
   }
+  writeFileAtomic(file, JSON.stringify(next, null, 2))
+  return next
+}
+
+/** Fusionne une modification des réglages de l'IA et l'enregistre (écriture atomique). */
+export function updateAiSettings(file: string, patch: Partial<AiSettings>): AppSettings {
+  const current = readAppSettings(file)
+  const next: AppSettings = { ...current, ai: sanitizeAiSettings({ ...current.ai, ...patch }) }
   writeFileAtomic(file, JSON.stringify(next, null, 2))
   return next
 }

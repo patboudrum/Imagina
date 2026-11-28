@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Maximize2, PanelRight, Search, ShieldCheck, X } from 'lucide-react'
+import { Maximize2, PanelRight, Search, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { CartableStage } from '@renderer/features/cartable/CartableStage'
 import { NodeInspector } from '@renderer/features/cartable/NodeInspector'
 import { OutlinePanel } from '@renderer/features/cartable/OutlinePanel'
@@ -18,10 +18,12 @@ import { useResearchStore } from '@renderer/store/research-store'
 import { useImportStore } from '@renderer/store/import-store'
 import { useSearchStore } from '@renderer/store/search-store'
 import { useExportStore } from '@renderer/store/export-store'
+import { useAiStore } from '@renderer/store/ai-store'
 import { useSettingsStore } from '@renderer/store/settings-store'
 import { useStatsStore } from '@renderer/store/stats-store'
 import { useWorldStore } from '@renderer/store/world-store'
 import {
+  AiDialog,
   EntityInspector,
   ExportNav,
   ExportStage,
@@ -113,6 +115,10 @@ export function Workspace(): React.JSX.Element {
   const focusKey = useShortcutLabel('toggle-focus-mode')
   const searchKey = useShortcutLabel('search-project')
   const paletteKey = useShortcutLabel('palette')
+  const aiAvailable = useAiStore(
+    (s) => s.state !== null && s.state.blocked === null && s.state.projectEnabled !== null
+  )
+  const openAi = useAiStore((s) => s.openDialog)
 
   const isCartable = section === 'cartable' && hasProject
   const isWorld = section === 'monde' && hasProject
@@ -139,7 +145,9 @@ export function Workspace(): React.JSX.Element {
   useEffect(() => {
     if (!projectPath) return
     void useSearchStore.getState().loadSaved()
+    void useAiStore.getState().load()
     return () => {
+      useAiStore.getState().reset()
       useSearchStore.getState().reset()
       useStatsStore.getState().reset()
       useExportStore.getState().reset()
@@ -210,6 +218,18 @@ export function Workspace(): React.JSX.Element {
                 data-testid="enter-focus"
               >
                 <Maximize2 size={18} aria-hidden="true" />
+              </button>
+            )}
+            {aiAvailable && (
+              <button
+                type="button"
+                className="btn btn--ghost"
+                onClick={openAi}
+                aria-label={t('palette.aiAssistant')}
+                title={t('palette.aiAssistant')}
+                data-testid="open-ai"
+              >
+                <Sparkles size={18} aria-hidden="true" />
               </button>
             )}
             <button
@@ -287,6 +307,7 @@ export function Workspace(): React.JSX.Element {
 
       <StatusBar />
       <GrammarDialog />
+      <AiDialog />
       <ImportDialog />
       {!focusMode && <SearchPanel />}
       <FocusController />

@@ -170,6 +170,7 @@ test('accessibilité : clavier, focus, réglages d’apparence et pages Paramèt
       'editor',
       'focus',
       'correction',
+      'ai',
       'backups',
       'shortcuts',
       'about'
@@ -177,6 +178,28 @@ test('accessibilité : clavier, focus, réglages d’apparence et pages Paramèt
       await page.getByTestId(`settings-cat-${category}`).click()
       problems.push(...(await audit(page, `parametres/${category}/contraste`)))
     }
+    // Assistant IA : page développée (Ollama, puis OpenRouter avec consentement et clé), et fenêtre
+    // de conversation (aucune connexion n'est établie tant qu'aucun message n'est envoyé).
+    await page.getByTestId('settings-cat-ai').click()
+    await page.getByTestId('settings-ai-enabled').check()
+    await page.getByTestId('settings-ai-model').fill('llama3')
+    await page.getByTestId('settings-ai-model').blur()
+    problems.push(...(await audit(page, 'parametres/ai/ollama')))
+    await page.getByTestId('settings-ai-provider').selectOption('openrouter')
+    await expect(page.getByTestId('settings-ai-consent')).toBeVisible()
+    problems.push(...(await audit(page, 'parametres/ai/openrouter')))
+    await page.getByTestId('settings-ai-provider').selectOption('ollama')
+    await page.getByTestId('settings-ai-model').fill('llama3')
+    await page.getByTestId('settings-ai-model').blur()
+    await page.getByTestId('nav-cartable').click()
+    await page.getByTestId('open-ai').click()
+    await expect(page.getByTestId('ai-dialog')).toBeVisible()
+    problems.push(...(await audit(page, 'assistant IA/fenêtre')))
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('ai-dialog')).toHaveCount(0)
+    await page.getByTestId('nav-parametres').click()
+    await page.getByTestId('settings-cat-ai').click()
+    await page.getByTestId('settings-ai-enabled').uncheck()
     await page.getByTestId('settings-cat-editor').click()
     await page.getByTestId('settings-page-sepia').click()
     await expect(page.getByTestId('settings-preview')).toHaveAttribute('data-editor-theme', 'sepia')

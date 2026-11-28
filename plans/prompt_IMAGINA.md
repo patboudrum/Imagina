@@ -80,7 +80,7 @@ Tu communiques avec moi **en français**. Le code, les noms de variables et les 
 | Export | Mode **brouillon** et mode **final** vers PDF, EPUB, DOCX, TXT, etc. (voir 5.6) |
 | Statistiques | Mots et caractères écrits par jour, etc. (voir 5.9) |
 | Mode hors ligne | Complet |
-| IA | **Optionnelle et désactivable**, prévue pour une **phase ultérieure** (voir 5.10) |
+| IA | **Optionnelle et désactivable**, prévue en **phase 13** (voir 5.10) |
 
 ---
 
@@ -177,8 +177,8 @@ Espace de notes de recherche liées au roman en cours, acceptant **plusieurs for
 - Statistiques du texte : nombre de mots, caractères (avec/sans espaces), phrases, paragraphes, longueur moyenne des phrases, mots les plus fréquents, répétitions (en option).
 - Filtres de période (7 jours, 30 jours, année, personnalisée) ; export CSV.
 
-### 5.10 IA (PHASE ULTÉRIEURE, OPTIONNELLE, DÉSACTIVABLE)
-- À **ne pas implémenter avant la fin des phases principales**, mais **prévoir l'architecture** (interface « fournisseur d'IA » abstraite, paramètres, point d'extension).
+### 5.10 IA (PHASE 13, OPTIONNELLE, DÉSACTIVABLE)
+- À **ne pas implémenter avant la phase 13** (après la finition, avant le packaging), mais **prévoir l'architecture** (interface « fournisseur d'IA » abstraite, paramètres, point d'extension).
 - Fournisseurs possibles : **LLM local (ex. Ollama, llama.cpp)** ou **clé API personnelle** stockée de façon sécurisée (trousseau du système).
 - Cas d'usage : reformulation, résumé de scène, génération d'idées, aide aux questionnaires de personnages, détection d'incohérences, aide à la description.
 - **Désactivable globalement et par projet**, aucune donnée envoyée sans consentement explicite, indication claire quand l'IA est utilisée.
@@ -230,8 +230,8 @@ Espace de notes de recherche liées au roman en cours, acceptant **plusieurs for
 | **10** | **Statistiques** : suivi quotidien des mots/caractères, graphiques, calendrier de chaleur, séries, objectifs et échéances, export CSV. |
 | **11** | **Exportation** : mode brouillon et final, PDF, EPUB, DOCX, TXT, Markdown, HTML, modèles et aperçu, périmètre d'export. |
 | **12** | **Finition** : performance sur gros projets, accessibilité, raccourcis, import DOCX/Markdown, polissage UX, tests multiplateformes (Windows 11 / Fedora KDE). |
-| **13** | **Packaging** : AppImage/Flatpak/RPM, installateur Windows, documentation de build. |
-| **14** | **IA optionnelle** (si désirée) : fournisseur local (Ollama) ou clé API, cas d'usage choisis, désactivable. |
+| **13** | **IA optionnelle** (phase officielle) : fournisseur local (Ollama) ou clé API, cas d'usage choisis, désactivable. |
+| **14** | **Packaging** : AppImage/Flatpak/RPM, installateur Windows, documentation de build. |
 
 *(L'agent peut proposer de réordonner ou subdiviser les phases s'il y voit un avantage technique, mais doit me le justifier et obtenir mon accord.)*
 

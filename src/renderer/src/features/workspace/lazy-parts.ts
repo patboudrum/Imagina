@@ -49,6 +49,9 @@ export const ImportDialog = deferred(() =>
 export const GrammarDialog = deferred(() =>
   import('@renderer/features/editor/GrammarDialog').then((m) => ({ default: m.GrammarDialog }))
 )
+export const AiDialog = deferred(() =>
+  import('@renderer/features/ai/AiDialog').then((m) => ({ default: m.AiDialog }))
+)
 export const FocusBar = deferred(() =>
   import('@renderer/features/focus/FocusBar').then((m) => ({ default: m.FocusBar }))
 )

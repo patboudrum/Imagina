@@ -1,4 +1,5 @@
 /** Réglages de l'application (communs à tous les projets), enregistrés dans le dossier utilisateur. */
+import { DEFAULT_AI_SETTINGS, sanitizeAiSettings, type AiSettings } from './ai'
 import { AppError } from './errors'
 
 /** Intervalles proposés pour la sauvegarde automatique, en minutes. */
@@ -19,6 +20,7 @@ export interface BackupSettings {
 
 export interface AppSettings {
   backup: BackupSettings
+  ai: AiSettings
 }
 
 export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
@@ -27,7 +29,10 @@ export const DEFAULT_BACKUP_SETTINGS: BackupSettings = {
   keepDailyDays: 14
 }
 
-export const DEFAULT_APP_SETTINGS: AppSettings = { backup: { ...DEFAULT_BACKUP_SETTINGS } }
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  backup: { ...DEFAULT_BACKUP_SETTINGS },
+  ai: { ...DEFAULT_AI_SETTINGS }
+}
 
 function intIn(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
@@ -57,7 +62,7 @@ export function sanitizeBackupSettings(raw: unknown): BackupSettings {
 
 export function sanitizeAppSettings(raw: unknown): AppSettings {
   const v = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
-  return { backup: sanitizeBackupSettings(v['backup']) }
+  return { backup: sanitizeBackupSettings(v['backup']), ai: sanitizeAiSettings(v['ai']) }
 }
 
 /** Validation stricte d'une modification demandée par l'interface (refus, jamais de correction muette). */

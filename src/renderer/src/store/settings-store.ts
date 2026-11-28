@@ -9,6 +9,7 @@ export const SETTINGS_CATEGORIES = [
   'editor',
   'focus',
   'correction',
+  'ai',
   'backups',
   'shortcuts',
   'about'

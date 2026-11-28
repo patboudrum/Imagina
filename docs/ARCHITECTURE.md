@@ -23,6 +23,7 @@ src/
     stats-ipc.ts       Handlers IPC des statistiques (aperçu, analyse du texte, date limite, export CSV via boîte de dialogue)
     export-ipc.ts      Handlers IPC de l'export (aperçu, export avec boîte « Enregistrer sous », modèles, couverture, archive du projet, « afficher dans le dossier »)
     (réglages)         `data/app-settings.ts` : `settings.json` du dossier utilisateur (sauvegarde automatique) ; `shared/app-settings.ts` : types, bornes, validation (pure)
+    ai-ipc.ts          Handlers IPC de l'IA (réglages, clé, modèles, conversation en flux) ; branche `safeStorage` d'Electron sur le magasin de clé
     import-ipc.ts      Handlers IPC de l'import (choix du fichier, aperçu, application, annulation) et de la restauration d'une archive de projet (deux boîtes natives)
     export-pdf.ts      PDF : fenêtre Chromium cachée (sans script, sans réseau, session isolée) + `printToPDF` ; seule partie de l'export qui dépend d'Electron
     export/            Composition des exports SANS dépendance à Electron (testable seule) : model, typography, text, html, docx, epub, zip-writer, image, labels, export-service
@@ -54,6 +55,7 @@ src/
       zip-file.ts        Lecture d'un ZIP sur disque, entrée par entrée, vérifiée (taille annoncée, CRC)
       archive-restore.ts Restauration d'une archive de projet : plan d'extraction sûr, dossier temporaire, base vérifiée, renommage
       zip-reader.ts      Lecture minimale d'un ZIP en mémoire (répertoire central, stocké/deflate, taille décompressée bornée)
+    ai/                IA optionnelle SANS dépendance à Electron (testable seule) : provider (interface AiProvider), http (appel sans redirection, lecture ligne à ligne, codes d'erreur), ollama-provider, openrouter-provider, secret-store (clé chiffrée par un SecretCipher injecté), ai-service (interrupteurs, consentement, flux annulable)
     import/            Import d'un manuscrit SANS dépendance à Electron : model (blocs intermédiaires, nettoyage, titres repérés, typographie, blocs → document de l'éditeur), text-import / markdown-import / docx-import (un lecteur par format), plan (blocs → parties / chapitres / scènes, aperçu, arbre à insérer), import-service (lecture du fichier, aperçu, application, import en attente)
     grammar/           Correction française SANS dépendance à Electron (testable seule)
       provider.ts        Interface GrammarProvider (check, suggest, setDictionary, setIgnoredRules, setOptions)
@@ -287,6 +289,16 @@ Tables **ajoutées plus tard par migrations** (chaque phase crée les siennes) :
 - **Erreurs IPC** : jamais d'exception brute côté interface ; `Result<T>` avec un code (`shared/errors.ts`) traduit via `errors.<code>` dans `fr.json`.
 - **Chemins** : `projects.open(path)` n'accepte qu'un chemin présent dans les projets récents ; sinon boîte de dialogue native.
 
-## Extensibilité (IA, phase 14)
+## IA optionnelle (phase 13a, ADR-022)
 
-Les services futurs (`grammar`, `ai`, `export`…) seront enregistrés comme modules du processus principal derrière des interfaces abstraites (`GrammarProvider`, `AiProvider`), activables globalement et par projet.
+Désactivée par défaut ; deux interrupteurs (global dans `settings.json`, par projet dans la table `setting`) ; un fournisseur distant exige un consentement explicite. Les appels réseau se font **dans le processus principal** (`ai/ai-service.ts`) derrière l'interface `AiProvider` (Ollama, OpenRouter) ; l'interface (renderer) n'a pas d'accès réseau (CSP `connect-src 'self'`) et ne reçoit jamais la clé d'API.
+
+```
+renderer (ai-store, AiPage, AiDialog) ──IPC ai:*──▶ ai-ipc.ts ──▶ AiService ──▶ OllamaProvider ──▶ http://127.0.0.1:11434
+        ▲                                                    │              └─▶ OpenRouterProvider ─▶ https://openrouter.ai/api/v1
+        └──────────── événements ai:stream (delta/done/error)┘  SecretStore ◀─ safeStorage (trousseau) ; ai-key.bin chiffré
+```
+
+- **IPC** : `ai:state`, `ai:update-settings`, `ai:set-key`, `ai:clear-key`, `ai:set-project-enabled`, `ai:models`, `ai:chat` (rend la main aussitôt), `ai:cancel` ; événements `ai:stream`. Validation stricte dans `shared/ai.ts` (réglages, clé, conversation bornée à 40 messages / 80 000 signes).
+- **Réglages** (`AppSettings.ai`) : `enabled`, `provider`, `ollamaUrl`, `ollamaModel`, `openrouterModel`, `remoteConsent`. **La clé n'est jamais dans `settings.json`.**
+- **13b** (à venir) : cas d'usage branchés sur l'éditeur (reformuler la sélection, aider à décrire) ; ils s'appuieront sur `AiService.startChat` et n'enverront du texte du projet que par un geste explicite de l'auteur.

@@ -105,6 +105,7 @@ const SETTING_DAILY_GOAL = 'goal.daily'
 const SETTING_DEADLINE = 'goal.deadline'
 const SETTING_GRAMMAR_ENABLED = 'grammar.enabled'
 const SETTING_GRAMMAR_OPTIONS = 'grammar.options'
+const SETTING_AI_ENABLED = 'ai.enabled'
 /** Taille maximale d'un document enregistré (protège contre une entrée aberrante). */
 const MAX_CONTENT_BYTES = 20 * 1024 * 1024
 /** À l'ouverture, une sauvegarde est faite si la dernière date de plus d'une heure. */
@@ -753,6 +754,22 @@ export class ProjectSession {
       charsAdded: r['chars_added'] as number,
       charsRemoved: r['chars_removed'] as number
     }
+  }
+
+  // ───────────────────────── IA optionnelle ─────────────────────────
+
+  /** Autorisée par défaut dans un projet (si l'IA est activée globalement) ; l'auteur peut la couper pour ce projet. */
+  isAiEnabled(): boolean {
+    this.assertOpen()
+    return getSetting(this.db, SETTING_AI_ENABLED) !== 'false'
+  }
+
+  setAiEnabled(enabled: boolean): boolean {
+    return this.transaction(() => {
+      setSetting(this.db, SETTING_AI_ENABLED, enabled ? 'true' : 'false')
+      this.dirtySinceBackup = true
+      return enabled
+    })
   }
 
   // ───────────────────────── Correction française ─────────────────────────
