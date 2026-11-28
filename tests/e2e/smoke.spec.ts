@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -24,6 +25,19 @@ async function launch(userDataDir: string): Promise<{ app: ElectronApplication; 
     env
   })
   return { app, page: await app.firstWindow() }
+}
+
+/**
+ * Arrêt brutal. Sous Linux, SIGKILL sur le processus principal suffit (les processus enfants de
+ * Chromium meurent avec lui). Sous Windows, ils survivraient un instant et garderaient le profil
+ * verrouillé : on tue donc tout l'arbre.
+ */
+function killProcessTree(child: ReturnType<ElectronApplication['process']>): void {
+  if (process.platform === 'win32' && child.pid) {
+    spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'])
+  } else {
+    child.kill('SIGKILL')
+  }
 }
 
 /** Écrit à la fin de l'éditeur (frappe réelle : les règles de saisie s'appliquent). */
@@ -105,7 +119,7 @@ test('crée un projet, écrit, ferme, rouvre ; survit à un arrêt brutal', asyn
     await write(page, ' Texte ajouté juste avant le plantage.')
     await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved')
     const exited = new Promise<void>((resolve) => app.process().once('exit', () => resolve()))
-    app.process().kill('SIGKILL')
+    killProcessTree(app.process())
     await exited
 
     // Relance : le plantage est détecté, aucun texte n'est perdu

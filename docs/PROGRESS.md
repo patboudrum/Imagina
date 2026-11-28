@@ -422,7 +422,7 @@ Comment tester manuellement (`npm run dev`, IA activée et un modèle choisi) :
 - `node:sqlite` est encore marqué « expérimental » dans la documentation de Node (l'API utilisée est stable en pratique, SQLite 3.53 avec FTS5 vérifié dans Electron 45). Voir ADR-007 pour le plan de repli (`better-sqlite3`).
 - Les sauvegardes sont des copies complètes de la base (pas de compression) : à surveiller si des images volumineuses sont un jour stockées dans la base (elles iront dans `assets/`, hors base).
 - Aucun verrou inter-processus sur un projet : l'instance unique de l'application empêche l'ouverture simultanée ; un projet synchronisé via un cloud pendant qu'il est ouvert reste déconseillé (ADR-002).
-- Non testé sous Windows 11 (aucune machine disponible) ; vérifié sous Fedora (Wayland).
+- Développé et essayé à la main sous Fedora (Wayland). **Sous Windows 11, seuls les tests automatiques ont été lancés** (voir « Premier passage sous Windows 11 » plus bas) : aucun essai à la main de l'interface, de l'export ni du trousseau.
 - Le thème « Papier / Sépia » de l'éditeur (bonus) n'est pas encore présent.
 - L'historique d'annulation est propre à chaque scène ouverte : il est perdu au changement de scène (le texte, lui, est toujours enregistré).
 - Les réglages d'affichage et l'objectif de séance sont stockés dans le navigateur intégré (`localStorage`), communs à tous les projets ; la section Paramètres (phase 12a) les **affiche et les modifie** mais ne les déplace pas (voir ADR-019).
@@ -503,6 +503,25 @@ Comment tester manuellement (`npm run dev`, IA activée et un modèle choisi) :
 - **Fenêtres modales** : le piège de focus s'applique à tout élément `aria-modal="true"` du document ; un menu ou une info-bulle ajoutés **hors** de la fenêtre (portail) ne pourraient plus recevoir le focus pendant qu'elle est ouverte (aucun à ce jour). Les panneaux non modaux (`aria-modal="false"`, p. ex. la recherche) ne sont pas piégés.
 - **Page d'écriture papier / sépia** : s'applique à la zone de texte et au manuscrit, pas à la barre d'outils de l'éditeur ni aux cartes ; les soulignements de la correction gardent leurs couleurs (testées sur ces fonds).
 - Export : le périmètre (sélection, statuts) n'est pas mémorisé d'une session à l'autre (volontairement : des identifiants du projet n'ont pas à survivre) ; les réglages (format, mode, contenu, mise en page) le sont.
+
+## Premier passage sous Windows 11 (outillage, hors phase)
+
+Le projet a été développé entièrement sous Fedora, puis cloné depuis GitHub sur une machine Windows 11 (Node 24.21, `core.autocrlf=true` neutralisé par `.gitattributes`). Premier `npm run check` et `npx playwright test` : voir ci-dessous. Résultat après correctifs : **1249/1249 tests unitaires** (hors instabilité sous charge, plus bas) et **27/27 tests e2e**, sur plusieurs exécutions.
+
+Corrigé :
+
+- **Bug de l'application** : `openDatabase` (`src/main/data/database.ts`) laissait le fichier SQLite ouvert quand un `PRAGMA` échouait (base corrompue). Sous Windows, `restoreFromBackup` ne pouvait alors pas renommer la base (`EBUSY`) : la restauration automatique depuis une sauvegarde échouait. Le handle est maintenant fermé avant de relancer l'erreur.
+- **Tests unitaires** (`tests/unit/data/helpers.ts`) : de nombreux tests ne fermaient pas leur `ProjectSession` ; Linux supprime un fichier ouvert, pas Windows (`EPERM`, 54 échecs). `registerTmpCleanup()` ferme maintenant toute session ouverte pendant le test avant de supprimer les dossiers temporaires, avec quelques tentatives.
+- **`crash.test.ts`** : Windows n'a pas de signaux ; `process.kill(…, 'SIGKILL')` donne un code de sortie non nul sans signal. Le test vérifie ce code sous Windows (et le signal ailleurs).
+- **Délai des tests** (`vitest.config.mts`) : `testTimeout` à 30 s. Les tests qui écrivent des bases en `synchronous=FULL` (fsync par transaction) dépassaient 5 s sous Windows et sous charge (`backups.test.ts`, `export/performance.test.ts`).
+- **e2e « survit à un arrêt brutal »** (`tests/e2e/smoke.spec.ts`) : sous Windows, tuer le seul processus principal laisse les processus enfants de Chromium encore vivants et le profil verrouillé ; la relance se fermait aussitôt (instance unique). Le test tue maintenant l'arbre entier (`taskkill /T /F`) sous Windows ; `SIGKILL` inchangé ailleurs. Seul le test a changé, pas l'application.
+
+Points d'attention :
+
+- **Premier passage e2e après un build** : 8 tests ont échoué, dont au moins deux (`focus`, `grammar`) sur « Electron failed to install correctly » dès `electron.launch` (la sortie des autres a été tronquée), puis plus jamais (le binaire est bien installé ; ils passaient seuls). Cause **non établie** (hypothèse : premier lancement d'`electron.exe` ralenti par l'antivirus). Si cela se reproduit, relancer.
+- **Instabilité sous charge** (déjà connue) : sur 6 exécutions complètes, une a échoué sur `research-ui.test.tsx` (« une erreur d'enregistrement est signalée… », `waitFor` de 1 s). Non corrigé. Une autre fois, `export/performance.test.ts` a pris **41 s** (≈ 3 s d'habitude) et dépassé le délai de 30 s, puis est repassé aussitôt : pic d'I/O disque ponctuel sur la machine (cause non établie). Si cela devient fréquent, réduire le nombre de transactions de la préparation du test.
+- **Toujours à essayer à la main sous Windows 11** : rendu des espaces fines insécables (U+202F) avec Literata, export PDF (polices système), plein écran, Word et EPUB, trousseau (`safeStorage`, clé OpenRouter), HiDPI et contraste forcé, lecteur d'écran (NVDA). Les mentions « non testé sous Windows 11 » ci-dessus restent donc vraies pour ces points.
+- **Règle pour la suite** : un fichier SQLite ou autre doit être fermé avant d'être supprimé ou renommé ; ne pas compter sur les signaux POSIX. Chaque phase gagnerait à être validée sur les deux plateformes **avant** son commit.
 
 ## Prochaine étape : Phase 14 (Packaging)
 

@@ -4,13 +4,24 @@ import type { IntegrityReport } from '@shared/app-settings'
 /** Ouvre une base SQLite avec les réglages de robustesse d'IMAGINA. */
 export function openDatabase(filePath: string, options: { readOnly?: boolean } = {}): DatabaseSync {
   const db = new DatabaseSync(filePath, { readOnly: options.readOnly ?? false })
-  db.exec('PRAGMA busy_timeout = 5000')
-  db.exec('PRAGMA foreign_keys = ON')
-  if (!options.readOnly) {
-    // WAL : écritures atomiques et reprise automatique après un arrêt brutal.
-    db.exec('PRAGMA journal_mode = WAL')
-    // FULL : chaque transaction validée est écrite sur disque (aucune perte même en cas de coupure).
-    db.exec('PRAGMA synchronous = FULL')
+  try {
+    db.exec('PRAGMA busy_timeout = 5000')
+    db.exec('PRAGMA foreign_keys = ON')
+    if (!options.readOnly) {
+      // WAL : écritures atomiques et reprise automatique après un arrêt brutal.
+      db.exec('PRAGMA journal_mode = WAL')
+      // FULL : chaque transaction validée est écrite sur disque (aucune perte même en cas de coupure).
+      db.exec('PRAGMA synchronous = FULL')
+    }
+  } catch (error) {
+    // Fichier illisible : on libère le handle, sinon Windows interdit ensuite de le renommer
+    // (restauration depuis une sauvegarde) ou de le supprimer.
+    try {
+      db.close()
+    } catch {
+      /* rien à faire */
+    }
+    throw error
   }
   return db
 }

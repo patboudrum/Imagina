@@ -29,13 +29,23 @@ describe('arrêt brutal du processus (SIGKILL)', () => {
       `
     )
     const child = spawnSync(process.execPath, [script, dbPath], { encoding: 'utf8' })
-    expect(child.signal).toBe('SIGKILL')
+    if (process.platform === 'win32') {
+      // Windows n'a pas de signaux : process.kill(…, 'SIGKILL') termine brutalement le processus
+      // avec un code de sortie non nul et sans signal rapporté.
+      expect(child.stderr).toBe('')
+      expect(child.status).not.toBe(0)
+    } else {
+      expect(child.signal).toBe('SIGKILL')
+    }
 
     const db = openDatabase(dbPath)
-    expect(isIntegrityOk(db)).toBe(true)
-    const rows = db.prepare('SELECT v FROM t ORDER BY id').all() as { v: string }[]
-    expect(rows).toHaveLength(50)
-    expect(rows.some((r) => r.v === 'non validé')).toBe(false)
-    db.close()
+    try {
+      expect(isIntegrityOk(db)).toBe(true)
+      const rows = db.prepare('SELECT v FROM t ORDER BY id').all() as { v: string }[]
+      expect(rows).toHaveLength(50)
+      expect(rows.some((r) => r.v === 'non validé')).toBe(false)
+    } finally {
+      db.close()
+    }
   })
 })
