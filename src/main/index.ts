@@ -90,13 +90,17 @@ function createWindow(): BrowserWindow {
   win.once('ready-to-show', () => win.show())
 
   // L'interface suit l'état réel du plein écran (le système peut le quitter sans elle).
-  const notifyFullScreen = (fullScreen: boolean): void => {
+  // On envoie l'état de la fenêtre AU MOMENT de la notification, pas la valeur de l'évènement :
+  // sous Windows les évènements arrivent de façon asynchrone, et une « sortie » tardive (F11
+  // pressé juste après une sortie) ferait sinon quitter le mode alors que la fenêtre est de
+  // nouveau en plein écran.
+  const notifyFullScreen = (): void => {
     if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
-      win.webContents.send(IPC.fullScreenChanged, fullScreen)
+      win.webContents.send(IPC.fullScreenChanged, win.isFullScreen())
     }
   }
-  win.on('enter-full-screen', () => notifyFullScreen(true))
-  win.on('leave-full-screen', () => notifyFullScreen(false))
+  win.on('enter-full-screen', notifyFullScreen)
+  win.on('leave-full-screen', notifyFullScreen)
 
   // Fermeture sûre : l'interface enregistre d'abord son texte en attente, puis le projet
   // est fermé proprement (sauvegarde, checkpoint de la base) avant de détruire la fenêtre.

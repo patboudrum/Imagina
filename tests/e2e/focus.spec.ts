@@ -174,3 +174,44 @@ test('mode sans distraction : interface masquée, machine à écrire, focus, sor
     await app.close()
   }
 })
+
+// Régression (CI Windows) : le système annonce la sortie du plein écran de façon asynchrone. Un
+// évènement « sortie » arrivé alors que la fenêtre est de nouveau en plein écran (F11 pressé
+// juste après une sortie) ne doit pas faire quitter le mode : l'interface suit l'état réel de la
+// fenêtre, pas la valeur portée par l'évènement.
+test('un évènement « sortie du plein écran » périmé ne fait pas quitter le mode', async () => {
+  const userDataDir = mkdtempSync(join(tmpdir(), 'imagina-e2e-'))
+  const projectsDir = mkdtempSync(join(tmpdir(), 'imagina-e2e-projects-'))
+  const { app, page } = await launch(userDataDir)
+  try {
+    await stubFolderDialog(app, projectsDir)
+    await page.getByTestId('new-project').click()
+    await page.getByTestId('field-title').fill('Le Phare')
+    await page.getByTestId('create-project-submit').click()
+    await expect(page.getByTestId('workspace')).toBeVisible()
+    await page.getByTestId('add-chapter').click()
+    await page.getByTestId('add-scene').click()
+    await write(page, 'Premier paragraphe.')
+    await saved(page)
+
+    await page.getByTestId('enter-focus').click()
+    const workspace = page.getByTestId('workspace')
+    await expect(workspace).toHaveAttribute('data-focus', 'true')
+    // La fenêtre est réellement en plein écran avant de simuler l'évènement tardif.
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isFullScreen())
+      )
+      .toBe(true)
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.emit('leave-full-screen')
+    })
+    // On laisse à l'évènement le temps d'atteindre l'interface avant de conclure qu'il est ignoré.
+    await page.waitForTimeout(600)
+    await expect(workspace).toHaveAttribute('data-focus', 'true')
+    await expect(page.getByTestId('editor-content')).toContainText('Premier paragraphe.')
+  } finally {
+    await app.close()
+  }
+})
