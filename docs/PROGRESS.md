@@ -524,6 +524,12 @@ Points d'attention :
 - **Intégration continue** (`.github/workflows/ci.yml`) : GitHub Actions, matrice Ubuntu + Windows (`fail-fast: false`), Node 24 ; `npm ci`, `format:check`, `npm run check`, `build`, e2e Playwright (`xvfb-run` sous Linux). Les traces de `test-results/` sont conservées 7 jours en cas d'échec. **Écrit mais jamais exécuté** (il faut un premier envoi sur GitHub) : les points suivants ne sont pas vérifiés — polices et bibliothèques graphiques du serveur Linux pour les e2e, durée totale, instabilité des tests sous charge (voir plus haut ; aucune relance automatique n'est configurée).
 - **Règle pour la suite** : un fichier SQLite ou autre doit être fermé avant d'être supprimé ou renommé ; ne pas compter sur les signaux POSIX. Chaque phase gagnerait à être validée sur les deux plateformes **avant** son commit.
 
+## Licence et notices (outillage, avant la phase 14)
+
+Décision de l'auteur : **GPL-3.0-or-later** (ADR-024). Ajoutés : `LICENSE` (texte officiel de gnu.org), `THIRD-PARTY-NOTICES.md`, `licenses/MPL-2.0.txt`, `licenses/npm-notices.txt` (généré par `npm run notices`, 58 paquets), `package.json` et `package-lock.json` en `GPL-3.0-or-later`. **Licence du dictionnaire vérifiée : MPL 2.0** (voir `vendor/grammalecte/SOURCE.md`).
+
+**Titulaire du copyright : Patrick Boutin** (« Copyright © 2026 Patrick Boutin » dans `README.md` et `THIRD-PARTY-NOTICES.md` ; champ `author` de `package.json`). Points d'attention : aucun avis de licence n'est mis en tête des fichiers sources. Ce n'est pas un avis juridique : l'analyse de compatibilité MPL 2.0 / GPL v3 s'appuie sur le texte de la MPL 2.0.
+
 ## Prochaine étape : Phase 14 (Packaging)
 
-**14 – Packaging** : installateurs Windows 11 (NSIS) et Linux (AppImage / RPM pour Fedora KDE) avec `electron-builder`, icône, signature si possible, mises à jour (à décider), vérification de la licence du dictionnaire de Grammalecte avant distribution, **essais sur Windows 11** (reportés depuis les phases 9, 11, 12), `epubcheck` sur un EPUB exporté, essai de l'export DOCX sous Word.
+**14 – Packaging** : installateurs Windows 11 (NSIS) et Linux (AppImage / RPM pour Fedora KDE) avec `electron-builder`, icône, signature si possible, mises à jour (à décider), fournir `LICENSE`, `THIRD-PARTY-NOTICES.md` et `licenses/` dans l'application (`extraResources`), licence affichée dans l'installateur et dans Paramètres › À propos, `LICENSE.electron.txt` / `LICENSES.chromium.html` (la vérification de la licence du dictionnaire est faite : MPL 2.0), **essais sur Windows 11** (reportés depuis les phases 9, 11, 12), `epubcheck` sur un EPUB exporté, essai de l'export DOCX sous Word.

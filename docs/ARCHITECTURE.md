@@ -82,8 +82,9 @@ vendor/
 tests/
   unit/   Vitest (jsdom)
   e2e/    Playwright (lance l'app construite)
-scripts/  run.mjs (retire ELECTRON_RUN_AS_NODE)
+scripts/  run.mjs (retire ELECTRON_RUN_AS_NODE), gen-notices.mjs (génère licenses/npm-notices.txt)
 docs/     PROGRESS, ARCHITECTURE, DECISIONS, WIREFRAMES
+licenses/ MPL-2.0.txt, npm-notices.txt (généré) ; à la racine : LICENSE (GPL-3.0-or-later), THIRD-PARTY-NOTICES.md
 ```
 
 Alias : `@renderer/*` → `src/renderer/src/*`, `@shared/*` → `src/shared/*`.

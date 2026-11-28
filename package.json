@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "description": "IMAGINA – studio d'écriture pour romans et nouvelles",
   "main": "./out/main/index.js",
-  "author": "IMAGINA",
-  "license": "UNLICENSED",
+  "author": "Patrick Boutin",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "notices": "node scripts/gen-notices.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",

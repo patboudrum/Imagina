@@ -42,9 +42,15 @@ ordre que le worker officiel de l'extension (`src/main/grammar/engine.ts`). Le m
 
 ## Avant toute distribution
 
-- Reprendre les mentions de licence de ce dossier dans les notices de l'application.
-- Vérifier la licence du dictionnaire (`fr-allvars.json`, dérivé du lexique Dicollecte) sur le site du
-  projet : elle n'a pas été vérifiée ici.
+- Les mentions de licence de ce dossier sont reprises dans `THIRD-PARTY-NOTICES.md` (racine du dépôt) ;
+  les fournir dans l'application empaquetée (phase 14).
+- **Licence du dictionnaire (vérifiée le 2026-11-28)** : `fr-allvars.json` est généré à partir du lexique
+  Dicollecte (version 7.7, 2025-12-15) et est sous **MPL 2.0**. Vérifié dans `README_lexique.txt` et
+  `README_dict_fr.txt` des archives officielles `lexique-grammalecte-fr-v7.7.zip` et
+  `hunspell-french-dictionaries-v7.7.zip` (grammalecte.net/dic/), dans l'en-tête des fichiers `.aff`, et
+  recoupé avec le fichier `copyright` de Debian (`hunspell-fr`). La date du dictionnaire
+  (`sDate` : 2025-12-15) concorde avec celle de l'archive 7.7 ; la dérivation n'est pas prouvée octet par
+  octet. Compatible avec la GPL v3 (voir ADR-024).
 - Pour mettre à jour : télécharger le nouveau `.xpi`, vérifier son empreinte, remplacer les fichiers et
   relancer `npm test` (le test `GRAMMAR_OPTIONS reprend exactement les valeurs par défaut du moteur`
   détecte un changement des catégories).
