@@ -61,30 +61,6 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum npx playwright test
 
-      # Diagnostic (temporaire) : l'export PDF (printToPDF) ne se termine pas sur le serveur Windows
-      # alors qu'il fonctionne sur un Windows 11 de bureau. Le service d'impression est écarté
-      # (Spooler démarré, imprimante présente). Ce script essaie quatre configurations de
-      # printToPDF ; chaque résultat est publié en annotation (lisible via l'API GitHub).
-      - name: Diagnostic Windows (printToPDF)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          function Note($titre, $texte) { Write-Host ("::notice title=$titre::" + ($texte -replace "`r?`n", '%0A')) }
-          $electron = Join-Path $PWD 'node_modules/electron/dist/electron.exe'
-          foreach ($variante in 'app', 'options-simples', 'fenetre-libre', 'sans-gpu') {
-            $sortie = Join-Path $env:RUNNER_TEMP "pdf-$variante.txt"
-            Remove-Item $sortie -ErrorAction SilentlyContinue
-            try {
-              $p = Start-Process -FilePath $electron -ArgumentList @('scripts/diag-pdf.mjs', $variante, $sortie, '--no-sandbox') -PassThru
-              if (-not $p.WaitForExit(120000)) { $p.Kill($true); Note "pdf $variante" 'processus bloque, tue apres 120 s' }
-              elseif (Test-Path $sortie) { Note "pdf $variante" (Get-Content $sortie -Raw -Encoding utf8) }
-              else { Note "pdf $variante" "aucun resultat, code de sortie $($p.ExitCode)" }
-            } catch {
-              Note "pdf $variante erreur" "$_"
-            }
-          }
-          exit 0
-
       - name: Tests e2e (Windows)
         if: runner.os == 'Windows'
         run: npx playwright test

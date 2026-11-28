@@ -26,6 +26,7 @@ src/
     ai-ipc.ts          Handlers IPC de l'IA (réglages, clé, modèles, conversation et aide à l'écriture en flux) ; branche `safeStorage` d'Electron sur le magasin de clé
     import-ipc.ts      Handlers IPC de l'import (choix du fichier, aperçu, application, annulation) et de la restauration d'une archive de projet (deux boîtes natives)
     export-pdf.ts      PDF : fenêtre Chromium cachée (sans script, sans réseau, session isolée) + `printToPDF` ; seule partie de l'export qui dépend d'Electron
+    export-pdf-guard.ts  `isSameFile` : seule la page du document est autorisée (comparaison des fichiers réels, noms courts Windows compris)
     export/            Composition des exports SANS dépendance à Electron (testable seule) : model, typography, text, html, docx, epub, zip-writer, image, labels, export-service
     project-manager.ts Projet ouvert (un seul), récents, sauvegarde périodique (sans Electron)
     data/              Couche de données SANS dépendance à Electron (testable seule)

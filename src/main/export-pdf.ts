@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow } from 'electron'
 import { AppError } from '@shared/errors'
+import { isSameFile } from './export-pdf-guard'
 
 const PDF_TIMEOUT_MS = 180_000
 
@@ -15,7 +15,6 @@ const PDF_TIMEOUT_MS = 180_000
 export async function renderPdf(html: string): Promise<Buffer> {
   const dir = mkdtempSync(join(app.getPath('temp'), 'imagina-pdf-'))
   const file = join(dir, 'export.html')
-  const pageUrl = pathToFileURL(file).href
   let win: BrowserWindow | null = null
   const timer = { id: undefined as NodeJS.Timeout | undefined }
   try {
@@ -36,7 +35,7 @@ export async function renderPdf(html: string): Promise<Buffer> {
     const contents = win.webContents
     // Le document est autonome : toute autre requête (réseau, fichier) est refusée.
     contents.session.webRequest.onBeforeRequest((details, callback) => {
-      callback({ cancel: !(details.url.startsWith('data:') || details.url === pageUrl) })
+      callback({ cancel: !(details.url.startsWith('data:') || isSameFile(details.url, file)) })
     })
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))
     contents.on('will-navigate', (event) => event.preventDefault())
