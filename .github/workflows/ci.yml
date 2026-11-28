@@ -61,6 +61,31 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run --auto-servernum npx playwright test
 
+      # Diagnostic (temporaire) : l'export PDF (printToPDF) ne se termine pas sur le serveur Windows
+      # alors qu'il fonctionne sur un Windows 11 de bureau. Hypothèse : le service d'impression
+      # (Spooler) est arrêté. Les constats sont publiés en annotations (lisibles via l'API GitHub).
+      - name: Diagnostic Windows (service d'impression)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function Note($titre, $texte) { Write-Host ("::notice title=$titre::" + ($texte -replace "`r?`n", '%0A')) }
+          try {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $gpu = (Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }) -join ', '
+            Note 'Windows' "$($os.Caption) $($os.Version) ; GPU : $gpu ; session : $env:SESSIONNAME"
+            $svc = Get-Service -Name Spooler -ErrorAction Stop
+            Note 'Spooler avant' "etat=$($svc.Status) demarrage=$($svc.StartType)"
+            if ($svc.StartType -eq 'Disabled') { Set-Service -Name Spooler -StartupType Manual }
+            if ($svc.Status -ne 'Running') { Start-Service -Name Spooler }
+            $svc = Get-Service -Name Spooler
+            Note 'Spooler apres' "etat=$($svc.Status) demarrage=$($svc.StartType)"
+            $printers = (Get-Printer -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', '
+            Note 'Imprimantes' ($(if ($printers) { $printers } else { 'aucune' }))
+          } catch {
+            Note 'Diagnostic erreur' "$_"
+          }
+          exit 0
+
       - name: Tests e2e (Windows)
         if: runner.os == 'Windows'
         run: npx playwright test
