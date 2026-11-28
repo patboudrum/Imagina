@@ -18,23 +18,32 @@ export function useAutosaved<T>(
   })
   const saver = useRef<Autosaver | null>(null)
 
-  useEffect(() => {
-    const autosaver = new Autosaver({
+  /**
+   * L'enregistreur est créé à la première utilisation, pas seulement dans l'effet : une saisie
+   * reçue avant l'exécution des effets du composant (évènement juste après l'affichage) serait
+   * sinon ignorée sans aucune trace. Le constructeur ne démarre aucune minuterie.
+   */
+  const current = (): Autosaver =>
+    (saver.current ??= new Autosaver({
       delayMs: 700,
       maxWaitMs: 4000,
       save: (serialized) => saveRef.current(JSON.parse(serialized) as T)
-    })
-    saver.current = autosaver
+    }))
+
+  useEffect(() => {
+    const autosaver = current()
     const unregister = registerFlush(() => autosaver.flush())
     return () => {
       unregister()
       void autosaver.flush().finally(() => autosaver.dispose())
       saver.current = null
     }
+    // `current` ne dépend que de références stables : seule la fiche (scope) relance l'effet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope])
 
   return {
-    schedule: (value) => saver.current?.schedule(JSON.stringify(value)),
+    schedule: (value) => current().schedule(JSON.stringify(value)),
     flush: async () => {
       await saver.current?.flush()
     }
