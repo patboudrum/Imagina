@@ -310,6 +310,9 @@ describe('FocusBar', () => {
   })
 
   it('ouvre les réglages, qui modifient les préférences, puis les ferme (Échap, sans quitter le mode)', async () => {
+    // L'espace de travail est chargé à la demande : sous forte charge (toute la suite en parallèle),
+    // sa première transformation par Vite dépasse la seconde d'attente par défaut de findBy.
+    await import('@renderer/features/workspace/Workspace')
     render(<App />) // l'espace de travail affiche lui-même la barre en mode sans distraction
     act(() => useUiStore.getState().enterWorkspace())
     act(() => useUiStore.getState().setFocusMode(true))

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@renderer/i18n'
 import { App } from '@renderer/App'
 import { useProjectStore } from '@renderer/store/project-store'
@@ -35,11 +35,15 @@ describe('application', () => {
   it("navigue entre les sections de l'espace de travail", async () => {
     render(<App />)
     await enterWorkspace()
-    expect(screen.getByTestId('section-title')).toHaveTextContent('Cartable')
+    // Les parties différées de l'espace de travail se résolvent en tâche de fond : sous charge, le
+    // titre peut changer un peu après le clic, d'où l'attente plutôt que la vérification immédiate.
+    await waitFor(() => expect(screen.getByTestId('section-title')).toHaveTextContent('Cartable'))
     fireEvent.click(screen.getByTestId('nav-monde'))
-    expect(screen.getByTestId('section-title')).toHaveTextContent('Monde')
+    await waitFor(() => expect(screen.getByTestId('section-title')).toHaveTextContent('Monde'))
     fireEvent.click(screen.getByTestId('nav-statistiques'))
-    expect(screen.getByTestId('section-title')).toHaveTextContent('Statistiques')
+    await waitFor(() =>
+      expect(screen.getByTestId('section-title')).toHaveTextContent('Statistiques')
+    )
   })
 
   it("masque et affiche l'inspecteur", async () => {
