@@ -5,5 +5,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 30_000,
   retries: 0,
-  reporter: 'list'
+  // En intégration continue, `github` publie chaque échec en annotation (lisible sans connexion
+  // via l'API, en plus de la page du run).
+  reporter: process.env['CI'] ? [['list'], ['github']] : 'list'
 })
