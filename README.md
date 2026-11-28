@@ -38,6 +38,8 @@ npm run test:e2e     # build + test e2e Electron (Playwright)
 npm run check        # typecheck + lint + tests unitaires
 ```
 
+L'intégration continue ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lance sur GitHub, à chaque envoi sur `master` et à chaque demande de fusion, sous **Linux et Windows** : `format:check`, `npm run check`, la compilation et les tests e2e (affichage virtuel `xvfb` sous Linux).
+
 ## Projets
 
 Un projet est un dossier `Titre.imagina/` : `project.db` (SQLite, source de vérité), `assets/` (fichiers importés), `backups/` (sauvegardes rotatives). Pour sauvegarder un projet, copiez simplement le dossier **application fermée** (ou utilisez les copies de `backups/`, qui contiennent la base mais **pas encore les fichiers de `assets/`** : images des fiches du Monde, documents de recherche). Les fichiers d'un document de recherche supprimé définitivement attendent 30 jours dans `assets/trash/` avant d'être effacés.

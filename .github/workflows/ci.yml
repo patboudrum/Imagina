@@ -1,0 +1,75 @@
+# Intégration continue : vérifie chaque envoi et chaque demande de fusion sous Linux ET Windows.
+# Le projet est développé sous Fedora et livré à des utilisateurs de Windows 11 : plusieurs défauts
+# n'apparaissaient que sur l'autre plateforme (fichiers SQLite verrouillés, signaux POSIX…).
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+# Une exécution plus récente sur la même branche annule la précédente.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    name: Qualité et tests (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # une panne sous Linux ne doit pas masquer le résultat sous Windows
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: Linux
+          - os: windows-latest
+            label: Windows
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # node:sqlite exige Node ≥ 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      # Les scripts d'installation peuvent être bloqués par npm : on s'assure que le binaire
+      # d'Electron est présent (sans effet s'il l'est déjà).
+      - name: Vérifier le binaire Electron
+        run: node node_modules/electron/install.js
+
+      - name: Formatage (Prettier)
+        run: npm run format:check
+
+      - name: Types, lint et tests unitaires
+        run: npm run check
+
+      - name: Compiler l'application
+        run: npm run build
+
+      # Linux : pas d'écran sur le serveur d'intégration, on fournit un affichage virtuel.
+      - name: Tests e2e (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npx playwright test
+
+      - name: Tests e2e (Windows)
+        if: runner.os == 'Windows'
+        run: npx playwright test
+
+      - name: Conserver les traces des tests en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.label }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
