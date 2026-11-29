@@ -68,6 +68,7 @@
     "vitest": "^5.1.0",
     "zustand": "^5.0.16"
   },
+  "desktopName": "imagina.desktop",
   "homepage": "https://github.com/patboudrum/Imagina",
   "repository": {
     "type": "git",

@@ -23,7 +23,14 @@ interface BuilderConfig {
   publish: unknown
   extraResources: ExtraResource[]
   nsis: { license: string }
-  linux: { target: { target: string }[]; maintainer?: string; vendor?: string }
+  linux: {
+    target: { target: string }[]
+    maintainer?: string
+    vendor?: string
+    executableName?: string
+    syncDesktopName?: boolean
+    desktop?: { entry?: Record<string, string> }
+  }
   win: { target: { target: string }[] }
 }
 const config = load(read('electron-builder.yml')) as BuilderConfig
@@ -45,6 +52,16 @@ describe('empaquetage (electron-builder.yml)', () => {
   it('donne au RPM un mainteneur avec une adresse (exigé par fpm)', () => {
     expect(config.linux.maintainer).toMatch(/^.+ <[^<>@ ]+@[^<>@ ]+>$/)
     expect(config.linux.vendor).toBeTruthy()
+  })
+
+  // Régression : l'icône de la barre des tâches (KDE, Wayland) n'apparaissait pas : l'identifiant
+  // d'application d'Electron (desktopName) ne correspondait pas au fichier .desktop installé.
+  it('relie la fenêtre à son fichier .desktop (icône de la barre des tâches)', () => {
+    const pkg = JSON.parse(read('package.json')) as { desktopName?: string }
+    expect(pkg.desktopName).toBe(`${config.linux.executableName}.desktop`)
+    expect(config.linux.syncDesktopName).toBe(true)
+    // Forcer une autre valeur ici rouvrirait le défaut : StartupWMClass doit suivre desktopName.
+    expect(config.linux.desktop?.entry?.['StartupWMClass']).toBeUndefined()
   })
 
   it('n’embarque que le code compilé (out/) : l’interface est déjà dans le renderer', () => {

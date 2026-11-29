@@ -64,6 +64,11 @@ linux:
   maintainer: Patrick Boutin <patboudrum@users.noreply.github.com>
   vendor: Patrick Boutin
   executableName: imagina
+  # Sous Wayland (KDE), la barre des tâches relie une fenêtre à son icône par l'identifiant
+  # d'application, que Electron tire de « desktopName » (package.json). Il doit être le nom du
+  # fichier .desktop (ici imagina.desktop) ; sinon l'icône du menu s'affiche mais pas celle de la
+  # barre des tâches. StartupWMClass suit alors desktopName : ne pas le forcer ci-dessous.
+  syncDesktopName: true
   synopsis: Studio d'écriture de romans et de nouvelles, en français
   description: >-
     IMAGINA est un studio d'écriture de romans et de nouvelles, en français, entièrement local :
@@ -74,7 +79,6 @@ linux:
       Comment: Studio d'écriture de romans et de nouvelles
       Categories: Office;WordProcessor;
       Keywords: roman;nouvelle;écriture;manuscrit;
-      StartupWMClass: IMAGINA
 
 rpm:
   # Dépendances d'exécution de Chromium / Electron sur Fedora.
