@@ -92,6 +92,11 @@ npm run icon   # régénère build/icon.png depuis build/icon.svg
 
 Chaque système construit ses propres paquets : **Windows** → `IMAGINA-<version>-win-x64.exe` (installeur NSIS) ; **Linux** → `IMAGINA-<version>-linux-x64.AppImage` et `.rpm`. Sur GitHub, le workflow « Paquets » les construit sur les deux systèmes, installe réellement l'installeur Windows pour rejouer les tests, puis conserve les fichiers comme artefacts.
 
+**Prérequis pour construire les paquets Linux** (le RPM est fabriqué par l'outil `fpm`, que `electron-builder` télécharge) :
+
+- _Fedora_ : `sudo dnf install rpm-build libxcrypt-compat`. Sans `libxcrypt-compat`, la construction s'arrête avec « error while loading shared libraries: libcrypt.so.1 » : l'AppImage est produit mais pas le RPM.
+- _Ubuntu / Debian_ (ce que fait la CI) : `sudo apt-get install rpm`.
+
 Pour essayer l'application empaquetée avec les tests e2e : `IMAGINA_APP_EXECUTABLE=<chemin de l'exécutable> npx playwright test`.
 
 **Installer.** L'application **n'est pas signée** (projet personnel) et ne se met pas à jour toute seule.

@@ -550,6 +550,8 @@ Livré (branche `phase-14`) : voir ADR-025.
 
 **Premier échec Linux et correction** : la construction des paquets échouait (CI Ubuntu, et sur Fedora où l'AppImage était produit **mais pas le RPM**). Cause trouvée dans le code d'electron-builder (`FpmTarget`) : `fpm`, qui fabrique le RPM, exige un **mainteneur avec une adresse e-mail** (`linux.maintainer` ou `author.email`) ; l'AppImage est construit avant l'échec. Corrigé : `linux.maintainer` (adresse « noreply » GitHub, pas d'adresse personnelle : elle apparaît en clair dans le paquet) et `linux.vendor` ; test de non-régression dans `tests/unit/packaging.test.ts` (il échoue sans le mainteneur). Le workflow publie maintenant les lignes d'erreur d'electron-builder en annotations. **Non vérifié** : que le RPM se construise ensuite (à confirmer par la CI Linux puis sur Fedora ; si l'erreur change, elle sera dans les annotations ; `rpmbuild` est nécessaire : `sudo dnf install rpm-build`).
 
+**Prérequis de construction sous Fedora** (constaté sur la machine de l'auteur) : `sudo dnf install rpm-build libxcrypt-compat`. Sans `libxcrypt-compat`, `fpm` (fabrique le RPM) échoue avec « libcrypt.so.1 : cannot open shared object file » ; l'AppImage, construit avant, est produit. Noté dans le README. D'autres bibliothèques pourraient manquer : à consigner si elles apparaissent.
+
 **Instabilité connue** : le job Linux de la CI classique a échoué sur `cartable.spec.ts › arborescence…` (« Test timeout of 30000ms exceeded », sans autre détail), déjà vu une fois ; ce test passe en local et sur Windows. Non investigué.
 
 **Non vérifié** (à confirmer par la CI du workflow « Paquets », puis par l'auteur) :
