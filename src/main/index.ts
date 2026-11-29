@@ -14,6 +14,7 @@ import { registerIpc } from './ipc'
 import { registerResearchIpc } from './research-ipc'
 import { registerSearchIpc } from './search-ipc'
 import { registerExportIpc } from './export-ipc'
+import { watchFullScreen } from './fullscreen-sync'
 import { registerImportIpc } from './import-ipc'
 import { registerStatsIpc } from './stats-ipc'
 import { registerWorldIpc } from './world-ipc'
@@ -89,18 +90,15 @@ function createWindow(): BrowserWindow {
 
   win.once('ready-to-show', () => win.show())
 
-  // L'interface suit l'état réel du plein écran (le système peut le quitter sans elle).
-  // On envoie l'état de la fenêtre AU MOMENT de la notification, pas la valeur de l'évènement :
-  // sous Windows les évènements arrivent de façon asynchrone, et une « sortie » tardive (F11
-  // pressé juste après une sortie) ferait sinon quitter le mode alors que la fenêtre est de
-  // nouveau en plein écran.
-  const notifyFullScreen = (): void => {
+  // L'interface suit l'état réel du plein écran (le système peut le quitter sans elle). Seuls les
+  // vrais changements sont annoncés : sous Windows, quitter le mode émet un doublon de
+  // « leave-full-screen » qui, arrivé après un nouveau F11, faisait quitter le mode (voir
+  // fullscreen-sync.ts).
+  watchFullScreen(win, (fullScreen) => {
     if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
-      win.webContents.send(IPC.fullScreenChanged, win.isFullScreen())
+      win.webContents.send(IPC.fullScreenChanged, fullScreen)
     }
-  }
-  win.on('enter-full-screen', notifyFullScreen)
-  win.on('leave-full-screen', notifyFullScreen)
+  })
 
   // Fermeture sûre : l'interface enregistre d'abord son texte en attente, puis le projet
   // est fermé proprement (sauvegarde, checkpoint de la base) avant de détruire la fenêtre.

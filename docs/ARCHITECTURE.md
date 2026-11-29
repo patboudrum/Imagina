@@ -16,6 +16,7 @@
 src/
   main/
     index.ts           Fenêtre, instance unique, fermeture sûre (flush de l'interface → fermeture du projet)
+    fullscreen-sync.ts  `watchFullScreen` : n'annonce à l'interface que les vrais changements de plein écran (doublons Windows ignorés)
     ipc.ts             Handlers IPC (validation, dialogues natifs, erreurs → Result)
     world-ipc.ts       Handlers IPC du Monde (relit le dictionnaire du correcteur quand les noms changent)
     research-ipc.ts    Handlers IPC de la Recherche (dialogue d'import, « afficher dans le dossier », ouverture d'une adresse http(s) dans le navigateur)
