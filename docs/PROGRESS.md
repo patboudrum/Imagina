@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : aucune.** Phase 13b (IA dans l'éditeur : reformuler la sélection, aider à décrire) terminée et **validée par l'auteur** (essai réel en développement avec Ollama) ; la phase 14 (Packaging) suit. La phase 13 (IA optionnelle) était **scindée en deux** (ADR-022, ADR-023) : **13a** socle, fournisseurs, réglages, conversation libre ✅ (validée par l'auteur avec Ollama et OpenRouter, commit `985567c`) ; **13b** cas d'usage dans l'éditeur ✅. La phase 12 (Finition, ADR-019) est terminée : 12a ✅, 12b ✅, 12c ✅.
+- **Phase en cours : 14 (Packaging) — terminée, en attente de validation par l'auteur** (branche `phase-14`, à fusionner en un seul commit sur `master` après essais sous Windows et Fedora ; voir « Phase 14 » plus bas). Phase 13b (IA dans l'éditeur : reformuler la sélection, aider à décrire) terminée et **validée par l'auteur** (essai réel en développement avec Ollama) . La phase 13 (IA optionnelle) était **scindée en deux** (ADR-022, ADR-023) : **13a** socle, fournisseurs, réglages, conversation libre ✅ (validée par l'auteur avec Ollama et OpenRouter, commit `985567c`) ; **13b** cas d'usage dans l'éditeur ✅. La phase 12 (Finition, ADR-019) est terminée : 12a ✅, 12b ✅, 12c ✅.
 
 ## Phases
 
@@ -27,7 +27,7 @@
 | 12c – Perf., accessibilité   | ✅ Terminée                                      |
 | 13a – IA : socle             | ✅ Terminée                                      |
 | 13b – IA : cas d'usage       | ✅ Terminée                                      |
-| 14 – Packaging               | ⏳                                               |
+| 14 – Packaging               | 🔄 Terminée, en attente de validation            |
 
 ## Phase 1 – Fondations (terminée)
 
@@ -534,6 +534,23 @@ Décision de l'auteur : **GPL-3.0-or-later** (ADR-024). Ajoutés : `LICENSE` (te
 
 **Titulaire du copyright : Patrick Boutin** (« Copyright © 2026 Patrick Boutin » dans `README.md` et `THIRD-PARTY-NOTICES.md` ; champ `author` de `package.json`). Points d'attention : aucun avis de licence n'est mis en tête des fichiers sources. Ce n'est pas un avis juridique : l'analyse de compatibilité MPL 2.0 / GPL v3 s'appuie sur le texte de la MPL 2.0.
 
-## Prochaine étape : Phase 14 (Packaging)
+## Phase 14 – Packaging (terminée, en attente de validation)
 
-**14 – Packaging** : installateurs Windows 11 (NSIS) et Linux (AppImage / RPM pour Fedora KDE) avec `electron-builder`, icône, signature si possible, mises à jour (à décider), fournir `LICENSE`, `THIRD-PARTY-NOTICES.md` et `licenses/` dans l'application (`extraResources`), licence affichée dans l'installateur et dans Paramètres › À propos, `LICENSE.electron.txt` / `LICENSES.chromium.html` (la vérification de la licence du dictionnaire est faite : MPL 2.0), **essais sur Windows 11** (reportés depuis les phases 9, 11, 12), `epubcheck` sur un EPUB exporté, essai de l'export DOCX sous Word.
+Livré (branche `phase-14`) : voir ADR-025.
+
+- **Paquets** (`electron-builder.yml`, `npm run pack` / `npm run dist`) : installeur Windows **NSIS** (assisté, utilisateur courant, français, page de licence GPL) ; **AppImage** et **RPM** pour Linux. Aucune signature, aucune mise à jour automatique (décisions de l'auteur). Les bibliothèques d'interface passent en `devDependencies` (le processus principal n'importe aucun paquet npm) : l'application ne contient que `out/` dans `app.asar`.
+- **Ressources livrées** : `resources/grammalecte`, `resources/LICENSE`, `resources/THIRD-PARTY-NOTICES.md`, `resources/licenses/` ; `LICENSE.electron.txt` et `LICENSES.chromium.html` ajoutés par electron-builder. Langues de Chromium réduites à `fr` et `en-US`.
+- **Icône provisoire** (`build/icon.svg` → `build/icon.png`, `npm run icon`) : à remplacer par un dessin définitif.
+- **Paramètres › À propos** : licence, copyright et bouton « Ouvrir les licences » (nouvelle commande IPC `showLicenses`).
+- **Tests de ce qui est livré** : les e2e acceptent `IMAGINA_APP_EXECUTABLE` (le test de démarrage vérifie `app.isPackaged`) ; `tests/unit/packaging.test.ts` (cohérence de la configuration avec le code : Grammalecte dans `resources/grammalecte`, licences, pas de dépendance d'exécution, icône) ; workflow `.github/workflows/package.yml` (branches `phase-*`, étiquettes `v*`) : construit sur Windows et Linux, **installe réellement** l'installeur sur un Windows propre, rejoue les e2e, désinstalle ; contrôle le RPM ; rejoue les e2e sur l'AppImage extraite. La CI classique (`ci.yml`) tourne aussi sur les branches `phase-*`.
+
+**Vérifié ici (Windows 11)** : `npm run pack` (15 s) et `npm run dist` (27 s) ; installeur `IMAGINA-0.1.0-win-x64.exe` de **101 Mo** (324 Mo installé ; langues de Chromium réduites à `fr` et `en-US`), métadonnées correctes (produit, copyright), non signé ; **28 e2e sur 28 contre `dist/win-unpacked/IMAGINA.exe`** (et 28 sur 28 contre `out/`) ; `npm run check` : 1272 tests unitaires (correction Grammalecte avec le worker dans l'asar, export PDF, import, restauration, accessibilité…) ; `npm run check` vert.
+
+**Non vérifié** (à confirmer par la CI du workflow « Paquets », puis par l'auteur) :
+
+- l'**installation réelle** de l'installeur NSIS (jamais exécuté sur la machine de développement, volontairement) ;
+- la construction de l'**AppImage** et du **RPM** (jamais construits ici : Windows) ; la liste de dépendances du RPM (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) est une supposition à confirmer par `sudo dnf install` sur Fedora ;
+- l'icône dans les menus de KDE et la barre des tâches Windows ; le trousseau (`safeStorage`, KWallet) et Wayland pour l'application _installée_ ;
+- l'AppImage exige FUSE 2 pour s'exécuter directement (pas toujours installé sur Fedora récente) : contournement `--appimage-extract-and-run`, indiqué dans le README.
+
+**Reste hors phase** : essais à la main sous Windows 11 listés plus haut (espaces fines insécables avec Literata, polices du PDF, Word et `epubcheck`, HiDPI, lecteur d'écran), icône définitive, publication d'une première version (`v0.1.0`) sur GitHub.

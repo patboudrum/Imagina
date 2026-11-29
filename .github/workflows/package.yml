@@ -1,0 +1,134 @@
+# Paquets (phase 14) : construit l'installeur Windows (NSIS) et les paquets Linux (AppImage, RPM),
+# puis TESTE ce qui est livré, pas seulement le code compilé :
+#   - Windows : installation silencieuse sur un Windows propre, e2e sur l'application installée,
+#     désinstallation ;
+#   - Linux   : contrôle du RPM, e2e sur l'AppImage extraite.
+# Pas de signature de code ni de mise à jour automatique (voir ADR-025).
+
+name: Paquets
+
+on:
+  push:
+    branches: ['phase-*']
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: paquets-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  paquets:
+    name: Paquets (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: Linux
+          - os: windows-latest
+            label: Windows
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier le binaire Electron
+        run: node node_modules/electron/install.js
+
+      # electron-builder fabrique le RPM avec rpmbuild.
+      - name: Outils de paquetage (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Construire les paquets
+        run: npm run dist
+
+      # ── Linux ──
+      - name: Contrôler le RPM et l'AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ls -la dist
+          echo "::notice title=Paquets Linux::$(ls -1 dist | grep -E '\.(rpm|AppImage)$' | tr '\n' ' ')"
+          echo "--- RPM : informations"
+          rpm -qpi dist/*.rpm
+          echo "--- RPM : dépendances"
+          rpm -qp --requires dist/*.rpm
+          echo "--- RPM : fichiers essentiels"
+          rpm -qpl dist/*.rpm | grep -E 'resources/(grammalecte/fr/gc_engine\.js|LICENSE|THIRD-PARTY-NOTICES\.md|licenses/MPL-2\.0\.txt)|\.desktop$|/imagina$' || true
+          echo "--- AppImage : extraction (sans FUSE)"
+          chmod +x dist/*.AppImage
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract > /dev/null)
+          ls "$RUNNER_TEMP/squashfs-root" | head -20
+          test -x "$RUNNER_TEMP/squashfs-root/imagina"
+
+      - name: Tests e2e sur l'AppImage extraite (Linux)
+        if: runner.os == 'Linux'
+        env:
+          IMAGINA_APP_EXECUTABLE: ${{ runner.temp }}/squashfs-root/imagina
+        run: xvfb-run --auto-servernum npx playwright test
+
+      # ── Windows ──
+      - name: Installer l'application (Windows, installation silencieuse)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installeur = (Get-ChildItem dist -Filter 'IMAGINA-*-win-x64.exe').FullName
+          $dossier = Join-Path $env:RUNNER_TEMP 'imagina-installe'
+          Write-Host "::notice title=Installeur Windows::$([IO.Path]::GetFileName($installeur)) $([math]::Round((Get-Item $installeur).Length / 1MB, 1)) Mo"
+          $p = Start-Process -FilePath $installeur -ArgumentList '/S', "/D=$dossier" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "L'installation a échoué (code $($p.ExitCode))." }
+          foreach ($attendu in 'IMAGINA.exe', 'resources\LICENSE', 'resources\THIRD-PARTY-NOTICES.md', 'resources\grammalecte\fr\gc_engine.js', 'resources\licenses\MPL-2.0.txt') {
+            if (-not (Test-Path (Join-Path $dossier $attendu))) { throw "Fichier absent après installation : $attendu" }
+          }
+          Write-Host "::notice title=Installation::réussie dans $dossier"
+          "IMAGINA_INSTALL_DIR=$dossier" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Tests e2e sur l'application installée (Windows)
+        if: runner.os == 'Windows'
+        env:
+          IMAGINA_APP_EXECUTABLE: ${{ runner.temp }}\imagina-installe\IMAGINA.exe
+        run: npx playwright test
+
+      - name: Désinstaller l'application (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $desinstalleur = (Get-ChildItem $env:IMAGINA_INSTALL_DIR -Filter 'Uninstall*.exe').FullName
+          # « _?= » : le désinstalleur s'exécute sur place et on attend sa fin.
+          $p = Start-Process -FilePath $desinstalleur -ArgumentList '/S', "_?=$env:IMAGINA_INSTALL_DIR" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "La désinstallation a échoué (code $($p.ExitCode))." }
+          if (Test-Path (Join-Path $env:IMAGINA_INSTALL_DIR 'IMAGINA.exe')) { throw 'IMAGINA.exe est resté après la désinstallation.' }
+          Write-Host "::notice title=Désinstallation::réussie"
+
+      - name: Conserver les paquets
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: paquets-${{ matrix.label }}
+          path: |
+            dist/IMAGINA-*.exe
+            dist/IMAGINA-*.AppImage
+            dist/IMAGINA-*.rpm
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Conserver les traces des tests en échec
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-paquets-${{ matrix.label }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

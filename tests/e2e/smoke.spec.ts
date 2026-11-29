@@ -2,30 +2,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  _electron as electron,
-  expect,
-  test,
-  type ElectronApplication,
-  type Page
-} from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launch } from './helpers'
 
 // Lance l'application construite (npm run build) et vérifie les parcours principaux.
-
-async function launch(userDataDir: string): Promise<{ app: ElectronApplication; page: Page }> {
-  // ELECTRON_RUN_AS_NODE (défini par les terminaux de VS Code) ferait démarrer Electron comme Node.
-  const env = { ...process.env, ELECTRON_RENDERER_URL: '' } as Record<string, string>
-  delete env['ELECTRON_RUN_AS_NODE']
-  const app = await electron.launch({
-    args: [
-      join(process.cwd(), 'out/main/index.js'),
-      `--user-data-dir=${userDataDir}`,
-      '--no-sandbox'
-    ],
-    env
-  })
-  return { app, page: await app.firstWindow() }
-}
 
 /**
  * Arrêt brutal. Sous Linux, SIGKILL sur le processus principal suffit (les processus enfants de
@@ -62,6 +42,10 @@ test("l'application démarre et la navigation fonctionne", async () => {
   const { app, page } = await launch(userDataDir)
 
   try {
+    // Garde : on teste bien la cible demandée (application empaquetée ou construite), pas l'autre.
+    const packaged = await app.evaluate(({ app: electronApp }) => electronApp.isPackaged)
+    expect(packaged).toBe(Boolean(process.env['IMAGINA_APP_EXECUTABLE']))
+
     await expect(page.getByTestId('home-screen')).toBeVisible()
     await expect(page.getByText('Aucun projet récent pour le moment.')).toBeVisible()
 

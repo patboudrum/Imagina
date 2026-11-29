@@ -1,4 +1,5 @@
-import { isAbsolute } from 'node:path'
+import { existsSync } from 'node:fs'
+import { isAbsolute, join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
 import { AppError, fail, ok, type Result } from '@shared/errors'
@@ -79,6 +80,14 @@ export function registerIpc(manager: ProjectManager, grammar: GrammarService): v
     version: __APP_VERSION__,
     platform: process.platform
   }))
+
+  // Licence et notices : à côté de l'application empaquetée (extraResources), à la racine du
+  // dépôt en développement (out/main → ../..). Sans fichier, rien ne s'ouvre.
+  ipcMain.handle(IPC.showLicenses, (): void => {
+    const dir = app.isPackaged ? process.resourcesPath : join(__dirname, '..', '..')
+    const file = join(dir, 'LICENSE')
+    if (existsSync(file)) shell.showItemInFolder(file)
+  })
 
   // ── Projets ──────────────────────────────────────────────────────────────
 

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Icône PROVISOIRE d'IMAGINA : à remplacer par un dessin définitif (voir build/README.md). -->
+  <defs>
+    <linearGradient id="fond" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b3f8f"/>
+      <stop offset="1" stop-color="#1c1f4d"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="210" fill="url(#fond)"/>
+  <!-- Un « I » à empattements (lettre capitale de roman) -->
+  <path fill="#f6f1e7" d="M312 230h400v70h-135v424h135v70H312v-70h135V300H312z"/>
+  <!-- Filet d'encre sous la lettre -->
+  <rect x="312" y="842" width="400" height="26" rx="13" fill="#e8a33d"/>
+</svg>
