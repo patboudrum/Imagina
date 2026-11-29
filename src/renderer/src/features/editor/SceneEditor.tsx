@@ -43,6 +43,21 @@ interface Props {
 }
 
 /**
+ * Vrai si l'utilisateur est en train de saisir dans un champ hors de l'éditeur (renommage dans le
+ * plan, recherche, titre…). L'éditeur d'une scène est créé de façon asynchrone après la sélection :
+ * s'il prenait alors le focus sans regarder, un renommage lancé entre-temps (F2) perdrait le focus,
+ * se validerait et disparaîtrait avant que l'on ait pu écrire.
+ */
+function isTypingElsewhere(): boolean {
+  const active = document.activeElement
+  return (
+    active instanceof HTMLInputElement ||
+    active instanceof HTMLTextAreaElement ||
+    active instanceof HTMLSelectElement
+  )
+}
+
+/**
  * Charge la scène puis monte l'éditeur. En cas d'échec de lecture on n'ouvre JAMAIS une page
  * vide modifiable : la prochaine frappe écraserait le texte réel.
  */
@@ -191,7 +206,9 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
       }
     }),
     content: loaded.doc,
-    autofocus: 'end',
+    // Le focus est pris dans onCreate (voir isTypingElsewhere) : l'option « autofocus » le prendrait
+    // même à un champ de renommage ou de recherche déjà actif.
+    autofocus: false,
     editorProps: {
       attributes: {
         role: 'textbox',
@@ -204,6 +221,7 @@ function EditorSurface({ nodeId, loaded }: SurfaceProps): React.JSX.Element {
     },
     onCreate: ({ editor: created }) => {
       editorRef.current = created
+      if (!isTypingElsewhere()) created.commands.focus('end')
       publishStats(JSON.stringify(created.getJSON()))
       revealSearchHit(created, nodeId)
     },

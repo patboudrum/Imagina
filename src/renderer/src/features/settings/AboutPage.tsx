@@ -47,6 +47,16 @@ export function AboutPage(): React.JSX.Element {
       <SettingRow label={t('settings.about.platform')}>
         <span>{info?.platform ?? '…'}</span>
       </SettingRow>
+      <SettingRow label={t('settings.about.license')} hint={t('settings.about.licenseHint')}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => void window.imagina?.showLicenses()}
+          data-testid="settings-licenses"
+        >
+          {t('settings.about.licenseOpen')}
+        </button>
+      </SettingRow>
       <SettingRow label={t('settings.about.resetTitle')} hint={t('settings.about.resetHint')}>
         <button
           type="button"

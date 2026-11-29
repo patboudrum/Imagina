@@ -275,6 +275,36 @@ describe('composant SceneEditor', () => {
     expect(screen.getByTestId('stat-reading')).toHaveTextContent('1 min')
   })
 
+  // Régression (CI Linux) : l'éditeur d'une scène est créé de façon asynchrone et prenait le focus
+  // en s'ouvrant, même quand l'utilisateur renommait déjà une ligne du plan (F2 juste après avoir
+  // sélectionné ou dupliqué une scène) : le champ de renommage perdait le focus et disparaissait.
+  it('ne prend pas le focus à un champ de saisie où l’on est déjà en train d’écrire', async () => {
+    installApi(textToDocJson('Il pleuvait sur Aval.'))
+    const rename = document.createElement('input')
+    document.body.appendChild(rename)
+    rename.focus()
+    expect(rename).toHaveFocus()
+    try {
+      render(<SceneEditor nodeId={7} />)
+      await screen.findByTestId('editor-content')
+      await waitFor(() => expect(getCurrentEditor()).not.toBeNull())
+      // Laisse passer la création différée de l'éditeur (c'est elle qui prenait le focus).
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 60))
+      })
+      expect(rename).toHaveFocus()
+    } finally {
+      rename.remove()
+    }
+  })
+
+  it('prend le focus, curseur à la fin, quand rien d’autre n’est en cours de saisie', async () => {
+    installApi(textToDocJson('Il pleuvait sur Aval.'))
+    expect(document.activeElement === document.body).toBe(true)
+    render(<SceneEditor nodeId={7} />)
+    await waitFor(() => expect(screen.getByTestId('editor-content')).toHaveFocus())
+  })
+
   it('l’éditeur affiché est celui que les commandes et l’assistant IA retrouvent (aussi en mode développement)', async () => {
     installApi(textToDocJson('Il pleuvait sur Aval.'))
     // En développement, React monte, démonte puis remonte les composants (StrictMode) : la

@@ -1,21 +1,25 @@
 import { join } from 'node:path'
 import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
 
-/** Lance l'application construite (npm run build) avec un profil et un dossier de projets donnés. */
+/**
+ * Lance l'application avec un profil et un dossier de projets donnés.
+ * Par défaut : l'application construite (npm run build, out/main/index.js).
+ * Avec IMAGINA_APP_EXECUTABLE : l'application EMPAQUETÉE (dist/win-unpacked/IMAGINA.exe,
+ * dist/linux-unpacked/imagina, ou une installation réelle) ; on teste alors ce qui est livré.
+ */
 export async function launch(
   userDataDir: string
 ): Promise<{ app: ElectronApplication; page: Page }> {
   // ELECTRON_RUN_AS_NODE (défini par les terminaux de VS Code) ferait démarrer Electron comme Node.
   const env = { ...process.env, ELECTRON_RENDERER_URL: '' } as Record<string, string>
   delete env['ELECTRON_RUN_AS_NODE']
-  const app = await electron.launch({
-    args: [
-      join(process.cwd(), 'out/main/index.js'),
-      `--user-data-dir=${userDataDir}`,
-      '--no-sandbox'
-    ],
-    env
-  })
+  const executablePath = process.env['IMAGINA_APP_EXECUTABLE']
+  const profile = [`--user-data-dir=${userDataDir}`, '--no-sandbox']
+  const app = await electron.launch(
+    executablePath
+      ? { executablePath, args: profile, env }
+      : { args: [join(process.cwd(), 'out/main/index.js'), ...profile], env }
+  )
   return { app, page: await app.firstWindow() }
 }
 

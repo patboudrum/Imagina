@@ -17,6 +17,7 @@ npm run dev          # développement
 npm run check        # typecheck + lint + tests unitaires : doit être vert avant tout commit
 npm run format       # Prettier (sans point-virgule, guillemets simples, 100 colonnes)
 npm run test:e2e     # build + Playwright
+npm run pack         # empaquette sans installeur (dist/*-unpacked) ; npm run dist : installeur / paquets du système courant
 ```
 
 Dans un terminal VS Code, `ELECTRON_RUN_AS_NODE` est défini et empêche Electron de démarrer ; les scripts `dev` et `start` le retirent (voir `scripts/run.mjs`). La suite Vitest peut être instable sous forte charge (voir `PROGRESS.md`) : relancer avant de conclure à une régression, et le signaler honnêtement.

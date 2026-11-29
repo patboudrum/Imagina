@@ -82,6 +82,25 @@ Copyright © 2026 Patrick Boutin.
 
 IMAGINA est un logiciel libre, sous licence **GNU GPL version 3 ou ultérieure** ([`LICENSE`](LICENSE)). Il embarque Grammalecte (GPL v3), le dictionnaire français Dicollecte (MPL 2.0) et des bibliothèques sous licences libres : voir [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) et [`licenses/`](licenses/). Après un changement de dépendance d'exécution : `npm run notices`.
 
-## Packaging
+## Packaging et installation
 
-Prévu en phase 14 (AppImage / Flatpak / RPM, installateur Windows).
+```bash
+npm run pack   # dossier non compressé (dist/win-unpacked ou dist/linux-unpacked), pour essayer vite
+npm run dist   # installeur / paquets du système courant, dans dist/
+npm run icon   # régénère build/icon.png depuis build/icon.svg
+```
+
+Chaque système construit ses propres paquets : **Windows** → `IMAGINA-<version>-win-x64.exe` (installeur NSIS) ; **Linux** → `IMAGINA-<version>-linux-x86_64.AppImage` et `.rpm`. Sur GitHub, le workflow « Paquets » les construit sur les deux systèmes, installe réellement l'installeur Windows pour rejouer les tests, puis conserve les fichiers comme artefacts.
+
+**Prérequis pour construire les paquets Linux** (le RPM est fabriqué par l'outil `fpm`, que `electron-builder` télécharge) :
+
+- _Fedora_ : `sudo dnf install rpm-build libxcrypt-compat`. Sans `libxcrypt-compat`, la construction s'arrête avec « error while loading shared libraries: libcrypt.so.1 » : l'AppImage est produit mais pas le RPM.
+- _Ubuntu / Debian_ (ce que fait la CI) : `sudo apt-get install rpm`.
+
+Pour essayer l'application empaquetée avec les tests e2e : `IMAGINA_APP_EXECUTABLE=<chemin de l'exécutable> npx playwright test`.
+
+**Installer.** L'application **n'est pas signée** (projet personnel) et ne se met pas à jour toute seule.
+
+- _Windows_ : lancer l'installeur. Windows SmartScreen affiche « Windows a protégé votre ordinateur » : cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. L'installation se fait pour l'utilisateur courant, sans droits administrateur.
+- _Fedora (RPM)_ : `sudo dnf install ./IMAGINA-<version>-linux-x86_64.rpm`.
+- _Autre Linux (AppImage)_ : `chmod +x IMAGINA-<version>-linux-x86_64.AppImage` puis l'exécuter (nécessite FUSE 2, ou `--appimage-extract-and-run`).

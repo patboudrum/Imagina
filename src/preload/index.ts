@@ -6,6 +6,7 @@ import { IPC, type ImaginaApi } from '@shared/ipc'
 const api: ImaginaApi = {
   setThemeSource: (source) => ipcRenderer.invoke(IPC.setThemeSource, source),
   getAppInfo: () => ipcRenderer.invoke(IPC.getAppInfo),
+  showLicenses: () => ipcRenderer.invoke(IPC.showLicenses),
   setFullScreen: (fullScreen) => ipcRenderer.invoke(IPC.setFullScreen, fullScreen),
   onFullScreenChange: (handler) => {
     const listener = (_event: Electron.IpcRendererEvent, fullScreen: unknown): void => {

@@ -82,6 +82,7 @@ export function isThemeSource(value: unknown): value is ThemeSource {
 export const IPC = {
   setThemeSource: 'theme:set-source',
   getAppInfo: 'app:get-info',
+  showLicenses: 'app:show-licenses',
   setFullScreen: 'window:set-full-screen',
   fullScreenChanged: 'window:full-screen-changed',
   projectCreate: 'project:create',
@@ -268,6 +269,8 @@ export interface ImaginaApi {
   /** Synchronise le thème natif (barre de titre, menus) avec le thème choisi. */
   setThemeSource(source: ThemeSource): Promise<void>
   getAppInfo(): Promise<AppInfo>
+  /** Montre le fichier LICENSE dans l'explorateur de fichiers (les notices sont à côté). */
+  showLicenses(): Promise<void>
   /** Met la fenêtre en plein écran ou la rétablit (mode sans distraction). */
   setFullScreen(fullScreen: boolean): Promise<void>
   /** Appelé quand la fenêtre entre ou sort du plein écran (y compris par le système). Retourne la désinscription. */

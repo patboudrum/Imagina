@@ -84,7 +84,8 @@ vendor/
 tests/
   unit/   Vitest (jsdom)
   e2e/    Playwright (lance l'app construite)
-scripts/  run.mjs (retire ELECTRON_RUN_AS_NODE), gen-notices.mjs (génère licenses/npm-notices.txt)
+scripts/  run.mjs (retire ELECTRON_RUN_AS_NODE), gen-notices.mjs (génère licenses/npm-notices.txt), gen-icon.mjs (build/icon.png)
+build/    icon.svg (source), icon.png (généré) ; electron-builder.yml à la racine (empaquetage, ADR-025) ; .github/workflows/ (ci.yml, package.yml)
 docs/     PROGRESS, ARCHITECTURE, DECISIONS, WIREFRAMES
 licenses/ MPL-2.0.txt, npm-notices.txt (généré) ; à la racine : LICENSE (GPL-3.0-or-later), THIRD-PARTY-NOTICES.md
 ```

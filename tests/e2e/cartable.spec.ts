@@ -13,6 +13,75 @@ interface Context {
   projectsDir: string
 }
 
+// ── DIAGNOSTIC (CI) : durée de chaque étape et état de la page, en annotations GitHub ─────────────
+// `cartable.spec › arborescence` se bloque parfois plus de 20 s sur le serveur Linux, à l'étape
+// « duplication et renommage », sans message utile (le test dure ≈ 5 s d'habitude). En CI :
+//  - une annotation donne la durée de chaque sous-étape ;
+//  - si le test passe 24 s, une seconde annotation dit où il en est ET photographie la page (focus,
+//    champ de renommage, menu ouvert, ligne sélectionnée, plan) pour voir ce qui manque.
+// Sans effet hors CI. À retirer une fois la cause connue (PROGRESS.md, « Instabilité connue »).
+const IN_CI = Boolean(process.env['CI'])
+function notice(title: string, text: string): void {
+  if (IN_CI) process.stdout.write('\n::notice title=' + title + '::' + text + '\n')
+}
+
+/** État observable de la page, en une ligne ; abandonné après 3 s si la page ne répond pas. */
+async function snapshot(page: Page | null): Promise<string> {
+  if (!page) return 'page indisponible'
+  const read = page
+    .evaluate(
+      `(() => {
+        const a = document.activeElement
+        const selected = document.querySelector('[aria-selected="true"] .outline__title')
+        const title = document.querySelector('[data-testid="scene-title"]')
+        return JSON.stringify({
+          focus: a ? a.tagName + '[' + (a.getAttribute('data-testid') || a.className || '') + ']' : null,
+          champRenommage: Boolean(document.querySelector('[data-testid="outline-rename"]')),
+          menuOuvert: Boolean(document.querySelector('[role="menu"]')),
+          ligneSelectionnee: selected ? selected.textContent : null,
+          titreDeScene: title ? title.value : null,
+          plan: Array.from(document.querySelectorAll('[role="treeitem"] .outline__title')).map((e) => e.textContent)
+        })
+      })()`
+    )
+    .then((value) => String(value))
+  const timeout = new Promise<string>((resolve) =>
+    setTimeout(() => resolve('page NON RÉACTIVE (3 s)'), 3000)
+  )
+  return Promise.race([read, timeout]).catch((error: unknown) => 'erreur : ' + String(error))
+}
+
+function chrono(getPage: () => Page | null): { mark: (name: string) => void; done: () => void } {
+  const t0 = Date.now()
+  let last = t0
+  const marks: string[] = []
+  const watchdog = setTimeout(() => {
+    const waiting = Date.now() - last
+    void snapshot(getPage()).then((state) =>
+      notice(
+        'cartable LENT',
+        '24 s écoulées ; étapes finies : ' +
+          (marks.join(' ; ') || 'aucune') +
+          ' ; en cours depuis ' +
+          waiting +
+          ' ms ; état de la page : ' +
+          state
+      )
+    )
+  }, 24_000)
+  return {
+    mark(name) {
+      const now = Date.now()
+      marks.push(name + ' ' + (now - last) + ' ms')
+      last = now
+    },
+    done() {
+      clearTimeout(watchdog)
+      notice('cartable durées', 'total ' + (Date.now() - t0) + ' ms : ' + marks.join(' ; '))
+    }
+  }
+}
+
 async function withProject(title: string, body: (ctx: Context) => Promise<void>): Promise<void> {
   const userDataDir = mkdtempSync(join(tmpdir(), 'imagina-e2e-'))
   const projectsDir = mkdtempSync(join(tmpdir(), 'imagina-e2e-projects-'))
@@ -25,7 +94,9 @@ async function withProject(title: string, body: (ctx: Context) => Promise<void>)
     await expect(page.getByTestId('workspace')).toBeVisible()
     await body({ app, page, userDataDir, projectsDir })
   } finally {
+    const closing = Date.now()
     await app.close().catch(() => undefined)
+    notice('cartable fermeture', `app.close : ${Date.now() - closing} ms`)
     rmSync(userDataDir, { recursive: true, force: true })
     rmSync(projectsDir, { recursive: true, force: true })
   }
@@ -58,82 +129,108 @@ async function buildPlan(page: Page): Promise<void> {
 }
 
 test('arborescence : création ciblée, glisser-déposer, clavier, duplication, corbeille', async () => {
-  await withProject('Plan test', async ({ page }) => {
-    await buildPlan(page)
-    expect(await treeOutline(page)).toEqual([
-      'Chapitre 1',
-      '-Scène 1',
-      '-Scène 2',
-      'Chapitre 2',
-      '-Scène 3'
-    ])
+  let currentPage: Page | null = null
+  const clock = chrono(() => currentPage)
+  try {
+    await withProject('Plan test', async ({ page }) => {
+      currentPage = page
+      clock.mark('démarrage du projet')
+      await buildPlan(page)
+      clock.mark('plan construit')
+      expect(await treeOutline(page)).toEqual([
+        'Chapitre 1',
+        '-Scène 1',
+        '-Scène 2',
+        'Chapitre 2',
+        '-Scène 3'
+      ])
 
-    // Glisser-déposer : Scène 3 dans le Chapitre 1, avant la Scène 2.
-    await treeRow(page, 'Scène 3').dragTo(treeRow(page, 'Scène 2'), {
-      targetPosition: { x: 40, y: 2 }
+      // Glisser-déposer : Scène 3 dans le Chapitre 1, avant la Scène 2.
+      await treeRow(page, 'Scène 3').dragTo(treeRow(page, 'Scène 2'), {
+        targetPosition: { x: 40, y: 2 }
+      })
+      await expect
+        .poll(() => treeOutline(page))
+        .toEqual(['Chapitre 1', '-Scène 1', '-Scène 3', '-Scène 2', 'Chapitre 2'])
+      clock.mark('glisser-déposer 1')
+
+      // Clavier : Alt+↓ descend la scène sélectionnée.
+      await treeRow(page, 'Scène 3').click()
+      await page.getByTestId('outline-list').press('Alt+ArrowDown')
+      await expect
+        .poll(() => treeOutline(page))
+        .toEqual(['Chapitre 1', '-Scène 1', '-Scène 2', '-Scène 3', 'Chapitre 2'])
+
+      clock.mark('clavier Alt+↓')
+
+      // Une hiérarchie impossible est refusée : un chapitre ne se dépose pas dans une scène.
+      const before = await treeOutline(page)
+      await treeRow(page, 'Chapitre 2').dragTo(treeRow(page, 'Scène 2'), {
+        targetPosition: { x: 40, y: 10 }
+      })
+      expect(await treeOutline(page)).toEqual(before)
+
+      // Une scène déposée sur une partie (qui ne peut pas l'accueillir) se place à côté, à la racine.
+      await page.getByTestId('add-part').click()
+      await treeRow(page, 'Scène 1').dragTo(treeRow(page, 'Partie 1'), {
+        targetPosition: { x: 40, y: 10 }
+      })
+      await expect
+        .poll(() => treeOutline(page))
+        .toEqual(['Chapitre 1', '-Scène 2', '-Scène 3', 'Scène 1', 'Partie 1', 'Chapitre 2'])
+
+      clock.mark('glisser-déposer 2 et 3')
+
+      // Menu contextuel : dupliquer Scène 2 (le texte est copié).
+      await treeRow(page, 'Scène 2').click({ button: 'right' })
+      clock.mark('clic droit')
+      await page.getByTestId('menu-duplicate').click()
+      clock.mark('« Dupliquer » cliqué')
+      await expect.poll(() => treeOutline(page)).toContain('-Scène 2 (copie)')
+      clock.mark('copie dans le plan')
+      await expect(page.getByTestId('editor-content')).toContainText('Deuxième texte.')
+      clock.mark('éditeur affiche le texte')
+
+      // Renommer avec F2.
+      await page.getByTestId('outline-list').press('F2')
+      clock.mark('F2')
+      await page.getByTestId('outline-rename').fill('La copie')
+      clock.mark('nom saisi')
+      await page.keyboard.press('Enter')
+      clock.mark('Entrée')
+      await expect.poll(() => treeOutline(page)).toContain('-La copie')
+
+      clock.mark('nom appliqué')
+
+      // Corbeille : Suppr met à la corbeille, la sélection passe au voisin, on restaure.
+      await page.getByTestId('outline-list').press('Delete')
+      await expect.poll(() => treeOutline(page)).not.toContain('-La copie')
+      await page.getByTestId('trash-toggle').click()
+      await expect(page.getByTestId('trash-panel')).toContainText('La copie')
+      await page.locator('[data-testid^="trash-restore-"]').first().click()
+      await expect.poll(() => treeOutline(page)).toContain('-La copie')
+
+      // Suppression définitive : confirmation obligatoire, annulable.
+      await treeRow(page, 'La copie').click()
+      await page.getByTestId('outline-list').press('Delete')
+      await page.locator('[data-testid^="trash-purge-"]').first().click()
+      await expect(page.getByTestId('confirm-dialog')).toBeVisible()
+      await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Annuler' }).click()
+      await expect(page.getByTestId('trash-panel')).toContainText('La copie')
+      await page.locator('[data-testid^="trash-purge-"]').first().click()
+      await page.getByTestId('confirm-ok').click()
+      await expect(page.getByTestId('trash-panel')).toContainText('La corbeille est vide.')
+
+      clock.mark('corbeille')
+
+      // Repli d'un chapitre.
+      await treeRow(page, 'Chapitre 1').getByRole('button', { name: 'Replier' }).click()
+      expect(await treeOutline(page)).toEqual(['Chapitre 1', 'Scène 1', 'Partie 1', 'Chapitre 2'])
+      clock.mark('repli')
     })
-    await expect
-      .poll(() => treeOutline(page))
-      .toEqual(['Chapitre 1', '-Scène 1', '-Scène 3', '-Scène 2', 'Chapitre 2'])
-
-    // Clavier : Alt+↓ descend la scène sélectionnée.
-    await treeRow(page, 'Scène 3').click()
-    await page.getByTestId('outline-list').press('Alt+ArrowDown')
-    await expect
-      .poll(() => treeOutline(page))
-      .toEqual(['Chapitre 1', '-Scène 1', '-Scène 2', '-Scène 3', 'Chapitre 2'])
-
-    // Une hiérarchie impossible est refusée : un chapitre ne se dépose pas dans une scène.
-    const before = await treeOutline(page)
-    await treeRow(page, 'Chapitre 2').dragTo(treeRow(page, 'Scène 2'), {
-      targetPosition: { x: 40, y: 10 }
-    })
-    expect(await treeOutline(page)).toEqual(before)
-
-    // Une scène déposée sur une partie (qui ne peut pas l'accueillir) se place à côté, à la racine.
-    await page.getByTestId('add-part').click()
-    await treeRow(page, 'Scène 1').dragTo(treeRow(page, 'Partie 1'), {
-      targetPosition: { x: 40, y: 10 }
-    })
-    await expect
-      .poll(() => treeOutline(page))
-      .toEqual(['Chapitre 1', '-Scène 2', '-Scène 3', 'Scène 1', 'Partie 1', 'Chapitre 2'])
-
-    // Menu contextuel : dupliquer Scène 2 (le texte est copié).
-    await treeRow(page, 'Scène 2').click({ button: 'right' })
-    await page.getByTestId('menu-duplicate').click()
-    await expect.poll(() => treeOutline(page)).toContain('-Scène 2 (copie)')
-    await expect(page.getByTestId('editor-content')).toContainText('Deuxième texte.')
-
-    // Renommer avec F2.
-    await page.getByTestId('outline-list').press('F2')
-    await page.getByTestId('outline-rename').fill('La copie')
-    await page.keyboard.press('Enter')
-    await expect.poll(() => treeOutline(page)).toContain('-La copie')
-
-    // Corbeille : Suppr met à la corbeille, la sélection passe au voisin, on restaure.
-    await page.getByTestId('outline-list').press('Delete')
-    await expect.poll(() => treeOutline(page)).not.toContain('-La copie')
-    await page.getByTestId('trash-toggle').click()
-    await expect(page.getByTestId('trash-panel')).toContainText('La copie')
-    await page.locator('[data-testid^="trash-restore-"]').first().click()
-    await expect.poll(() => treeOutline(page)).toContain('-La copie')
-
-    // Suppression définitive : confirmation obligatoire, annulable.
-    await treeRow(page, 'La copie').click()
-    await page.getByTestId('outline-list').press('Delete')
-    await page.locator('[data-testid^="trash-purge-"]').first().click()
-    await expect(page.getByTestId('confirm-dialog')).toBeVisible()
-    await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Annuler' }).click()
-    await expect(page.getByTestId('trash-panel')).toContainText('La copie')
-    await page.locator('[data-testid^="trash-purge-"]').first().click()
-    await page.getByTestId('confirm-ok').click()
-    await expect(page.getByTestId('trash-panel')).toContainText('La corbeille est vide.')
-
-    // Repli d'un chapitre.
-    await treeRow(page, 'Chapitre 1').getByRole('button', { name: 'Replier' }).click()
-    expect(await treeOutline(page)).toEqual(['Chapitre 1', 'Scène 1', 'Partie 1', 'Chapitre 2'])
-  })
+  } finally {
+    clock.done()
+  }
 })
 
 test('fiche, statuts, étiquettes, cartes, plan filtré et manuscrit continu', async () => {

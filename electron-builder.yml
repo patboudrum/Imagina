@@ -1,0 +1,89 @@
+# Empaquetage (phase 14) : installeur Windows (NSIS) et paquets Linux (AppImage, RPM).
+# Chaque système construit ses propres paquets : « npm run dist » sur la machine cible (ou la CI).
+# Documentation : https://www.electron.build/configuration
+appId: io.github.patboudrum.imagina
+productName: IMAGINA
+copyright: Copyright © 2026 Patrick Boutin
+artifactName: IMAGINA-${version}-${os}-${arch}.${ext}
+
+directories:
+  output: dist
+  buildResources: build
+
+# L'interface, le processus principal et le preload sont déjà compilés dans out/ ;
+# les bibliothèques d'interface y sont incluses (aucune dépendance d'exécution à copier).
+files:
+  - out/**/*
+  - package.json
+
+# Chromium n'embarque que les langues utiles (l'interface est en français ; en-US sert de repli).
+electronLanguages:
+  - fr
+  - en-US
+
+# Ni mises à jour automatiques, ni publication : les paquets se téléchargent à la main.
+publish: null
+
+# Ressources lues par l'application à côté de son code (voir src/main/grammar/vendor-dir.ts) et
+# textes de licence à fournir avec le logiciel (GPL, MPL 2.0, notices des composants tiers).
+extraResources:
+  - from: vendor/grammalecte
+    to: grammalecte
+  - from: licenses
+    to: licenses
+  - from: .
+    to: .
+    filter:
+      - LICENSE
+      - THIRD-PARTY-NOTICES.md
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  # Pas de signature de code (décision de l'auteur, voir ADR-025) : Windows affichera un avertissement.
+
+nsis:
+  oneClick: false
+  perMachine: false # installation pour l'utilisateur courant, sans droits administrateur
+  allowToChangeInstallationDirectory: true
+  differentialPackage: false # pas de fichier .blockmap : aucune mise à jour automatique
+  deleteAppDataOnUninstall: false # les réglages restent ; les projets sont dans leurs propres dossiers
+  language: '1036' # français
+  license: LICENSE
+
+linux:
+  target:
+    - target: AppImage
+      arch: x64
+    - target: rpm
+      arch: x64
+  category: Office
+  # Exigé par fpm (qui fabrique le RPM) : un mainteneur avec une adresse. Adresse « noreply » du
+  # compte GitHub : elle apparaît en clair dans le paquet, on n'y met pas d'adresse personnelle.
+  maintainer: Patrick Boutin <patboudrum@users.noreply.github.com>
+  vendor: Patrick Boutin
+  executableName: imagina
+  # Sous Wayland (KDE), la barre des tâches relie une fenêtre à son icône par l'identifiant
+  # d'application, que Electron tire de « desktopName » (package.json). Il doit être le nom du
+  # fichier .desktop (ici imagina.desktop) ; sinon l'icône du menu s'affiche mais pas celle de la
+  # barre des tâches. StartupWMClass suit alors desktopName : ne pas le forcer ci-dessous.
+  syncDesktopName: true
+  synopsis: Studio d'écriture de romans et de nouvelles, en français
+  description: >-
+    IMAGINA est un studio d'écriture de romans et de nouvelles, en français, entièrement local :
+    plan, éditeur, correction (Grammalecte), fiches du Monde, recherche, export. L'IA est facultative.
+  desktop:
+    entry:
+      Name: IMAGINA
+      Comment: Studio d'écriture de romans et de nouvelles
+      Categories: Office;WordProcessor;
+      Keywords: roman;nouvelle;écriture;manuscrit;
+
+rpm:
+  # Dépendances d'exécution de Chromium / Electron sur Fedora.
+  depends:
+    - gtk3
+    - nss
+    - alsa-lib
+    - libXScrnSaver

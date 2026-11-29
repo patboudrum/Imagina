@@ -416,7 +416,7 @@ Le panneau de gauche liste les **huit catégories** (la huitième, « Assistant 
 
 - **Sauvegardes** : deux cartes — « Sauvegarde automatique » (fréquence, copies récentes, une copie par jour pendant N jours ; réglages de l'application) et « Ce projet » (dernière copie et nombre, **Sauvegarder maintenant**, **Ouvrir le dossier**, **Vérifier** l'intégrité avec résultat annoncé dans une zone `role="status"`).
 - **Raccourcis** : « + » démarre l'enregistrement (« Appuyez sur la combinaison… », `Échap` annule) ; « × » retire une combinaison ; « ↺ » rétablit l'action ; trois combinaisons au plus par action ; un conflit ou une combinaison refusée est expliqué sur la ligne.
-- **À propos** : version, système, « Tout rétablir » (confirmation ; thème, éditeur, mode sans distraction et raccourcis ; jamais les projets).
+- **À propos** : version, système, licence (texte et bouton « Ouvrir les licences »), « Tout rétablir » (confirmation ; thème, éditeur, mode sans distraction et raccourcis ; jamais les projets).
 
 ## 14. Import d'un manuscrit (phase 12b, bouton « Importer » du plan du Cartable)
 

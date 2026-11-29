@@ -40,7 +40,8 @@ function install(): void {
     checkIntegrity: vi.fn(async () =>
       ok({ ok: true, problems: [], checkedAt: '2026-11-10T09:00:00.000Z' })
     ),
-    getAppInfo: vi.fn(async () => ({ name: 'IMAGINA', version: '0.1.0', platform: 'linux' }))
+    getAppInfo: vi.fn(async () => ({ name: 'IMAGINA', version: '0.1.0', platform: 'linux' })),
+    showLicenses: vi.fn(async () => undefined)
   }
   window.imagina = api as unknown as typeof window.imagina
 }
@@ -315,6 +316,15 @@ describe('Paramètres : raccourcis', () => {
 })
 
 describe('Paramètres : à propos', () => {
+  it('indique la licence et ouvre le dossier des licences', async () => {
+    render(<Layout />)
+    fireEvent.click(screen.getByTestId('settings-cat-about'))
+    expect(await screen.findByText(/GNU GPL version 3 ou ultérieure/)).toBeInTheDocument()
+    expect(screen.getByText(/Patrick Boutin/)).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('settings-licenses'))
+    expect(api['showLicenses']).toHaveBeenCalledTimes(1)
+  })
+
   it('affiche la version et rétablit les réglages d’interface après confirmation', async () => {
     useEditorSettings.getState().update({ fontSize: 24 })
     useUiStore.setState({ themeSource: 'dark', uiScale: 140, highContrast: true })
