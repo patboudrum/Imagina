@@ -82,6 +82,10 @@ Copyright © 2026 Patrick Boutin.
 
 IMAGINA est un logiciel libre, sous licence **GNU GPL version 3 ou ultérieure** ([`LICENSE`](LICENSE)). Il embarque Grammalecte (GPL v3), le dictionnaire français Dicollecte (MPL 2.0) et des bibliothèques sous licences libres : voir [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) et [`licenses/`](licenses/). Après un changement de dépendance d'exécution : `npm run notices`.
 
+## Télécharger
+
+Les installeurs de chaque version sont sur la page [**Releases**](https://github.com/patboudrum/Imagina/releases/latest) du dépôt : `IMAGINA-<version>-win-x64.exe` (Windows 11), `IMAGINA-<version>-linux-x86_64.rpm` (Fedora) et `IMAGINA-<version>-linux-x86_64.AppImage` (autre Linux), avec `SHA256SUMS.txt` pour vérifier les fichiers. Notes de chaque version : [`docs/releases/`](docs/releases/).
+
 ## Packaging et installation
 
 ```bash
@@ -91,6 +95,13 @@ npm run icon   # régénère build/icon.png depuis build/icon.svg
 ```
 
 Chaque système construit ses propres paquets : **Windows** → `IMAGINA-<version>-win-x64.exe` (installeur NSIS) ; **Linux** → `IMAGINA-<version>-linux-x86_64.AppImage` et `.rpm`. Sur GitHub, le workflow « Paquets » les construit sur les deux systèmes, installe réellement l'installeur Windows pour rejouer les tests, puis conserve les fichiers comme artefacts.
+
+**Publier une version** (une personne qui a les droits sur le dépôt) :
+
+1. Changer `version` dans `package.json` et écrire `docs/releases/v<version>.md` (notes de version) ; commiter et pousser sur `master`.
+2. Créer et pousser l'étiquette : `git tag v<version>` puis `git push origin v<version>`.
+3. Le workflow « Paquets » construit les installeurs, calcule `SHA256SUMS.txt` et crée la version en **brouillon** (invisible du public) sur la page Releases ; un test et le workflow refusent une étiquette qui ne correspond pas à `package.json` ou sans notes.
+4. Relire le brouillon, puis le **publier** depuis GitHub. Pour recommencer : supprimer le brouillon et l'étiquette (`git push origin :v<version>`).
 
 **Prérequis pour construire les paquets Linux** (le RPM est fabriqué par l'outil `fpm`, que `electron-builder` télécharge) :
 

@@ -131,3 +131,59 @@ describe('empaquetage (electron-builder.yml)', () => {
     expect(width).toBeGreaterThanOrEqual(512)
   })
 })
+
+// ── Publication d'une version (ADR-026) ──────────────────────────────────────────────────────────
+interface WorkflowJob {
+  needs?: string
+  if?: string
+  permissions?: Record<string, string>
+  steps: { name?: string; uses?: string; run?: string }[]
+}
+interface Workflow {
+  on: { push: { branches?: string[]; tags?: string[] } }
+  permissions: Record<string, string>
+  jobs: Record<string, WorkflowJob>
+}
+const workflow = load(read('.github/workflows/package.yml')) as Workflow
+
+describe('publication d’une version', () => {
+  const version = (JSON.parse(read('package.json')) as { version: string }).version
+
+  it('a des notes de version pour la version courante (l’étiquette v<version> les exige)', () => {
+    const notes = `docs/releases/v${version}.md`
+    expect(existsSync(join(root, notes)), `notes absentes : ${notes}`).toBe(true)
+    const text = read(notes)
+    expect(text).toContain(`IMAGINA ${version}`)
+    // Paquets non signés : les notes expliquent l'avertissement de Windows et la vérification.
+    expect(text).toContain('Exécuter quand même')
+    expect(text).toContain('SHA256SUMS.txt')
+  })
+
+  it('ne se déclenche que par une étiquette v*, après le succès des deux systèmes', () => {
+    expect(workflow.on.push.tags).toContain('v*')
+    const job = workflow.jobs['publication']!
+    expect(job.needs).toBe('paquets')
+    expect(job.if).toContain('refs/tags/v')
+  })
+
+  it('n’a le droit d’écrire dans le dépôt que dans le job de publication', () => {
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    expect(workflow.jobs['paquets']!.permissions).toBeUndefined()
+    expect(workflow.jobs['publication']!.permissions).toEqual({ contents: 'write' })
+  })
+
+  it('crée un BROUILLON (jamais une publication directe) et joint les sommes de contrôle', () => {
+    const steps = workflow.jobs['publication']!.steps
+    const create = steps.find((st) => st.run?.includes('gh release create'))
+    expect(create).toBeDefined()
+    expect(create!.run).toContain('--draft')
+    expect(create!.run).toContain('--verify-tag')
+    expect(steps.some((st) => st.run?.includes('SHA256SUMS.txt'))).toBe(true)
+  })
+
+  it('refuse une étiquette qui ne correspond pas à package.json ou sans notes', () => {
+    const check = workflow.jobs['publication']!.steps.find((st) => st.run?.includes('package.json'))
+    expect(check?.run).toContain('docs/releases/')
+    expect(check?.run).toContain('exit 1')
+  })
+})

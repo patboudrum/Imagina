@@ -141,3 +141,59 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # ── Publication ──
+  # Sur une étiquette « vX.Y.Z » : réunit les paquets des deux systèmes, calcule leurs sommes de
+  # contrôle et crée la version sur GitHub en BROUILLON (invisible du public). On relit les notes,
+  # puis on la publie à la main depuis la page « Releases » (ADR-026).
+  publication:
+    name: Version en brouillon
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: paquets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Seul ce job peut écrire dans le dépôt (créer la version) ; le reste du workflow est en lecture.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Vérifier l'étiquette et les notes de version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error title=Étiquette::$GITHUB_REF_NAME ne correspond pas à la version $version de package.json"
+            exit 1
+          fi
+          if [ ! -f "docs/releases/$GITHUB_REF_NAME.md" ]; then
+            echo "::error title=Notes de version::docs/releases/$GITHUB_REF_NAME.md est absent"
+            exit 1
+          fi
+
+      - name: Récupérer les paquets des deux systèmes
+        uses: actions/download-artifact@v8
+        with:
+          pattern: paquets-*
+          merge-multiple: true
+          path: paquets
+
+      - name: Sommes de contrôle
+        shell: bash
+        working-directory: paquets
+        run: |
+          ls -la
+          sha256sum IMAGINA-* | tee SHA256SUMS.txt
+          echo "::notice title=Fichiers de la version::$(ls -1 | tr '\n' ' ')"
+
+      - name: Créer la version en brouillon
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" paquets/* --draft --verify-tag --title "IMAGINA ${GITHUB_REF_NAME#v}" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          echo "::notice title=Version::brouillon créé pour $GITHUB_REF_NAME, à relire puis à publier sur la page Releases"

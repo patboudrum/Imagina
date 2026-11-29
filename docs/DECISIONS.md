@@ -242,6 +242,15 @@ Choix de l'auteur (phase 13) : deux cas d'usage dans l'éditeur, **reformuler la
 - **Licence dans l'application** : Paramètres › À propos affiche la licence et le copyright et ouvre le dossier du fichier `LICENSE` (`shell.showItemInFolder`) ; l'installeur Windows affiche la GPL.
 - **Icônes Linux** : `build/icons/NxN.png` (16 → 512, générées par `npm run icon`) et non le seul `icon.png` de 1024 px : electron-builder installerait sinon l'icône dans `hicolor/1024x1024`, dossier absent de `index.theme`, et KDE ne la trouverait pas par son nom (barre des tâches vide, alors que le menu l'affiche).
 
+## ADR-026 – Publication d'une version : étiquette, brouillon automatique, sommes de contrôle (après la phase 14)
+
+- **Déclencheur** : l'envoi d'une étiquette `vX.Y.Z` (workflow « Paquets », job `publication`). Les paquets sont construits et **testés** sur les deux systèmes (ADR-025) ; le job ne s'exécute que si ces deux jobs réussissent (`needs`).
+- **Brouillon, jamais publication directe** : la version est créée avec `--draft`. Elle n'est visible de personne d'autre que le propriétaire tant que celui-ci ne l'a pas relue et publiée à la main. Aucune diffusion publique sans un geste de l'auteur.
+- **Garde-fous** : l'étiquette doit être `v` + la version de `package.json`, et `docs/releases/<étiquette>.md` doit exister (notes de version, relues par l'auteur) ; sinon le job échoue avant de créer quoi que ce soit. Un test unitaire (`packaging.test.ts`) vérifie les mêmes points pour la version courante.
+- **Sommes de contrôle** : `SHA256SUMS.txt` est joint à la version. Les paquets n'étant pas signés (ADR-025), c'est le seul moyen offert à l'utilisateur de vérifier un fichier téléchargé.
+- **Permissions minimales** : le workflow reste en `contents: read` ; seul le job `publication` reçoit `contents: write`, pour créer la version. Aucune action tierce : le job utilise `gh` (préinstallé sur les serveurs GitHub) et les actions officielles de GitHub.
+- **Non automatisé volontairement** : le numéro de version, les notes de version et la publication restent des gestes de l'auteur.
+
 ## Licences des dépendances principales
 
 Electron, React, Vite, Zustand, i18next, TipTap, ProseMirror, Vitest, Playwright, electron-builder : MIT / Apache-2. `axe-core` (tests d'accessibilité, dépendance de développement uniquement) : MPL-2.0. `pdfjs-dist` (PDF.js, phase 7) : Apache-2.0. `lucide-react` : ISC. Polices Inter et Literata : SIL OFL 1.1. Aucune dépendance copyleft à ce stade. Grammalecte 2.3.0 (GPL v3, `graphspell/dawg.js` en MPL 2) est vendorisé dans `vendor/grammalecte/` depuis la phase 5 (voir ADR-003 et ADR-012). Le dictionnaire (`fr-allvars.json`, Dicollecte 7.7) est sous **MPL 2.0**, vérifié dans les README et les en-têtes de l'archive officielle (voir ADR-024). Texte complet et sources : `THIRD-PARTY-NOTICES.md`, `licenses/`.

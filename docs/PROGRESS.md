@@ -569,4 +569,6 @@ Livré (développé sur la branche `phase-14`, fusionnée en un seul commit) : v
 - la liste `rpm.depends` (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) : le RPM s'installe sur le Fedora de l'auteur, où ces paquets sont probablement déjà présents ; non essayé sur une installation minimale ;
 - l'icône dans la barre des tâches de Windows (non signalée par l'auteur).
 
+**Publication de la v0.1.0 (préparée, non publiée)** : job `publication` du workflow « Paquets » (déclenché par une étiquette `v*`, crée un **brouillon** avec les paquets et `SHA256SUMS.txt` ; ADR-026), notes dans `docs/releases/v0.1.0.md`, section « Télécharger » et marche à suivre dans le README, tests de garde (`packaging.test.ts`). **Non vérifié** : le job lui-même, qui ne peut s'exécuter qu'avec une vraie étiquette ; en cas d'échec, supprimer le brouillon et l'étiquette (`git push origin :v0.1.0`), corriger, recommencer : rien n'est public tant que le brouillon n'est pas publié.
+
 **Reste hors phase** : essais à la main sous Windows 11 listés plus haut (espaces fines insécables avec Literata, polices du PDF, Word et `epubcheck`, HiDPI, lecteur d'écran), icône définitive, publication d'une première version (`v0.1.0`) sur GitHub.
