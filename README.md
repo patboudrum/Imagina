@@ -90,7 +90,7 @@ npm run dist   # installeur / paquets du système courant, dans dist/
 npm run icon   # régénère build/icon.png depuis build/icon.svg
 ```
 
-Chaque système construit ses propres paquets : **Windows** → `IMAGINA-<version>-win-x64.exe` (installeur NSIS) ; **Linux** → `IMAGINA-<version>-linux-x64.AppImage` et `.rpm`. Sur GitHub, le workflow « Paquets » les construit sur les deux systèmes, installe réellement l'installeur Windows pour rejouer les tests, puis conserve les fichiers comme artefacts.
+Chaque système construit ses propres paquets : **Windows** → `IMAGINA-<version>-win-x64.exe` (installeur NSIS) ; **Linux** → `IMAGINA-<version>-linux-x86_64.AppImage` et `.rpm`. Sur GitHub, le workflow « Paquets » les construit sur les deux systèmes, installe réellement l'installeur Windows pour rejouer les tests, puis conserve les fichiers comme artefacts.
 
 **Prérequis pour construire les paquets Linux** (le RPM est fabriqué par l'outil `fpm`, que `electron-builder` télécharge) :
 
@@ -102,5 +102,5 @@ Pour essayer l'application empaquetée avec les tests e2e : `IMAGINA_APP_EXECUTA
 **Installer.** L'application **n'est pas signée** (projet personnel) et ne se met pas à jour toute seule.
 
 - _Windows_ : lancer l'installeur. Windows SmartScreen affiche « Windows a protégé votre ordinateur » : cliquer sur **Informations complémentaires**, puis **Exécuter quand même**. L'installation se fait pour l'utilisateur courant, sans droits administrateur.
-- _Fedora (RPM)_ : `sudo dnf install ./IMAGINA-<version>-linux-x64.rpm`.
-- _Autre Linux (AppImage)_ : `chmod +x IMAGINA-<version>-linux-x64.AppImage` puis l'exécuter (nécessite FUSE 2, ou `--appimage-extract-and-run`).
+- _Fedora (RPM)_ : `sudo dnf install ./IMAGINA-<version>-linux-x86_64.rpm`.
+- _Autre Linux (AppImage)_ : `chmod +x IMAGINA-<version>-linux-x86_64.AppImage` puis l'exécuter (nécessite FUSE 2, ou `--appimage-extract-and-run`).
