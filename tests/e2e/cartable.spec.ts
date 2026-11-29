@@ -13,38 +13,71 @@ interface Context {
   projectsDir: string
 }
 
-// ── DIAGNOSTIC TEMPORAIRE (CI) : durée de chaque étape, en annotation GitHub ──────────────────────
-// `cartable.spec › arborescence` dépasse parfois 30 s sur le serveur Linux sans message utile.
-// En CI, une annotation donne les durées par étape ; si le test passe 24 s, une seconde annotation
-// dit où il en est. À retirer une fois la cause connue.
+// ── DIAGNOSTIC (CI) : durée de chaque étape et état de la page, en annotations GitHub ─────────────
+// `cartable.spec › arborescence` se bloque parfois plus de 20 s sur le serveur Linux, à l'étape
+// « duplication et renommage », sans message utile (le test dure ≈ 5 s d'habitude). En CI :
+//  - une annotation donne la durée de chaque sous-étape ;
+//  - si le test passe 24 s, une seconde annotation dit où il en est ET photographie la page (focus,
+//    champ de renommage, menu ouvert, ligne sélectionnée, plan) pour voir ce qui manque.
+// Sans effet hors CI. À retirer une fois la cause connue (PROGRESS.md, « Instabilité connue »).
 const IN_CI = Boolean(process.env['CI'])
 function notice(title: string, text: string): void {
-  if (IN_CI)
-    process.stdout.write(`
-::notice title=${title}::${text}
-`)
+  if (IN_CI) process.stdout.write('\n::notice title=' + title + '::' + text + '\n')
 }
-function chrono(): { mark: (name: string) => void; done: () => void } {
+
+/** État observable de la page, en une ligne ; abandonné après 3 s si la page ne répond pas. */
+async function snapshot(page: Page | null): Promise<string> {
+  if (!page) return 'page indisponible'
+  const read = page
+    .evaluate(
+      `(() => {
+        const a = document.activeElement
+        const selected = document.querySelector('[aria-selected="true"] .outline__title')
+        const title = document.querySelector('[data-testid="scene-title"]')
+        return JSON.stringify({
+          focus: a ? a.tagName + '[' + (a.getAttribute('data-testid') || a.className || '') + ']' : null,
+          champRenommage: Boolean(document.querySelector('[data-testid="outline-rename"]')),
+          menuOuvert: Boolean(document.querySelector('[role="menu"]')),
+          ligneSelectionnee: selected ? selected.textContent : null,
+          titreDeScene: title ? title.value : null,
+          plan: Array.from(document.querySelectorAll('[role="treeitem"] .outline__title')).map((e) => e.textContent)
+        })
+      })()`
+    )
+    .then((value) => String(value))
+  const timeout = new Promise<string>((resolve) =>
+    setTimeout(() => resolve('page NON RÉACTIVE (3 s)'), 3000)
+  )
+  return Promise.race([read, timeout]).catch((error: unknown) => 'erreur : ' + String(error))
+}
+
+function chrono(getPage: () => Page | null): { mark: (name: string) => void; done: () => void } {
   const t0 = Date.now()
   let last = t0
   const marks: string[] = []
-  const watchdog = setTimeout(
-    () =>
+  const watchdog = setTimeout(() => {
+    const waiting = Date.now() - last
+    void snapshot(getPage()).then((state) =>
       notice(
         'cartable LENT',
-        `24 s écoulées ; étapes finies : ${marks.join(' ; ') || 'aucune'} ; en cours depuis ${Date.now() - last} ms`
-      ),
-    24_000
-  )
+        '24 s écoulées ; étapes finies : ' +
+          (marks.join(' ; ') || 'aucune') +
+          ' ; en cours depuis ' +
+          waiting +
+          ' ms ; état de la page : ' +
+          state
+      )
+    )
+  }, 24_000)
   return {
     mark(name) {
       const now = Date.now()
-      marks.push(`${name} ${now - last} ms`)
+      marks.push(name + ' ' + (now - last) + ' ms')
       last = now
     },
     done() {
       clearTimeout(watchdog)
-      notice('cartable durées', `total ${Date.now() - t0} ms : ${marks.join(' ; ')}`)
+      notice('cartable durées', 'total ' + (Date.now() - t0) + ' ms : ' + marks.join(' ; '))
     }
   }
 }
@@ -96,9 +129,11 @@ async function buildPlan(page: Page): Promise<void> {
 }
 
 test('arborescence : création ciblée, glisser-déposer, clavier, duplication, corbeille', async () => {
-  const clock = chrono()
+  let currentPage: Page | null = null
+  const clock = chrono(() => currentPage)
   try {
     await withProject('Plan test', async ({ page }) => {
+      currentPage = page
       clock.mark('démarrage du projet')
       await buildPlan(page)
       clock.mark('plan construit')
@@ -148,17 +183,24 @@ test('arborescence : création ciblée, glisser-déposer, clavier, duplication, 
 
       // Menu contextuel : dupliquer Scène 2 (le texte est copié).
       await treeRow(page, 'Scène 2').click({ button: 'right' })
+      clock.mark('clic droit')
       await page.getByTestId('menu-duplicate').click()
+      clock.mark('« Dupliquer » cliqué')
       await expect.poll(() => treeOutline(page)).toContain('-Scène 2 (copie)')
+      clock.mark('copie dans le plan')
       await expect(page.getByTestId('editor-content')).toContainText('Deuxième texte.')
+      clock.mark('éditeur affiche le texte')
 
       // Renommer avec F2.
       await page.getByTestId('outline-list').press('F2')
+      clock.mark('F2')
       await page.getByTestId('outline-rename').fill('La copie')
+      clock.mark('nom saisi')
       await page.keyboard.press('Enter')
+      clock.mark('Entrée')
       await expect.poll(() => treeOutline(page)).toContain('-La copie')
 
-      clock.mark('duplication et renommage')
+      clock.mark('nom appliqué')
 
       // Corbeille : Suppr met à la corbeille, la sélection passe au voisin, on restaure.
       await page.getByTestId('outline-list').press('Delete')

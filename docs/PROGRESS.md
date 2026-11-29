@@ -4,7 +4,7 @@
 
 ## État actuel
 
-- **Phase en cours : 14 (Packaging) — terminée, en attente de validation par l'auteur** (branche `phase-14`, à fusionner en un seul commit sur `master` après essais sous Windows et Fedora ; voir « Phase 14 » plus bas). Phase 13b (IA dans l'éditeur : reformuler la sélection, aider à décrire) terminée et **validée par l'auteur** (essai réel en développement avec Ollama) . La phase 13 (IA optionnelle) était **scindée en deux** (ADR-022, ADR-023) : **13a** socle, fournisseurs, réglages, conversation libre ✅ (validée par l'auteur avec Ollama et OpenRouter, commit `985567c`) ; **13b** cas d'usage dans l'éditeur ✅. La phase 12 (Finition, ADR-019) est terminée : 12a ✅, 12b ✅, 12c ✅.
+- **Phase en cours : aucune.** Phase 14 (Packaging) terminée et **validée par l'auteur** (installeur essayé sous Windows 11 ; RPM et AppImage essayés sous Fedora KDE Wayland ; voir « Phase 14 » plus bas). Phase 13b (IA dans l'éditeur : reformuler la sélection, aider à décrire) terminée et **validée par l'auteur** (essai réel en développement avec Ollama) . La phase 13 (IA optionnelle) était **scindée en deux** (ADR-022, ADR-023) : **13a** socle, fournisseurs, réglages, conversation libre ✅ (validée par l'auteur avec Ollama et OpenRouter, commit `985567c`) ; **13b** cas d'usage dans l'éditeur ✅. La phase 12 (Finition, ADR-019) est terminée : 12a ✅, 12b ✅, 12c ✅.
 
 ## Phases
 
@@ -27,7 +27,7 @@
 | 12c – Perf., accessibilité   | ✅ Terminée                                      |
 | 13a – IA : socle             | ✅ Terminée                                      |
 | 13b – IA : cas d'usage       | ✅ Terminée                                      |
-| 14 – Packaging               | 🔄 Terminée, en attente de validation            |
+| 14 – Packaging               | ✅ Terminée                                      |
 
 ## Phase 1 – Fondations (terminée)
 
@@ -534,9 +534,9 @@ Décision de l'auteur : **GPL-3.0-or-later** (ADR-024). Ajoutés : `LICENSE` (te
 
 **Titulaire du copyright : Patrick Boutin** (« Copyright © 2026 Patrick Boutin » dans `README.md` et `THIRD-PARTY-NOTICES.md` ; champ `author` de `package.json`). Points d'attention : aucun avis de licence n'est mis en tête des fichiers sources. Ce n'est pas un avis juridique : l'analyse de compatibilité MPL 2.0 / GPL v3 s'appuie sur le texte de la MPL 2.0.
 
-## Phase 14 – Packaging (terminée, en attente de validation)
+## Phase 14 – Packaging (terminée, validée)
 
-Livré (branche `phase-14`) : voir ADR-025.
+Livré (développé sur la branche `phase-14`, fusionnée en un seul commit) : voir ADR-025.
 
 - **Paquets** (`electron-builder.yml`, `npm run pack` / `npm run dist`) : installeur Windows **NSIS** (assisté, utilisateur courant, français, page de licence GPL) ; **AppImage** et **RPM** pour Linux. Aucune signature, aucune mise à jour automatique (décisions de l'auteur). Les bibliothèques d'interface passent en `devDependencies` (le processus principal n'importe aucun paquet npm) : l'application ne contient que `out/` dans `app.asar`.
 - **Ressources livrées** : `resources/grammalecte`, `resources/LICENSE`, `resources/THIRD-PARTY-NOTICES.md`, `resources/licenses/` ; `LICENSE.electron.txt` et `LICENSES.chromium.html` ajoutés par electron-builder. Langues de Chromium réduites à `fr` et `en-US`.
@@ -546,7 +546,7 @@ Livré (branche `phase-14`) : voir ADR-025.
 
 **Vérifié ici (Windows 11)** : `npm run pack` (15 s) et `npm run dist` (27 s) ; installeur `IMAGINA-0.1.0-win-x64.exe` de **101 Mo** (324 Mo installé ; langues de Chromium réduites à `fr` et `en-US`), métadonnées correctes (produit, copyright), non signé ; **28 e2e sur 28 contre `dist/win-unpacked/IMAGINA.exe`** (et 28 sur 28 contre `out/`) ; `npm run check` : 1272 tests unitaires (correction Grammalecte avec le worker dans l'asar, export PDF, import, restauration, accessibilité…) ; `npm run check` vert.
 
-**Vérifié par la CI** (workflow « Paquets », run `46209441778`, Windows) : l'installeur NSIS s'**installe réellement** sur un Windows propre (installation silencieuse, fichiers attendus présents : `IMAGINA.exe`, `resourcesLICENSE`, `THIRD-PARTY-NOTICES.md`, `grammalectergc_engine.js`, `licensesMPL-2.0.txt`), **28 e2e sur 28 passent sur l'application installée**, puis la désinstallation réussit.
+**Vérifié par la CI** (workflow « Paquets », run `46209441778`, Windows) : l'installeur NSIS s'**installe réellement** sur un Windows propre (installation silencieuse, fichiers attendus présents : `IMAGINA.exe`, `resources/LICENSE`, `resources/THIRD-PARTY-NOTICES.md`, `resources/grammalecte/fr/gc_engine.js`, `resources/licenses/MPL-2.0.txt`), **28 e2e sur 28 passent sur l'application installée**, puis la désinstallation réussit.
 
 **Premier échec Linux et correction** : la construction des paquets échouait (CI Ubuntu, et sur Fedora où l'AppImage était produit **mais pas le RPM**). Cause trouvée dans le code d'electron-builder (`FpmTarget`) : `fpm`, qui fabrique le RPM, exige un **mainteneur avec une adresse e-mail** (`linux.maintainer` ou `author.email`) ; l'AppImage est construit avant l'échec. Corrigé : `linux.maintainer` (adresse « noreply » GitHub, pas d'adresse personnelle : elle apparaît en clair dans le paquet) et `linux.vendor` ; test de non-régression dans `tests/unit/packaging.test.ts` (il échoue sans le mainteneur). Le workflow publie maintenant les lignes d'erreur d'electron-builder en annotations. **Vérifié ensuite** : le RPM et l'AppImage se construisent sur Ubuntu (CI) **et sur Fedora** (l'auteur a obtenu les deux fichiers dans `dist/` après `sudo dnf install rpm-build libxcrypt-compat`). Noms réels : `IMAGINA-0.1.0-linux-x86_64.AppImage` et `…-linux-x86_64.rpm` (`x86_64`, pas `x64`).
 
@@ -554,16 +554,19 @@ Livré (branche `phase-14`) : voir ADR-025.
 
 **Prérequis de construction sous Fedora** (constaté sur la machine de l'auteur) : `sudo dnf install rpm-build libxcrypt-compat`. Sans `libxcrypt-compat`, `fpm` (fabrique le RPM) échoue avec « libcrypt.so.1 : cannot open shared object file » ; l'AppImage, construit avant, est produit. Noté dans le README. D'autres bibliothèques pourraient manquer : à consigner si elles apparaissent.
 
-**Icône absente de la barre des tâches sous Fedora (KDE, Wayland)** — constaté par l'auteur avec le RPM et l'AppImage : l'icône s'affichait dans le menu mais pas dans la barre des tâches. Cause probable, tirée du code d'electron-builder et d'Electron : Electron donne à la fenêtre un identifiant d'application (`app_id`) tiré de `desktopName` dans `package.json`, à défaut du nom du produit (`IMAGINA`) ; le fichier installé s'appelle `imagina.desktop` : KDE ne relie pas la fenêtre à son fichier. Correction : `"desktopName": "imagina.desktop"` dans `package.json`, `linux.syncDesktopName: true`, et suppression du `StartupWMClass: IMAGINA` forcé ; test de non-régression dans `packaging.test.ts`. **Non vérifié** : que l'icône s'affiche après reconstruction (cause déduite du code, non reproduite ici : Windows) ; à confirmer sur Fedora avec `npm run dist` puis une nouvelle installation du RPM. Si ce n'est pas suffisant, piste suivante : fournir aussi l'icône à la fenêtre (`BrowserWindow.icon`), utile pour l'AppImage non intégrée au bureau.
+**Icône absente de la barre des tâches sous Fedora (KDE, Wayland)** — constaté par l'auteur avec le RPM et l'AppImage : l'icône s'affichait dans le menu mais pas dans la barre des tâches. Cause probable, tirée du code d'electron-builder et d'Electron : Electron donne à la fenêtre un identifiant d'application (`app_id`) tiré de `desktopName` dans `package.json`, à défaut du nom du produit (`IMAGINA`) ; le fichier installé s'appelle `imagina.desktop` : KDE ne relie pas la fenêtre à son fichier. Correction : `"desktopName": "imagina.desktop"` dans `package.json`, `linux.syncDesktopName: true`, et suppression du `StartupWMClass: IMAGINA` forcé ; test de non-régression dans `packaging.test.ts`. Cette correction **n'a pas suffi seule** : voir le paragraphe suivant.
 
 **Suite : la liaison fenêtre ↔ `.desktop` n'était pas la seule cause (reproduit sous Fedora KDE Wayland).** Avec le RPM reconstruit, KWin donne bien à la fenêtre `resourceClass = desktopFileName = imagina` (mesuré par script KWin) : la liaison est correcte. Mais `kiconfinder6 imagina` ne trouvait rien, alors que `firefox` est trouvé dans `hicolor/48x48` : le RPM n'installait l'icône qu'en **1024×1024** (`/usr/share/icons/hicolor/1024x1024/apps/imagina.png`), taille que `index.theme` de hicolor ne déclare pas (il s'arrête à 512) ; le menu s'en sortait, pas la barre des tâches. Correction : `npm run icon` produit aussi `build/icons/{16,24,32,48,64,128,256,512}.png` (`NxN.png`), qu'electron-builder installe dans `hicolor/NxN/apps` ; test de non-régression dans `packaging.test.ts`. **Vérifié sous Fedora KDE Wayland** : après réinstallation du RPM, `kiconfinder6 imagina` trouve `hicolor/48x48` et l'icône apparaît dans la barre des tâches. Piège : un plasmashell lancé avant l'installation de ces icônes garde en mémoire l'échec de la recherche de l'icône ; il a fallu le redémarrer (`systemctl --user restart plasma-plasmashell.service`, ou se déconnecter/reconnecter) pour la voir. Une machine neuve n'est pas concernée.
 
-**Instabilité connue** : le job Linux de la CI classique a échoué sur `cartable.spec.ts › arborescence…` (« Test timeout of 30000ms exceeded », sans autre détail), déjà vu une fois ; ce test passe en local et sur Windows. Non investigué.
+**Instabilité connue, non expliquée** : le job Linux de la CI classique, puis celui du workflow « Paquets », ont échoué 4 fois sur `cartable.spec.ts › arborescence…` (« Test timeout of 30000ms exceeded », sans autre détail) ; ce test passe en local (même 40 répétitions sous forte charge) et sous Windows. Un chronométrage par étape (`chrono()` dans `tests/e2e/cartable.spec.ts`, **conservé volontairement**, sans effet hors CI) a mesuré, sur des runs verts : **≈ 5 s sous Linux** (Windows : ≈ 15 à 17 s, dont démarrage du projet jusqu'à 9,7 s et fermeture de l'application jusqu'à 5,9 s). **Premier échec attrapé** (run `46213323871`, Linux, AppImage extraite) : les cinq premières étapes ont pris leur temps habituel (2,6 s au total), puis le test est resté **bloqué plus de 21 s à l'étape « duplication et renommage »** (0,3 s d'habitude). Ce n'est donc pas une lenteur cumulée mais un **blocage ponctuel** dans cette étape (clic droit, « Dupliquer », F2, saisie du nom, Entrée) ; augmenter le délai n'aurait rien réglé. Le chronométrage est maintenant découpé en sous-étapes, et au bout de 24 s une annotation décrit l'état de la page (élément qui a le focus, champ de renommage présent, menu ouvert, ligne sélectionnée, plan). Hypothèse non vérifiée : le test attend « l'éditeur contient Deuxième texte. », vrai aussi pour l'original, et n'attend donc pas que la copie soit réellement sélectionnée avant F2. Au prochain échec, lire les annotations « cartable LENT » et « cartable durées » avant toute autre hypothèse, puis corriger ; retirer le diagnostic ensuite.
 
-**Non vérifié** (à confirmer par la CI du workflow « Paquets », puis par l'auteur) :
+**Validation par l'auteur** : l'installeur Windows a été installé et utilisé sur sa machine Windows 11 : tout est fonctionnel. Le RPM et l'AppImage ont été essayés sous Fedora KDE Wayland : tout est fonctionnel, y compris l'icône de la barre des tâches (après l'installation des icônes aux tailles standard de `hicolor`).
 
-- l'**installation du RPM** sur Fedora et son lancement depuis le menu (le RPM se construit, mais n'a pas été installé) ; la liste de dépendances du RPM (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) est une supposition à confirmer par `sudo dnf install` sur Fedora ;
-- l'icône dans les menus de KDE et la barre des tâches Windows ; le trousseau (`safeStorage`, KWallet) et Wayland pour l'application _installée_ ;
-- l'AppImage exige FUSE 2 pour s'exécuter directement (pas toujours installé sur Fedora récente) : contournement `--appimage-extract-and-run`, indiqué dans le README.
+**Non vérifié** :
+
+- le **trousseau** (`safeStorage`, clé OpenRouter conservée d'un lancement à l'autre) dans l'application installée, sous Windows et sous KDE (KWallet) ;
+- l'**AppImage** exige FUSE 2 pour s'exécuter directement (pas toujours installé sur Fedora récente) : contournement `--appimage-extract-and-run`, indiqué dans le README ;
+- la liste `rpm.depends` (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) : le RPM s'installe sur le Fedora de l'auteur, où ces paquets sont probablement déjà présents ; non essayé sur une installation minimale ;
+- l'icône dans la barre des tâches de Windows (non signalée par l'auteur).
 
 **Reste hors phase** : essais à la main sous Windows 11 listés plus haut (espaces fines insécables avec Literata, polices du PDF, Word et `epubcheck`, HiDPI, lecteur d'écran), icône définitive, publication d'une première version (`v0.1.0`) sur GitHub.
