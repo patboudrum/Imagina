@@ -240,6 +240,7 @@ Choix de l'auteur (phase 13) : deux cas d'usage dans l'éditeur, **reformuler la
 - **Icône provisoire** : `build/icon.svg` (un « I » à empattements sur fond indigo, filet ambré) rastérisé en `build/icon.png` (1024 px) par `npm run icon` (Electron, rendu hors écran, aucune dépendance). electron-builder en tire l'icône Windows (`.ico`) et les icônes Linux. **À remplacer** par un dessin définitif : un seul fichier à changer (`build/icon.png`).
 - **Ce qu'on teste, c'est ce qui est livré** : les e2e acceptent `IMAGINA_APP_EXECUTABLE` (application empaquetée, installée ou extraite) à la place de `out/`, et le test de démarrage vérifie `app.isPackaged` pour ne pas viser la mauvaise cible. La CI installe vraiment l'installeur sur un Windows propre, rejoue les e2e, puis désinstalle.
 - **Licence dans l'application** : Paramètres › À propos affiche la licence et le copyright et ouvre le dossier du fichier `LICENSE` (`shell.showItemInFolder`) ; l'installeur Windows affiche la GPL.
+- **Icônes Linux** : `build/icons/NxN.png` (16 → 512, générées par `npm run icon`) et non le seul `icon.png` de 1024 px : electron-builder installerait sinon l'icône dans `hicolor/1024x1024`, dossier absent de `index.theme`, et KDE ne la trouverait pas par son nom (barre des tâches vide, alors que le menu l'affiche).
 
 ## Licences des dépendances principales
 

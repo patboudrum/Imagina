@@ -111,6 +111,17 @@ describe('empaquetage (electron-builder.yml)', () => {
     expect(read('LICENSE')).toContain('Version 3, 29 June 2007')
   })
 
+  // Régression : un RPM n'installant que le 1024 px donnait une icône introuvable par son nom dans
+  // le thème hicolor (qui ne déclare rien au-delà de 512) : absente de la barre des tâches de KDE.
+  it('fournit les icônes Linux aux tailles standard de hicolor (build/icons)', () => {
+    for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
+      const png = readFileSync(join(root, 'build', 'icons', `${size}x${size}.png`))
+      expect(png.subarray(1, 4).toString()).toBe('PNG')
+      expect(png.readUInt32BE(16)).toBe(size)
+      expect(png.readUInt32BE(20)).toBe(size)
+    }
+  })
+
   it('fournit une icône PNG assez grande pour en tirer l’icône Windows (≥ 256 px)', () => {
     const png = readFileSync(join(root, 'build', 'icon.png'))
     expect(png.subarray(1, 4).toString()).toBe('PNG')
