@@ -546,10 +546,15 @@ Livré (branche `phase-14`) : voir ADR-025.
 
 **Vérifié ici (Windows 11)** : `npm run pack` (15 s) et `npm run dist` (27 s) ; installeur `IMAGINA-0.1.0-win-x64.exe` de **101 Mo** (324 Mo installé ; langues de Chromium réduites à `fr` et `en-US`), métadonnées correctes (produit, copyright), non signé ; **28 e2e sur 28 contre `dist/win-unpacked/IMAGINA.exe`** (et 28 sur 28 contre `out/`) ; `npm run check` : 1272 tests unitaires (correction Grammalecte avec le worker dans l'asar, export PDF, import, restauration, accessibilité…) ; `npm run check` vert.
 
+**Vérifié par la CI** (workflow « Paquets », run `46209441778`, Windows) : l'installeur NSIS s'**installe réellement** sur un Windows propre (installation silencieuse, fichiers attendus présents : `IMAGINA.exe`, `resourcesLICENSE`, `THIRD-PARTY-NOTICES.md`, `grammalectergc_engine.js`, `licensesMPL-2.0.txt`), **28 e2e sur 28 passent sur l'application installée**, puis la désinstallation réussit.
+
+**Premier échec Linux et correction** : la construction des paquets échouait (CI Ubuntu, et sur Fedora où l'AppImage était produit **mais pas le RPM**). Cause trouvée dans le code d'electron-builder (`FpmTarget`) : `fpm`, qui fabrique le RPM, exige un **mainteneur avec une adresse e-mail** (`linux.maintainer` ou `author.email`) ; l'AppImage est construit avant l'échec. Corrigé : `linux.maintainer` (adresse « noreply » GitHub, pas d'adresse personnelle : elle apparaît en clair dans le paquet) et `linux.vendor` ; test de non-régression dans `tests/unit/packaging.test.ts` (il échoue sans le mainteneur). Le workflow publie maintenant les lignes d'erreur d'electron-builder en annotations. **Non vérifié** : que le RPM se construise ensuite (à confirmer par la CI Linux puis sur Fedora ; si l'erreur change, elle sera dans les annotations ; `rpmbuild` est nécessaire : `sudo dnf install rpm-build`).
+
+**Instabilité connue** : le job Linux de la CI classique a échoué sur `cartable.spec.ts › arborescence…` (« Test timeout of 30000ms exceeded », sans autre détail), déjà vu une fois ; ce test passe en local et sur Windows. Non investigué.
+
 **Non vérifié** (à confirmer par la CI du workflow « Paquets », puis par l'auteur) :
 
-- l'**installation réelle** de l'installeur NSIS (jamais exécuté sur la machine de développement, volontairement) ;
-- la construction de l'**AppImage** et du **RPM** (jamais construits ici : Windows) ; la liste de dépendances du RPM (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) est une supposition à confirmer par `sudo dnf install` sur Fedora ;
+- le **RPM** : première construction en CI et sur Fedora échouée (voir ci-dessous, corrigée mais pas encore revérifiée) ; la liste de dépendances du RPM (`gtk3`, `nss`, `alsa-lib`, `libXScrnSaver`) est une supposition à confirmer par `sudo dnf install` sur Fedora ;
 - l'icône dans les menus de KDE et la barre des tâches Windows ; le trousseau (`safeStorage`, KWallet) et Wayland pour l'application _installée_ ;
 - l'AppImage exige FUSE 2 pour s'exécuter directement (pas toujours installé sur Fedora récente) : contournement `--appimage-extract-and-run`, indiqué dans le README.
 

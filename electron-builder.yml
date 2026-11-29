@@ -59,6 +59,10 @@ linux:
     - target: rpm
       arch: x64
   category: Office
+  # Exigé par fpm (qui fabrique le RPM) : un mainteneur avec une adresse. Adresse « noreply » du
+  # compte GitHub : elle apparaît en clair dans le paquet, on n'y met pas d'adresse personnelle.
+  maintainer: Patrick Boutin <patboudrum@users.noreply.github.com>
+  vendor: Patrick Boutin
   executableName: imagina
   synopsis: Studio d'écriture de romans et de nouvelles, en français
   description: >-

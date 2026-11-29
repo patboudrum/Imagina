@@ -23,7 +23,7 @@ interface BuilderConfig {
   publish: unknown
   extraResources: ExtraResource[]
   nsis: { license: string }
-  linux: { target: { target: string }[] }
+  linux: { target: { target: string }[]; maintainer?: string; vendor?: string }
   win: { target: { target: string }[] }
 }
 const config = load(read('electron-builder.yml')) as BuilderConfig
@@ -38,6 +38,13 @@ describe('empaquetage (electron-builder.yml)', () => {
   it('construit l’installeur Windows (NSIS) et les paquets Linux (AppImage, RPM)', () => {
     expect(config.win.target.map((t) => t.target)).toEqual(['nsis'])
     expect(config.linux.target.map((t) => t.target)).toEqual(['AppImage', 'rpm'])
+  })
+
+  // Régression : sans mainteneur avec adresse, fpm refuse de fabriquer le RPM (l'AppImage, elle,
+  // est construite avant l'échec) : « Please specify author 'email' ».
+  it('donne au RPM un mainteneur avec une adresse (exigé par fpm)', () => {
+    expect(config.linux.maintainer).toMatch(/^.+ <[^<>@ ]+@[^<>@ ]+>$/)
+    expect(config.linux.vendor).toBeTruthy()
   })
 
   it('n’embarque que le code compilé (out/) : l’interface est déjà dans le renderer', () => {

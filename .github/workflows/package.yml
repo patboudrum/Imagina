@@ -52,8 +52,17 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm
 
+      # En cas d'échec, les lignes d'erreur d'electron-builder deviennent des annotations
+      # (les journaux ne sont lisibles qu'une fois connecté, les annotations le sont via l'API).
       - name: Construire les paquets
-        run: npm run dist
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run dist 2>&1 | tee "$RUNNER_TEMP/dist.log" || {
+            code=$?
+            grep -iE '⨯|error|please|required|cannot|not found|failed' "$RUNNER_TEMP/dist.log" | head -12 | sed 's/^/::error title=electron-builder::/'
+            exit $code
+          }
 
       # ── Linux ──
       - name: Contrôler le RPM et l'AppImage (Linux)
